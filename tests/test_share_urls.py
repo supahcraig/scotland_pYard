@@ -31,3 +31,17 @@ class LobbyPayloadShareUrlTests(unittest.TestCase):
             self.assertEqual(payload['share_urls'], share_urls())
         finally:
             c.disconnect()
+
+
+class GameHostOverrideTests(unittest.TestCase):
+    def test_game_host_replaces_detected_addresses(self):
+        urls = share_urls(port=5000, ip='192.168.1.20', hostname='gamebox', game_host='scotlandyard')
+        self.assertEqual(urls, ['http://scotlandyard:5000'])
+
+    def test_game_host_may_carry_its_own_port(self):
+        urls = share_urls(port=5000, ip='192.168.1.20', hostname='gamebox', game_host='scotlandyard:8080')
+        self.assertEqual(urls, ['http://scotlandyard:8080'])
+
+    def test_blank_game_host_is_ignored(self):
+        urls = share_urls(port=5000, ip='192.168.1.20', hostname='gamebox', game_host='  ')
+        self.assertEqual(urls, ['http://192.168.1.20:5000', 'http://gamebox.local:5000'])

@@ -33,12 +33,23 @@ def lan_ip():
         s.close()
 
 
-def share_urls(port=None, ip=None, hostname=None):
-    """URLs other players on the home network can use to reach this game:
-    the numeric LAN address, and the machine's multicast-DNS name, which
-    Macs, iPhones, Windows 10+ and most Linux boxes resolve without any
-    DNS server."""
+def share_urls(port=None, ip=None, hostname=None, game_host=None):
+    """URLs other players on the home network can use to reach this game.
+
+    If GAME_HOST is set (for example a vanity name from the home router's
+    DNS table, optionally with a port), that alone is shown. Otherwise the
+    numeric LAN address and the machine's multicast-DNS name
+    (<hostname>.local), which Macs, iPhones, Windows 10+ and most Linux
+    boxes resolve without any DNS server.
+    """
     port = PORT if port is None else port
+    game_host = os.environ.get('GAME_HOST', '') if game_host is None else game_host
+    game_host = game_host.strip()
+    if game_host:
+        if ':' not in game_host:
+            game_host = f'{game_host}:{port}'
+        return [f'http://{game_host}']
+
     ip = ip or lan_ip()
     hostname = (hostname or net.gethostname()).split('.')[0]
     return [f'http://{ip}:{port}', f'http://{hostname}.local:{port}']

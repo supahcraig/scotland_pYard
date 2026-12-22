@@ -24,6 +24,18 @@ This will create a server on your machine.   Navigate to `localhost:5000/game` t
 
 You can multiplayer on a single machine, but it will break the spirit of the game.   Other clients can run on other machines, navigate to your server IP instead of localhost.
 
+The host's lobby panel shows the addresses other players can use: the machine's LAN IP and its
+multicast-DNS name (`<hostname>.local`), which phones, Macs, Windows 10+ and most Linux boxes
+resolve with no DNS server.
+
+Two optional environment variables:
+
+- `PORT` changes the port the server listens on (default `5000`).
+- `GAME_HOST` replaces the detected addresses with one of your own, such as a vanity name from your
+  home router's DNS table.  Give it a bare name to use the server's port, or `name:port` to override
+  that too.  Useful inside Docker, where the detected IP is the container's rather than the host's:
+  `docker run -d -p 5000:5000 -e GAME_HOST=scotlandyard scotland-pyard`
+
 ### Players join the game
 
 Each player enters a name, picks a colour, and presses `Join`.  Everyone lands in the lobby as a detective.
