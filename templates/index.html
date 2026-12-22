@@ -43,6 +43,11 @@
                 <button id="startGameButton" class="sy-btn" onclick="startGame()" disabled>Start game</button>
                 <div id="lobbyMessage" class="message"></div>
             </div>
+
+            <div id="shareInfo" class="share-info" style="display: none;">
+                <div class="share-label">Players can join at</div>
+                <div id="shareUrls" class="share-urls"></div>
+            </div>
         </div>
 
         <div class="cell cell-2">
@@ -241,6 +246,21 @@
 
             // join form disappears once we are in, or once the game is under way
             document.getElementById('joinForm').style.display = (mySid || data.started) ? 'none' : 'flex';
+
+            // the host sees how others can reach this game on the home network
+            const shareInfo = document.getElementById('shareInfo');
+            if (isHost && Array.isArray(data.share_urls) && data.share_urls.length) {
+                const list = document.getElementById('shareUrls');
+                list.innerHTML = '';
+                data.share_urls.forEach(url => {
+                    const code = document.createElement('code');
+                    code.textContent = url;
+                    list.appendChild(code);
+                });
+                shareInfo.style.display = 'block';
+            } else {
+                shareInfo.style.display = 'none';
+            }
 
             // start controls are the host's alone
             const startRow = document.getElementById('startRow');

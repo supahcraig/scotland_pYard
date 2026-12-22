@@ -56,3 +56,34 @@
     padding-top: 12px;
     border-top: 1px solid var(--panel-edge);
 }
+
+/* host-only: addresses other players can use to reach this game */
+.share-info {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--panel-edge);
+}
+
+.share-label {
+    font-family: var(--display);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.8rem;
+    color: var(--mustard);
+    margin-bottom: 6px;
+}
+
+.share-urls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+}
+
+.share-urls code {
+    font-size: 1rem;
+    color: var(--cream);
+    background: rgba(255, 255, 255, 0.06);
+    padding: 4px 8px;
+    border-radius: 4px;
+    user-select: all;
+}

@@ -1,3 +1,6 @@
+import os
+import socket as net
+
 from flask import Flask, render_template, request
 from flask_socketio import SocketIO, emit
 from game import Game
@@ -14,13 +17,41 @@ def socket():
     return render_template('index.html')
 
 
+PORT = int(os.environ.get('PORT', 5000))
+
+
+def lan_ip():
+    """Best-effort LAN address of this machine. No packets are sent: connecting
+    a UDP socket just makes the OS pick the outbound interface."""
+    s = net.socket(net.AF_INET, net.SOCK_DGRAM)
+    try:
+        s.connect(('10.255.255.255', 1))
+        return s.getsockname()[0]
+    except OSError:
+        return '127.0.0.1'
+    finally:
+        s.close()
+
+
+def share_urls(port=None, ip=None, hostname=None):
+    """URLs other players on the home network can use to reach this game:
+    the numeric LAN address, and the machine's multicast-DNS name, which
+    Macs, iPhones, Windows 10+ and most Linux boxes resolve without any
+    DNS server."""
+    port = PORT if port is None else port
+    ip = ip or lan_ip()
+    hostname = (hostname or net.gethostname()).split('.')[0]
+    return [f'http://{ip}:{port}', f'http://{hostname}.local:{port}']
+
+
 def lobby_payload():
     ok, reason = game.can_start()
     return {'lobby': game.lobby_state(),
             'host_sid': game.host_sid,
             'started': game.started,
             'can_start': ok,
-            'reason': reason}
+            'reason': reason,
+            'share_urls': share_urls()}
 
 
 def broadcast_lobby():
@@ -36,7 +67,7 @@ def is_host():
 
 
 @socketio.on('connect')
-def handle_connect():
+def handle_connect(auth=None):
     print(f'client connected with session id {request.sid}')
     emit('lobby_updated', lobby_payload(), room=request.sid)
 
@@ -274,4 +305,4 @@ def handle_message(data):
 
 
 if __name__ == '__main__':
-    socketio.run(app, host='0.0.0.0', debug=True)
+    socketio.run(app, host='0.0.0.0', port=PORT, debug=True)

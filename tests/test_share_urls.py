@@ -1,0 +1,33 @@
+import unittest
+
+import app as appmod
+from app import app, socketio, share_urls
+from game import Game
+
+
+class ShareUrlTests(unittest.TestCase):
+    def test_urls_use_lan_ip_and_mdns_name_with_port(self):
+        urls = share_urls(port=5000, ip='192.168.1.20', hostname='gamebox')
+        self.assertEqual(urls, ['http://192.168.1.20:5000', 'http://gamebox.local:5000'])
+
+    def test_hostname_is_shortened_to_first_label(self):
+        urls = share_urls(port=8080, ip='10.0.0.5', hostname='gamebox.lan.home')
+        self.assertEqual(urls[1], 'http://gamebox.local:8080')
+
+    def test_defaults_detect_something_usable(self):
+        urls = share_urls()
+        self.assertEqual(len(urls), 2)
+        self.assertTrue(all(u.startswith('http://') for u in urls))
+        self.assertTrue(urls[1].endswith(f'.local:{appmod.PORT}'))
+
+
+class LobbyPayloadShareUrlTests(unittest.TestCase):
+    def test_lobby_payload_includes_share_urls(self):
+        appmod.game = Game()
+        c = socketio.test_client(app)
+        try:
+            payload = [e for e in c.get_received() if e['name'] == 'lobby_updated'][0]['args'][0]
+            self.assertIn('share_urls', payload)
+            self.assertEqual(payload['share_urls'], share_urls())
+        finally:
+            c.disconnect()
