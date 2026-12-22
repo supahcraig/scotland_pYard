@@ -81,16 +81,31 @@ class Game:
         return edges_list
 
     def __inject_incognito_edges__(self, edges_list):
-        edge_count = {}
+        """Return the edge list with one incognito edge per connected pair.
+
+        A black (incognito) ticket can ride any link, so every pair of stops
+        joined by any mode gets exactly one incognito edge. Ferry rows exist
+        only to be ridden on a black ticket, so they are replaced by that
+        incognito edge rather than kept as a mode of their own. Explicit
+        incognito rows in the data are folded into the same single edge.
+        The data lists each link in both directions; the graph is undirected,
+        so pairs are matched regardless of direction.
+        """
         edge_list = []
+        pairs = []
+        seen = set()
 
-        for e in edges_list:
-            if e[2] != 'ferry':
-                edge_count[(e[0], e[1])] = edge_count.get((e[0], e[1]), 0) + 1
-                edge_list.append((e[0], e[1], e[2]))
+        for u, v, mode in edges_list:
+            key = frozenset((u, v))
+            if key not in seen:
+                seen.add(key)
+                pairs.append((u, v))
 
-                if edge_count[(e[0], e[1])] == 1:
-                    edge_list.append((e[0], e[1], 'incognito'))
+            if mode not in ('ferry', 'incognito'):
+                edge_list.append((u, v, mode))
+
+        for u, v in pairs:
+            edge_list.append((u, v, 'incognito'))
 
         return edge_list
 

@@ -54,9 +54,9 @@ start_node, end_node, transport_mode
 15, 14, taxi
 15, 14, bus
 15, 16, taxi
-15, 16, bus
+15, 29, bus
 15, 26, taxi
-15, 28, bus
+15, 41, bus
 16, 5, taxi
 16, 15, taxi
 16, 28, taxi
@@ -68,6 +68,7 @@ start_node, end_node, transport_mode
 18, 43, taxi
 19, 8, taxi
 19, 9, taxi
+19, 32, taxi
 20, 2, taxi
 20, 9, taxi
 20, 33, taxi
@@ -113,7 +114,7 @@ start_node, end_node, transport_mode
 29, 42, bus
 29, 55, bus
 30, 17, taxi
-30, 41, taxi
+30, 42, taxi
 31, 18, taxi
 31, 43, taxi
 31, 44, taxi
@@ -210,6 +211,7 @@ start_node, end_node, transport_mode
 51, 39, taxi
 51, 52, taxi
 51, 67, taxi
+51, 68, taxi
 52, 39, taxi
 52, 40, taxi
 52, 51, taxi
@@ -226,13 +228,13 @@ start_node, end_node, transport_mode
 54, 55, taxi
 54, 70, taxi
 55, 54, taxi
-54, 71, taxi
-55, 39, bus
+55, 71, taxi
+55, 29, bus
 55, 89, bus
 56, 42, taxi
 56, 91, taxi
 57, 43, taxi
-57, 48, taxi
+57, 58, taxi
 57, 73, taxi
 58, 44, taxi
 58, 45, taxi
@@ -244,7 +246,6 @@ start_node, end_node, transport_mode
 58, 46, bus
 58, 74, bus
 58, 77, bus
-58, 79, bus
 59, 45, taxi
 59, 58, taxi
 59, 75, taxi
@@ -254,7 +255,6 @@ start_node, end_node, transport_mode
 60, 76, taxi
 61, 46, taxi
 61, 60, taxi
-61, 62, taxi
 61, 76, taxi
 61, 78, taxi
 62, 47, taxi
@@ -267,6 +267,7 @@ start_node, end_node, transport_mode
 63, 34, bus
 63, 65, bus
 63, 79, bus
+63, 100, bus
 64, 63, taxi
 64, 65, taxi
 64, 81, taxi
@@ -403,6 +404,7 @@ start_node, end_node, transport_mode
 89, 105, taxi
 89, 55, bus
 89, 105, bus
+89, 13, underground
 89, 67, underground
 89, 140, underground
 89, 159, underground
@@ -446,7 +448,6 @@ start_node, end_node, transport_mode
 99, 110, taxi
 100, 80, taxi
 100, 81, taxi
-100, 101, taxi
 100, 112, taxi
 100, 113, taxi
 100, 63, bus
@@ -484,8 +485,6 @@ start_node, end_node, transport_mode
 107, 119, taxi
 107, 72, bus
 107, 161, bus
-108, 109, taxi
-109, 108, taxi
 109, 96, taxi
 109, 97, taxi
 109, 110, taxi
@@ -573,7 +572,7 @@ start_node, end_node, transport_mode
 124, 77, bus
 124, 111, bus
 124, 123, bus
-124, 138, bus
+124, 153, bus
 125, 112, taxi
 125, 113, taxi
 125, 131, taxi
@@ -624,8 +623,6 @@ start_node, end_node, transport_mode
 136, 119, taxi
 136, 135, taxi
 136, 162, taxi
-136, 107, bus
-136, 161, bus
 137, 123, taxi
 137, 147, taxi
 138, 124, taxi
@@ -658,9 +655,9 @@ start_node, end_node, transport_mode
 142, 141, taxi
 142, 143, taxi
 142, 159, taxi
-142, 159, taxi
+142, 158, taxi
 142, 116, bus
-142, 158, bus
+142, 157, bus
 142, 159, bus
 143, 129, taxi
 143, 135, taxi
@@ -742,7 +739,7 @@ start_node, end_node, transport_mode
 157, 115, ferry
 157, 194, ferry
 158, 141, taxi
-158, 143, taxi
+158, 142, taxi
 158, 157, taxi
 158, 171, taxi
 159, 142, taxi
@@ -776,7 +773,7 @@ start_node, end_node, transport_mode
 163, 177, taxi
 163, 144, bus
 163, 176, bus
-163, 178, bus
+163, 191, bus
 163, 111, underground
 163, 153, underground
 164, 147, taxi
@@ -851,7 +848,7 @@ start_node, end_node, transport_mode
 182, 181, taxi
 182, 183, taxi
 182, 195, taxi
-183, 164, taxi
+183, 166, taxi
 183, 167, taxi
 183, 182, taxi
 183, 184, taxi
@@ -877,7 +874,6 @@ start_node, end_node, transport_mode
 185, 159, underground
 186, 171, taxi
 186, 185, taxi
-186, 188, taxi
 186, 198, taxi
 187, 172, taxi
 187, 188, taxi
@@ -906,7 +902,6 @@ start_node, end_node, transport_mode
 191, 190, bus
 192, 191, taxi
 192, 194, taxi
-192, 190, bus
 193, 180, taxi
 193, 181, taxi
 193, 194, taxi
@@ -929,6 +924,7 @@ start_node, end_node, transport_mode
 199, 200, taxi
 199, 159, bus
 199, 185, bus
+199, 187, bus
 199, 161, bus
 200, 173, taxi
 200, 175, taxi
