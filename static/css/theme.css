@@ -1,0 +1,157 @@
+/* Scotland Yard theme: dark London night, mustard accents, ticket colours. */
+
+@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&display=swap');
+
+:root {
+    --navy: #141b2d;
+    --charcoal: #1f2633;
+    --panel: #262e3d;
+    --panel-edge: #39435a;
+    --mustard: #e3b23c;
+    --mustard-dark: #b8892a;
+    --cream: #f2e9d8;
+    --cream-dim: #b9b2a3;
+    --ink: #0b0d12;
+    --taxi: #f3c623;
+    --bus: #2e8b57;
+    --underground: #c8372d;
+    --ferry: #2b6cb0;
+    --display: 'Oswald', 'Arial Narrow', sans-serif;
+    --body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+}
+
+html, body {
+    margin: 0;
+    background: var(--navy);
+    color: var(--cream);
+    font-family: var(--body);
+}
+
+h1, h2, h3, .display {
+    font-family: var(--display);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin: 0;
+}
+
+/* ---------------------------------------------------------------- masthead */
+.masthead {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 18px 28px 14px;
+    background: var(--ink);
+    border-bottom: 4px solid var(--mustard);
+}
+.masthead h1 {
+    font-size: 2.6rem;
+    font-weight: 600;
+    color: var(--mustard);
+    line-height: 1;
+}
+.masthead .tagline {
+    font-family: var(--display);
+    font-weight: 400;
+    letter-spacing: 0.2em;
+    font-size: 0.85rem;
+    color: var(--cream-dim);
+    margin-top: 6px;
+}
+
+/* ------------------------------------------------------------------ panels */
+.panel {
+    background: var(--panel);
+    border: 1px solid var(--panel-edge);
+    border-radius: 6px;
+    padding: 18px 20px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+.panel h2 {
+    font-size: 1.1rem;
+    font-weight: 500;
+    color: var(--mustard);
+    padding-bottom: 8px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--panel-edge);
+}
+
+/* ----------------------------------------------------------------- buttons */
+.sy-btn {
+    font-family: var(--display);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-size: 0.95rem;
+    padding: 10px 22px;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+    background: var(--mustard);
+    color: var(--ink);
+    transition: background 0.15s ease, transform 0.05s ease;
+}
+.sy-btn:hover { background: #f0c75a; }
+.sy-btn:active { transform: translateY(1px); }
+.sy-btn:disabled {
+    background: var(--panel-edge);
+    color: var(--cream-dim);
+    cursor: not-allowed;
+}
+.sy-btn.ghost {
+    background: transparent;
+    color: var(--cream-dim);
+    border: 1px solid var(--panel-edge);
+}
+.sy-btn.ghost:hover { color: var(--cream); border-color: var(--cream-dim); }
+.sy-btn.danger { background: var(--underground); color: var(--cream); }
+.sy-btn.danger:hover { background: #df4d42; }
+.sy-btn.small { padding: 6px 12px; font-size: 0.8rem; }
+
+/* ------------------------------------------------------------------ inputs */
+.sy-input {
+    background: var(--ink);
+    color: var(--cream);
+    border: 1px solid var(--panel-edge);
+    border-radius: 3px;
+    padding: 10px 12px;
+    font-size: 1rem;
+    font-family: var(--body);
+}
+.sy-input:focus { outline: 2px solid var(--mustard); border-color: var(--mustard); }
+input[type="color"].swatch {
+    width: 44px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid var(--panel-edge);
+    border-radius: 3px;
+    background: var(--ink);
+    cursor: pointer;
+}
+
+/* ------------------------------------------------------------------ badges */
+.badge {
+    font-family: var(--display);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.72rem;
+    padding: 3px 9px;
+    border-radius: 2px;
+    white-space: nowrap;
+}
+.badge.detective { background: var(--panel-edge); color: var(--cream); }
+.badge.mrx {
+    background: var(--ink);
+    color: var(--mustard);
+    border: 1px solid var(--mustard);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.badge.mrx svg { width: 14px; height: 14px; fill: var(--mustard); }
+.badge.host { background: transparent; color: var(--mustard); border: 1px dashed var(--mustard-dark); }
+
+.message {
+    font-size: 0.9rem;
+    color: var(--cream-dim);
+    min-height: 1.2em;
+}
+.message.error { color: #f0867d; }

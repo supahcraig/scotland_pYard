@@ -3,115 +3,107 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Multiplayer Game</title>
+    <title>Scotland Yard</title>
 
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/maingrid.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/tickets.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/movelog.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/buttons.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/playerLobby.css') }}">
-
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-        }
-    </style>
 </head>
 <body>
+    <header class="masthead">
+        <div>
+            <h1>Scotland Yard</h1>
+            <div class="tagline">The hunt for Mr X across London</div>
+        </div>
+        <div id="resetGameContainer" style="display: none;">
+            <button class="sy-btn ghost small" onclick="resetGame()">Reset game</button>
+        </div>
+    </header>
+
     <div class="main-grid">
         <!-- Row 1: 3 columns -->
         <div id="playerInfoContainer" class="cell cell-1">
-            <!-- Player Name Input -->
-            <div id="playerNameContainer">
-                <h2>Enter your name:</h2>
-                <input type="text" id="usernameInput" placeholder="Enter your name" />
-                <input type="color" id="playerColor" >
-                <button onclick="joinGame()">Join Game</button>
+            <h2>The Lobby</h2>
+
+            <div id="joinForm">
+                <input type="text" id="usernameInput" class="sy-input" placeholder="Your name" maxlength="24"
+                       onkeydown="if (event.key === 'Enter') joinGame()" />
+                <input type="color" id="playerColor" class="swatch" value="#e3b23c" title="Your colour">
+                <button class="sy-btn" onclick="joinGame()">Join</button>
             </div>
-            <div id="playerLobbyContainer">
-                <!-- row -->
-                <div id="playerLobbyGrid" class="lobby-nested-grid">
-                </div>
+
+            <div id="roster" class="roster">
+                <div class="roster-empty">Nobody here yet. Enter a name to join.</div>
+            </div>
+
+            <div id="startRow" class="start-row">
+                <button id="startGameButton" class="sy-btn" onclick="startGame()" disabled>Start game</button>
+                <div id="lobbyMessage" class="message"></div>
             </div>
         </div>
 
-        <div id="instructionsContainer" class="cell cell-2">
-            <div id="startGameContainer">
-                <h2>Click to Start the Game:</h2>
-                <button id="startGameButton" onclick="startGame()">Start Game</button>
-            </div>
+        <div class="cell cell-2">
+            <h2>How to play</h2>
             <div id="instructionsContainer">
-                Detectives try to capture Mr. X by navigating the map of London using taxis, buses, and the tube.  Mr. X is sneaky, and only reveals his location a handful of times during the game.
-                Detectives have a limited number of transportation tickets of each mode, so plan your moves wisely.  Work together to catch that rapscallion!
+                Detectives try to capture Mr X by navigating the map of London using taxis, buses, and the tube.
+                Mr X is sneaky, and only reveals his location a handful of times during the game.
+                Detectives have a limited number of transportation tickets of each mode, so plan your moves wisely.
+                Work together to catch that rapscallion!
+                <p>Anyone in the lobby can click <em>Play Mr X</em> to take the role; the host can also hand it out.
+                The host, the first to join, starts the game once there is one Mr X and at least one detective.</p>
             </div>
         </div>
 
         <div class="cell cell-3">
+            <h2>You</h2>
             <div id="playerStateContainer">
-                <div id="resetGameContainer" align="right">
-                    <button onclick="resetGame()">Reset Game</button>
-                </div>
                 <div id="role"></div>
                 <div id="yourCurrentPosition"></div>
-                <div id="detectiveLocations"></div>
                 <div id="possibleMovesList"></div>
             </div>
         </div>
 
         <!-- Row 2: 1 cell spanning all columns -->
         <div class="cell cell-4">
-            <!--Cell 4 (spans all columns) -->
             <div id="gameStateContainer">
-                <div id="currentTurnPlayer"></div>
-                <div id="mrxLocation"></div>
-                <div id="detectiveLocations"></div>
-                <!--<div id="mrxMoveLog"></div> -->
+                <div id="currentTurnPlayer">Waiting for the host to start the game</div>
             </div>
         </div>
 
         <div id="ticketInventoryContainer" class="cell cell-6">
-            <!--Cell 6 (3rd column)-->
+            <h2>Tickets</h2>
             <div id="ticketInventory" class="tickets-nested-grid">
                 <div id="ticketHeaderRow" class="tickets-header-row">
                     <div class="" style="grid-column: 1; grid-row: 1"></div>
                 </div>
-
                 <div id="ticketsTaxiRow" class="tickets-row">
                     <div class="ticket-type" style="grid-column: 1; grid-row: 2">
                         <img src="{{ url_for('static', filename='images/taxi.svg.png') }}" height="40px">
                     </div>
                 </div>
-
                 <div id="ticketsBusRow" class="tickets-row">
                     <div class="ticket-type" style="grid-column: 1; grid-row: 3">
                         <img src="{{ url_for('static', filename='images/bus.svg.png') }}" height="40px">
                     </div>
                 </div>
-
                 <div id="ticketsUndergroundRow" class="tickets-row">
                     <div class="ticket-type" style="grid-column: 1; grid-row: 4">
                         <img src="{{ url_for('static', filename='images/underground.svg.png') }}" height="40px">
                     </div>
                 </div>
-
-
             </div>
         </div>
 
-
-        <!-- Row 3: 2 cells, first spans 2 columns -->
+        <!-- Row 3: move buttons -->
         <div class="cell cell-5" style="grid-column: span 2;">
-                <!--Cell 5 (spans left 2 columns)-->
-                <!-- this is where the move buttons will go -->
-            <div id="movesContainer">
-            </div>
+            <div id="movesContainer"></div>
         </div>
 
-
-
-        <!-- Row 4: 2 cells, first spans 2 columns, second contains a nested grid -->
+        <!-- Row 4: map and move log -->
         <div class="cell grid-map" style="grid-column: span 2;">
-            <!--Cell 7 (spans left 2 columns)-->
             <div id="gameMapContainer">
                 <img id="gameMap" src="static/images/SY_base_map.svg.png"
                     onmouseover="mapMouseOver(this)"
@@ -120,7 +112,6 @@
         </div>
 
         <div class="cell move-log">
-            <!-- Nested 3x8 Grid inside Cell 8 -->
             <div id="mrx_move_log" class="nested-grid">
                 <div id="mrx_move_0" class="nested-grid-item">Round 1</div>
                 <div id="mrx_move_1" class="nested-grid-item">Round 2</div>
@@ -150,61 +141,139 @@
         </div>
     </div>
 
-
-
-
-
-
-
-
-
     <script src="https://cdn.socket.io/4.1.3/socket.io.min.js"></script>
     <script>
-        let player_index; // 0 is Mr. X
-        let playerId;
-        let playerName;
-        let player_color;
-        let role;
+        // ------------------------------------------------------------ state
         let socket;
-        let isMyTurn = false; // Track if it's the player's turn   >>>> UNUSED
-        let currentTurnPlayerId; // Store current turn player's ID >>>> UNUSED
-        let session_id;
+        let mySid = null;        // our socket session id, assigned by the server on join
+        let isHost = false;
+        let playerName = '';
+        let player_color = '';
+        let role = '';           // 'mrx' or 'detective' once the game starts
+        let player_index;        // index into the server's players list (0 is Mr X)
+        let gameStarted = false;
 
-        let initial_ui_state = {};
+        const MRX_ICON = '<svg viewBox="0 0 24 24"><path d="M6 10h12l-1.5-5h-9L6 10zm-3 2h18v2H3v-2zm4 3h10l1 7H6l1-7z"/></svg>';
 
-        initial_ui_state.playerInfoContainer = document.getElementById('playerInfoContainer').innerHTML;
-        initial_ui_state.instructionsContainer = document.getElementById('instructionsContainer').innerHTML;
-        initial_ui_state.playerStateContainer = document.getElementById('playerStateContainer').innerHTML;
-        initial_ui_state.gameStateContainer = document.getElementById('gameStateContainer').innerHTML;
-        initial_ui_state.movesContainer = document.getElementById('movesContainer').innerHTML;
-        initial_ui_state.ticketInventoryContainer = document.getElementById('ticketInventoryContainer').innerHTML;
-        initial_ui_state.gameMapContainer = document.getElementById('gameMapContainer').innerHTML;
-        initial_ui_state.mrx_move_log = document.getElementById('mrx_move_log').innerHTML;
+        // ------------------------------------------------------------ lobby
+        function joinGame() {
+            const name = document.getElementById('usernameInput').value.trim();
+            if (name === '') {
+                showMessage('Please enter a name', true);
+                return;
+            }
+            playerName = name;
+            player_color = document.getElementById('playerColor').value;
+            socket.emit('join_lobby', { name: playerName, color: player_color });
+        }
 
+        function claimMrX(targetSid) {
+            socket.emit('claim_mrx', { target_sid: targetSid });
+        }
 
-        function resetGame() {
-            console.log('Reset requested');
-            socket.emit('reset_game');
-        };
+        function showMessage(text, isError) {
+            const el = document.getElementById('lobbyMessage');
+            el.textContent = text;
+            el.classList.toggle('error', !!isError);
+        }
 
+        function renderLobby(data) {
+            gameStarted = data.started;
+            const roster = document.getElementById('roster');
+            roster.innerHTML = '';
 
-        function resetGameState() {
-            console.log('Resetting game state by re-initializing the UI containers...');
-            // some top level variables get re-set through other means
-            playerId = '';
-            playerName = '';
-            player_color = '';
-            role = '';
-            isMyTurn = false;
-
-            for ( [id, html] of Object.entries(initial_ui_state)) {
-                console.log(id, html);
-                document.getElementById(id).innerHTML = html;
+            if (data.lobby.length === 0) {
+                roster.innerHTML = '<div class="roster-empty">Nobody here yet. Enter a name to join.</div>';
             }
 
-        };
+            data.lobby.forEach(entry => {
+                const isMe = entry.sid === mySid;
+                const row = document.createElement('div');
+                row.className = 'roster-row' + (isMe ? ' me' : '') + (entry.role === 'mrx' ? ' is-mrx' : '');
 
+                // colour: a picker for ourselves, a chip for everyone else
+                if (isMe) {
+                    const picker = document.createElement('input');
+                    picker.type = 'color';
+                    picker.className = 'swatch';
+                    picker.value = entry.color;
+                    picker.title = 'Change your colour';
+                    picker.addEventListener('change', () => {
+                        player_color = picker.value;
+                        socket.emit('color_change', { color: picker.value });
+                    });
+                    row.appendChild(picker);
+                } else {
+                    const chip = document.createElement('div');
+                    chip.className = 'chip';
+                    chip.style.backgroundColor = entry.color;
+                    row.appendChild(chip);
+                }
 
+                const name = document.createElement('div');
+                name.className = 'name';
+                name.textContent = entry.name + (isMe ? ' (you)' : '');
+                row.appendChild(name);
+
+                const badges = document.createElement('div');
+                badges.className = 'badges';
+                if (entry.sid === data.host_sid) {
+                    badges.innerHTML += '<span class="badge host">Host</span>';
+                }
+                badges.innerHTML += entry.role === 'mrx'
+                    ? `<span class="badge mrx">${MRX_ICON}Mr X</span>`
+                    : '<span class="badge detective">Detective</span>';
+                row.appendChild(badges);
+
+                const action = document.createElement('div');
+                const mayClaim = !data.started && entry.role !== 'mrx' && (isMe || isHost);
+                if (mayClaim) {
+                    const btn = document.createElement('button');
+                    btn.className = 'sy-btn small' + (isMe ? '' : ' ghost');
+                    btn.textContent = isMe ? 'Play Mr X' : 'Make Mr X';
+                    btn.onclick = () => claimMrX(entry.sid);
+                    action.appendChild(btn);
+                }
+                row.appendChild(action);
+
+                roster.appendChild(row);
+            });
+
+            // join form disappears once we are in, or once the game is under way
+            document.getElementById('joinForm').style.display = (mySid || data.started) ? 'none' : 'flex';
+
+            // start controls are the host's alone
+            const startRow = document.getElementById('startRow');
+            const startBtn = document.getElementById('startGameButton');
+            if (data.started) {
+                startRow.style.display = 'none';
+            } else {
+                startRow.style.display = 'flex';
+                startBtn.style.display = isHost ? 'inline-block' : 'none';
+                startBtn.disabled = !data.can_start;
+                if (isHost) {
+                    showMessage(data.can_start ? 'Ready when you are.' : data.reason, false);
+                } else if (mySid) {
+                    showMessage('Waiting for the host to start the game.', false);
+                } else {
+                    showMessage('', false);
+                }
+            }
+
+            document.getElementById('resetGameContainer').style.display = isHost ? 'block' : 'none';
+        }
+
+        function startGame() {
+            socket.emit('start_game', {});
+        }
+
+        function resetGame() {
+            if (confirm('Reset the game for everyone? All players will return to the lobby.')) {
+                socket.emit('reset_game', {});
+            }
+        }
+
+        // ------------------------------------------------------------ game
         function mapMouseOver(img) {
             if (role == 'mrx') {
                 img.src = 'static/images/mrx_map.svg?t=' + new Date().getTime();
@@ -213,516 +282,165 @@
             }
         }
 
-
-
-        function add_player_to_lobby(data) {
-            console.log("Adding a player to the lobby...");
-
-            e = document.getElementById("playerLobbyGrid");
-
-
-            name_div = document.createElement('div');
-            name_div.id = `lobby_name_${data.name}`;
-            name_div.classList.add('lobby-nested-grid-item');
-            name_div.textContent = data.name;
-            e.appendChild(name_div);
-
-            role_div = document.createElement('div');
-            role_div.id = `lobby_role_${data.name}`;
-            role_div.classList.add('lobby-nested-grid-item');
-            role_div.textContent = data.role;
-            e.appendChild(role_div);
-
-            color_box = document.createElement('div');
-            color_box.id = `lobby_colorbox_picker_${data.name}`;
-
-            // Add the div for the color info
-            color_div = document.createElement('div');
-            color_div.id = `lobby_colorbox_${data.name}`;
-            color_div.classList.add('lobby-nested-grid-item');
-            e.appendChild(color_div);
-
-            // if we're adding color info for ourselves, make it be a color picker & add the event handler for it
-            // otherwise just add a box with that player's color
-            if (data.name == playerName) {
-                color_box.innerHTML = `<input type="color" id="playerColorChange" value=${data.color}>`;
-                color_div.appendChild(color_box);
-
-                playerColorChange.addEventListener('change', function() {
-                    console.log('Somebody changed their color...');
-
-                    new_color = playerColorChange.value;
-                    player_color = new_color;
-
-                    socket.emit('color_change', { player_index, new_color } );
-
-                });
-
-            } else {
-                color_box.classList.add("color-box");
-                color_box.style.backgroundColor = data.color;
-                color_div.appendChild(color_box);
-            }
-
-        };
-
-
-        function update_role(role) {
-                document.getElementById("role").innerHTML = `You are:  ${role}`;
-        };
-
+        function update_role(r) {
+            document.getElementById('role').innerHTML = `You are: <strong>${r}</strong>`;
+        }
 
         function update_my_location(location) {
-                document.getElementById("yourCurrentPosition").innerHTML = `You are currently at Stop Number ${location}`;
-        };
+            document.getElementById('yourCurrentPosition').innerHTML = `You are currently at Stop Number ${location}`;
+        }
 
-
-        // this needs to be run on startup for each player for each client
         function add_player_to_ticket_grid(data) {
-            console.log('adding player to ticket grid');
-            console.log(data);
-
-            // TODO:  update the Ticket Inventory Grid to add a column for our newly added player
-                // modifiy the grid geometry
-                // add the necessary divs for the new player
-                // pray they go where we need them to
-
-            // modify the grid to have an additional column when a player joins
-            grid = document.getElementById("ticketInventory");
-            style = window.getComputedStyle(grid);
-            colArray = style.getPropertyValue('grid-template-columns').trim().split(' ');
-            colCount = colArray.length;
+            const grid = document.getElementById('ticketInventory');
+            const style = window.getComputedStyle(grid);
+            const colArray = style.getPropertyValue('grid-template-columns').trim().split(' ');
             colArray.push('100px');
             grid.style.gridTemplateColumns = colArray.join(' ');
 
+            const header = document.createElement('div');
+            header.id = 'tickets_name_' + data.name;
+            header.classList.add('tickets-header-cell');
+            header.textContent = data.name;
+            header.style.backgroundColor = data.color;
+            document.getElementById('ticketHeaderRow').appendChild(header);
 
-            // add the Player name cell
-            var e = document.getElementById("ticketHeaderRow");
-            d = document.createElement('div');
-
-            d.id = 'tickets_name_' + data.name;
-            d.classList.add('tickets-header-cell');
-            d.textContent = data.name;
-            d.style.backgroundColor = data.color;
-            e.appendChild(d);
-
-
-            // add the cells to hold the individual player ticket counts
-            modes = ['Taxi', 'Bus', 'Underground'];
-
-            modes.forEach(mode => {
-                var element = document.getElementById('tickets' + mode + 'Row');
-                div = document.createElement('div');
-                div.id = mode.toLowerCase() + '_count_' + data.name;
-                div.classList.add("ticket-cell");
-                //div.style.backgroundColor = data.color;
-                element.appendChild(div);
+            ['Taxi', 'Bus', 'Underground'].forEach(mode => {
+                const cell = document.createElement('div');
+                cell.id = mode.toLowerCase() + '_count_' + data.name;
+                cell.classList.add('ticket-cell');
+                document.getElementById('tickets' + mode + 'Row').appendChild(cell);
             });
-
-        };
-
-
+        }
 
         function set_initial_map() {
-            var image = document.getElementById("gameMap");
-            console.log(image.src)
-
-            //including the query string here allows us to change the query string later to force the image refresh
-            if (role == 'mrx') {
-                // all players need the public map loaded as the primary image
-                // mrx map only needs to show on mouseover for Mr. X
-                var newSrc = "static/images/public_map.svg?t=1";
-                //var newSrc = "static/images/mrx_map.svg?t=1";
-            } else {
-                var newSrc = "static/images/public_map.svg?t=1";
-            }
-
-            image.src = newSrc;
-        };
-
+            document.getElementById('gameMap').src = 'static/images/public_map.svg?t=1';
+        }
 
         function update_ticket_inventory(data) {
-            console.log('Updating ticket counts...');
-            console.log(data);
-
-            data.ticket_inventory.forEach((player, i) => {
+            data.ticket_inventory.forEach(player => {
                 document.getElementById(`taxi_count_${player.name}`).textContent = player.tickets.taxi;
                 document.getElementById(`bus_count_${player.name}`).textContent = player.tickets.bus;
                 document.getElementById(`underground_count_${player.name}`).textContent = player.tickets.underground;
             });
+        }
 
+        function addMovesButtons(moves) {
+            const container = document.getElementById('movesContainer');
+            container.innerHTML = '';
+            moves.forEach(move => {
+                const button = document.createElement('button');
+                button.textContent = `${move.destination} via ${move.mode}`;
+                button.classList.add('btn', `btn-${move.mode}`);
+                button.onclick = () => handleMove(move.destination, move.mode);
+                container.appendChild(button);
+            });
+        }
 
-        };
+        function handleMove(destination, mode) {
+            socket.emit('player_move', { destination: destination, mode: mode });
+            document.getElementById('movesContainer').style.display = 'none';
+        }
 
-
+        // ------------------------------------------------------------ socket
         document.addEventListener('DOMContentLoaded', function() {
-            socketUrl = io.connect(`http://${window.location.hostname}:${window.location.port}`);
-            socket = io.connect(socketUrl);
+            socket = io.connect(`http://${window.location.hostname}:${window.location.port}`);
 
-            // Event listener for the connect event
-            socket.on('connect', function() {
-                console.log('Connected to server');
+            socket.on('connect', () => console.log('connected'));
 
+            socket.on('lobby_updated', renderLobby);
+
+            socket.on('you_joined', function(data) {
+                mySid = data.sid;
+                isHost = data.is_host;
             });
 
-            // Get session id
-            socket.on('session_id', function(data) {
-                session_id = data.session_id;
+            socket.on('action_rejected', function(data) {
+                showMessage(data.reason, true);
             });
 
-
-            socket.on('game_reset', function(data) {
-                console.log('Resetting game...', data);
-
-                resetGameState();
+            socket.on('game_reset', function() {
+                // simplest honest reset: reload and rejoin from a clean lobby
+                window.location.reload();
             });
 
-            // I think this is where we need to (re)-initialize the state of the game, if it exists
-            // but let's start by just populating the player lobby
-            socket.on('populate_full_lobby', function(data) {
-                console.log('New client, seeding lobby...');
-                console.log(data);
-
-                data.lobby.forEach(player => {
-                    add_player_to_lobby(player);
-                });
-
+            socket.on('initial_player_state', function(data) {
+                player_index = data.player_index;
+                role = data.role == 'Mr. X' ? 'mrx' : 'detective';
             });
 
-
-            // [x] initial player locations on the map
-            // [x] player & ticket inventories
-            // [x] YOUR inventory & name should be highlighted somehow
-            // [x] YOUR current location in the game state
-            // [ ] Detective locations in the game state
-            // [x] Your role in the game state
-            // [x] Set player's color in the ticket inventory
-            // this will initialize the entire game screen on a per-player basis
             socket.on('initialize', function(data) {
-                console.log('INITIALIZING BOARD');
-                console.log(data);
-
-                // this event will be sent to each player separately
-
                 update_role(data.player.role);
                 update_my_location(data.player.position);
-                //update_detective_locations(data.detective_locations);
-
                 set_initial_map();
-
             });
 
             socket.on('initialize_ticket_grid', function(data) {
-                console.log('Initializing ticket grid for all players...');
-                console.log(data);
-
-                data.players.forEach(person => {
-                    add_player_to_ticket_grid(person);
-                });
-
+                data.players.forEach(add_player_to_ticket_grid);
             });
-
-            socket.on('player_added', function(data) {
-                console.log('Player added...');
-                console.log(data);
-
-                add_player_to_lobby(data);
-
-            });
-
-
-            socket.on('update_color', function(data) {
-                console.log('fanning out the color change...');
-                console.log(data);
-
-                id = 'lobby_colorbox_picker_' + data.name;
-
-                element = document.getElementById(id);
-                element.style.backgroundColor = data.new_color;
-
-            });
-
 
             socket.on('waiting', function(data) {
-                console.log('Waiting...');
-                console.log(data);
+                document.getElementById('movesContainer').style.display = 'none';
+                document.getElementById('currentTurnPlayer').innerHTML = `Waiting on ${data.waiting_on}...`;
+                document.getElementById('currentTurnPlayer').style.color = '';
+                update_my_location(data.position);
 
-                // Hide moves buttons
-                document.getElementById("movesContainer").style.display = "none";
-
-                // Update the current turn
-                document.getElementById("currentTurnPlayer").innerHTML = `Waiting on ${data.waiting_on}...`
-                document.getElementById("currentTurnPlayer").style.color = "#000000";
-
-                // Show potential moves
-                // TODO: is this even necessary?   Does anyone even look at it?
-                var moves = '';
-                data.potentialMovesList.forEach(function(move) {
-                    moves = moves + '///' + move.destination + ' via ' + move.mode;
-                });
-
-                document.getElementById("possibleMovesList").innerHTML = moves;
-                document.getElementById("possibleMovesList").style.display = "block";
-
+                const moves = data.potentialMovesList.map(m => `${m.destination} via ${m.mode}`).join(' · ');
+                document.getElementById('possibleMovesList').textContent = moves ? `Your options next turn: ${moves}` : '';
             });
-
 
             socket.on('your_turn', function(data) {
-                console.log('It is your turn...');
-                console.log(data);
-
-                document.getElementById("currentTurnPlayer").innerHTML = `It is your turn.`;
-                document.getElementById("currentTurnPlayer").style.color = player_color;
-                document.getElementById("possibleMovesList").style.display = "none";
-
-                console.log("adding the buttons...");
-                document.getElementById("movesContainer").style.display = "block";
+                document.getElementById('currentTurnPlayer').innerHTML = 'It is your turn.';
+                document.getElementById('currentTurnPlayer').style.color = player_color;
+                document.getElementById('possibleMovesList').textContent = '';
+                update_my_location(data.position);
+                document.getElementById('movesContainer').style.display = 'block';
                 addMovesButtons(data.potentialMovesList);
-
             });
 
-            socket.on('update_tickets', function(data) {
-                console.log('Updating ticket counts...');
-                console.log(data);
-
-                // todo:  mr. x doesn't have a ticket inventory to update on the screen; throws a harmless error
-                // this is the ticket inventory for each person:
-                // [{name, inventory}, {name, inventory}, ...]
-
-                update_ticket_inventory(data);
-
+            socket.on('move_rejected', function(data) {
+                document.getElementById('currentTurnPlayer').innerHTML = `It is your turn. ${data.reason}`;
+                document.getElementById('movesContainer').style.display = 'block';
             });
 
+            socket.on('update_tickets', update_ticket_inventory);
 
             socket.on('update_map', function(data) {
-                console.log('updating map & move log');
-                console.log(data)
+                const image = document.getElementById('gameMap');
+                image.src = 'static/images/public_map.svg?t=' + new Date().getTime();
 
-                var image = document.getElementById("gameMap");
-
-                if (role == 'mrx') {
-                    // mouseover logic handles displaying the correct image
-                    // all players need the public map loaded as primary
-
-                    //var newSrc = "static/images/mrx_map.svg";
-                    var newSrc = "static/images/public_map.svg";
-                } else {
-                    var newSrc = "static/images/public_map.svg";
-                }
-
-                // this will force the new image to load because we're changing the querystring
-                image.src = newSrc.split('?')[0] + '?t=' + new Date().getTime();
-
-
-                // This rebuilds the entire move log -- tickets
-                console.log("iterating over the move log");
+                // rebuild the move log: one ticket image per move
                 data.mrx_move_log.forEach((move, index) => {
-                    console.log(index, move);
-                    console.log(`mrx_move_${index}`);
+                    const entry = document.getElementById(`mrx_move_${index}`);
+                    const old = document.getElementById(`mrx_move_${index}_ticket`);
+                    if (old) old.remove();
+                    entry.textContent = '';
 
-                    // The move object looks like {destination, mode}
-
-                    move_log_entry = document.getElementById(`mrx_move_${index}`);
-
-                    move_img = document.getElementById(`mrx_move_${index}_ticket`);
-                    if (move_img) {
-                        move_img.remove();
-                    }
-
-                    move_log_entry.textContent = '';  // clear the text first, but we need to keep the overlay image if it exists
-
-
-                    // Create & append the ticket image for this move
-                    img = document.createElement('img');
+                    const img = document.createElement('img');
                     img.src = `static/images/${move.mode}.svg.png`;
                     img.id = `mrx_move_${index}_ticket`;
-                    img.height = "60";
-                    move_log_entry.appendChild(img);
-
+                    img.height = 60;
+                    entry.appendChild(img);
                 });
 
-
-                // loop over every move in the log and overlay the prior location on the reveal rounds
+                // on reveal rounds, overlay the revealed stop number
                 data.mrx_move_log.forEach((move, index) => {
                     if ([2, 7, 12, 17, 23].includes(index)) {
-                        console.log('Overlaying stop number on Round ' + (index));
-
-                        move_log_entry = document.getElementById(`mrx_move_${index}`);
-                        move_log_entry.classList.remove('mrx-reveal');
-
-                        // create the reveal overlay element
-                        let revealed_loc = document.createElement('div');
-                        revealed_loc.id = "reveal_overlay_" + (index);
-                        revealed_loc.classList.add("overlay-content");
-                        revealed_loc.textContent = data.mrx_move_log[index-1].destination; // need to add the location from the prior round
-
-                        move_log_entry.appendChild(revealed_loc);
-
-                    };
-
+                        const entry = document.getElementById(`mrx_move_${index}`);
+                        entry.classList.remove('mrx-reveal');
+                        const revealed = document.createElement('div');
+                        revealed.id = 'reveal_overlay_' + index;
+                        revealed.classList.add('overlay-content');
+                        revealed.textContent = data.mrx_move_log[index - 1].destination;
+                        entry.appendChild(revealed);
+                    }
                 });
-
-
-
             });
-
 
             socket.on('game_over', function(data) {
-                console.log('Game over!!!!!!!!!!!!!!!!!!');
-
                 document.getElementById('currentTurnPlayer').innerHTML = data.win_message;
-
-                socket.emit('end_game', { } );
+                socket.emit('end_game', {});
             });
-
         });
-
-
-
-
-
-
-        function joinGame() {
-            console.log('joining game....');
-
-            // Get the username input value
-            playerName = document.getElementById("usernameInput").value;
-            playerColor = document.getElementById("playerColor").value;
-            if (playerName.trim() === "") {
-                alert("Please enter a username!");
-                return;
-            }
-
-            // Check if the game is already started (we don't want to start it again)
-            if (playerId) {
-                alert("Game already started!");
-                return;
-            }
-
-            // Hide the username prompt and show the chat container
-            document.getElementById("playerNameContainer").style.display = "none";
-
-            // Generate a unique player ID (you can use UUIDs or simple counters)
-            playerId = generatePlayerId();
-
-            // Send player information (username and playerId) to the server
-            console.log('color= ', playerColor);
-            player_color = playerColor;
-            socket.emit('new_player', { playerId, playerName, playerColor });
-
-
-
-
-
-            // Receive player state
-            socket.on('initial_player_state', function(data) {
-                console.log('Receiving initial_player_state as part of joinGame()');
-                console.log(data);
-
-                player_index = data.player_index;
-
-                if (data.role == 'Mr. X') {
-                    console.log('your role is ---' + data.role + '---');
-                    role = 'mrx';
-                    document.getElementById("startGameContainer").style.display = "block"; // show the start game button
-                    //document.getElementById("starGameButton").disabled = false; // Enable the send button
-                } else {
-                    role = 'detective';
-                    console.log('you are not Mr. X, you are ---' + data.role + '---');
-                    document.getElementById("startGameContainer").style.display = "none"; // hide the start game button
-                }
-            });
-
-        };
-
-
-        // When the player clicks "Start Game", this function is called
-        function startGame() {
-            // enable current player, disable others
-            console.log('starting game...');
-
-            document.getElementById("startGameContainer").style.display = "none"; // hide the start button
-
-            socket.emit('start_game', { } );
-
-            socket.emit('initiate_turn', { } );
-        };
-
-
-
-        function addMovesButtons(moves) {
-            console.log('adding buttons...');
-            //console.log(moves);
-
-            var container = document.getElementById("movesContainer");
-
-            //clear contents
-            container.innerHTML = '';
-
-            //add a button for each possible move
-            moves.forEach(function(move) {
-                //console.log(move);
-
-                var button = document.createElement('button');
-                button.textContent = `${move.destination} via ${move.mode}`;
-                button.classList.add(`btn`);
-                button.classList.add(`btn-${move.mode}`);
-
-                button.onclick = function() {
-                    console.log('Move requested for ' + move.destination + ' via ' + move.mode);
-
-                    handleMove(move.destination, move.mode);
-                };
-
-                container.appendChild(button);
-            });
-        };
-
-
-
-        function handleMove(destination, mode) {
-            console.log("Player selected move: ", destination, "via", mode);
-
-            document.getElementById("yourCurrentPosition").textContent = 'You are currently at Stop Number ' + destination;
-
-            socket.emit('player_move', {destination: destination, mode: mode});
-
-            document.getElementById("movesContainer").style.display = "none";
-        };
-
-
-
-        // Function to generate a simple unique player ID (you could use a UUID library)
-        function generatePlayerId() {
-            return 'player-' + Math.random().toString(36).substr(2, 9); // Simple unique ID
-        }
-
-
-
-            // Listen for Enter key press to send the message
-        //    const messageInput = document.getElementById("messageInput");
-        //    messageInput.addEventListener("keydown", function(event) {
-        //        if (event.key === "Enter" && isMyTurn) {
-        //            // Prevent the default "Enter" behavior (like form submission)
-        //            event.preventDefault();
-        //            sendMessage();
-        //        }
-        //    });
-        //}
-
-
-
-        // Send a message to the server
-        //function sendMessage() {
-        //    const messageInput = document.getElementById("messageInput");
-        //    const message = messageInput.value;
-
-        //    if (message) {
-        //        socket.emit('message', { playerId, playerName, message });
-        //        messageInput.value = ''; // Clear the input field
-        //        socket.emit('end_turn', { playerId }); // End the player's turn
-        //    }
-        //};
     </script>
 </body>
 </html>

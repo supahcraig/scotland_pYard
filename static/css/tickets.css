@@ -2,7 +2,7 @@
             display: grid;
             grid-template-columns: repeat(1, 100px);
             grid-template-rows: repeat(4, 40px);
-            border: 2px solid gray;
+            border: 1px solid var(--panel-edge);
             gap: 2px;
             justify-content: left;
             align-items: center;
@@ -10,23 +10,28 @@
         }
         .tickets-grid-item {
             padding: 10px;
-            background-color: lightgray;
-            border: 1px solid #ddd;
+            background-color: var(--charcoal);
+            border: 1px solid var(--panel-edge);
             text-align: center;
         }
 
         .tickets-header-row {
-            background-color: red;
             display: contents; /* Ensures this row fits into the grid */
         }
         .tickets-header-cell {
-            background-color: darkgrey;
-            color: black;
+            color: var(--ink);
             padding: 10px;
             text-align: center;
-            font-weight: bold;
-            border: 1px solid #ddd;
+            font-family: var(--display);
+            letter-spacing: 0.05em;
+            border: 1px solid var(--panel-edge);
         }
         .tickets-row {
             display: contents; /* Makes this row behave like a single row in the grid */
+        }
+
+        .ticket-cell {
+            font-family: var(--display);
+            font-size: 1.3rem;
+            color: var(--cream);
         }

@@ -2,7 +2,7 @@
             display: grid;
             grid-template-columns: repeat(3, 200px); /* 8 columns in the nested grid */
             grid-template-rows: repeat(8, 100px); /* 3 rows in the nested grid */
-            border: 2px solid gray;
+            border: 1px solid var(--panel-edge);
             gap: 5px;
             grid-auto-flow: column;
             justify-content: center;
@@ -14,8 +14,11 @@
         .nested-grid-item {
             padding: 10px;
             position: relative;
-            background-color: darkgray;
-            border: 1px solid #ddd;
+            background-color: var(--charcoal);
+            border: 1px solid var(--panel-edge);
+            color: var(--cream-dim);
+            font-family: var(--display);
+            letter-spacing: 0.06em;
             text-align: center;
             width: 100%;
             height: auto;
@@ -61,25 +64,14 @@
 
 
 
-        .log-taxi {
-            background-color: yellow;
-            color: black;
-        }
-        .log-bus {
-            background-color: green;
-            color: white;
-        }
-        .log-underground {
-            background-color: red;
-            color: white;
-        }
-        .log-ferry {
-            background-color: blue;
-            color: white;
-        }
+        .log-taxi        { background-color: var(--taxi);        color: var(--ink); }
+        .log-bus         { background-color: var(--bus);         color: var(--cream); }
+        .log-underground { background-color: var(--underground); color: var(--cream); }
+        .log-ferry       { background-color: var(--ferry);       color: var(--cream); }
         .mrx-reveal {
-            background-color: black;
-            color: white;
+            background-color: var(--ink);
+            color: var(--mustard);
+            border-color: var(--mustard-dark);
         }
 
         /* The content that will appear over the image */

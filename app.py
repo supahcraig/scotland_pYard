@@ -1,5 +1,5 @@
 from flask import Flask, render_template, request
-from flask_socketio import SocketIO, emit, join_room
+from flask_socketio import SocketIO, emit
 from game import Game
 import draw_map
 
@@ -14,87 +14,91 @@ def socket():
     return render_template('index.html')
 
 
+def lobby_payload():
+    ok, reason = game.can_start()
+    return {'lobby': game.lobby_state(),
+            'host_sid': game.host_sid,
+            'started': game.started,
+            'can_start': ok,
+            'reason': reason}
+
+
+def broadcast_lobby():
+    emit('lobby_updated', lobby_payload(), broadcast=True)
+
+
+def reject(reason):
+    emit('action_rejected', {'reason': reason}, room=request.sid)
+
+
+def is_host():
+    return request.sid == game.host_sid
+
+
 @socketio.on('connect')
 def handle_connect():
-    # sends the session ID back to the client
-    session_id = request.sid
-    print(f'client connected with session id {session_id}')
-
-    # On connect, new clients will need the players list to populate the lobby
-    # It doesn't feel right to do it in the connect method, but we'll see how it goes.
-    lobby = [{'name': p.name, 'role': p.role, 'color': p.color} for p in game.players]
-
-    emit('session_id', {'session_id': session_id}, broadcast=True)
-
-    emit('populate_full_lobby', {'lobby': lobby }, room=session_id)
+    print(f'client connected with session id {request.sid}')
+    emit('lobby_updated', lobby_payload(), room=request.sid)
 
 
-@socketio.on('join_room')
-def handle_join_room(data):
-    # all the detectives will join a single room
-    room = data['room']
-    join_room(room)
-    emit('response', {'message': f'You have joined room {room}'}, room=room)
+@socketio.on('disconnect')
+def handle_disconnect():
+    print(f'client disconnected: {request.sid}')
+    # Before the game starts a departing player just leaves the lobby. After
+    # start their Player object stays, since the game is already under way.
+    if not game.started and game._lobby_entry(request.sid):
+        game.remove_from_lobby(request.sid)
+        broadcast_lobby()
 
 
-@socketio.on('reset_game')
-def reset_game():
-    # can I just trash the Game object and re-instantiate?
-    global game
-    game = Game()
+@socketio.on('join_lobby')
+def handle_join_lobby(data):
+    if game.started:
+        reject('The game has already started')
+        return
 
-    emit('game_reset', broadcast=True)
-
-
-@socketio.on('new_player')
-def handle_new_player(data):
-    print(f'New Player Init data:', data)
-    player_sid = request.sid # todo rename this attribute as session_id // huh?  looks like it's already clearly named
+    game.add_to_lobby(data['name'], request.sid, data['color'])
+    emit('you_joined', {'sid': request.sid, 'is_host': is_host()}, room=request.sid)
+    broadcast_lobby()
 
 
-    # grab the specific player we just created
-    # function returns the number of players currently in the game, so the index is 1 less than that
-    i = game.create_player(data['playerName'], player_sid) - 1
+@socketio.on('claim_mrx')
+def handle_claim_mrx(data):
+    if game.started:
+        reject('The game has already started')
+        return
 
-    print(f'joined as player # {i}')
+    target = (data or {}).get('target_sid') or request.sid
+    if target != request.sid and not is_host():
+        reject('Only the host can assign Mr X to someone else')
+        return
+    if not game._lobby_entry(target):
+        reject('That player is not in the lobby')
+        return
 
-    p = game.players[i]
-    p.player_index = i
-    p.color = data['playerColor']
-    print(f'{p.name} has session id={p.sid}')  # todo: the above comment is referring to the player attribute "id"
-
-    if p.mrx:
-        p.role = 'Mr. X'
-        p.my_turn = True
-
-    elif p.detective:
-        p.role = 'Detective'
-        p.my_turn = False
-    else:
-        role = 'UNKNOWN'
-
-    emit('initial_player_state', {'location': p.position,
-                                  'role': p.role,
-                                  'player_index': p.player_index,
-    }, room=p.sid)
-
-    emit('player_added', {'name': p.name,
-                          'color': p.color,
-                          'role': p.role,
-    },   broadcast=True)
+    game.set_mrx(target)
+    broadcast_lobby()
 
 
 @socketio.on('color_change')
 def handle_color_change(data):
-    print('Somebody changed their color...')
-    print(data)
+    game.set_color(request.sid, data['color'])
+    p = game.player_for_sid(request.sid)
+    if p:
+        p.color = data['color']
+    broadcast_lobby()
 
-    game.players[data['player_index']].color = data['new_color']
 
-    # send the new color to all the other players
-    emit('update_color', {'name': game.players[data['player_index']].name,
-                          'new_color': data['new_color']
-    }, broadcast=True)
+@socketio.on('reset_game')
+def reset_game(_=None):
+    if not is_host():
+        reject('Only the host can reset the game')
+        return
+
+    global game
+    game = Game()
+    emit('game_reset', broadcast=True)
+    broadcast_lobby()
 
 
 def initialize_board():
@@ -116,10 +120,27 @@ def initialize_ticket_grid():
 
 
 @socketio.on('start_game')
-def start_game(_):
+def start_game(_=None):
+    if not is_host():
+        reject('Only the host can start the game')
+        return
+
+    ok, reason = game.can_start()
+    if not ok:
+        reject(reason)
+        return
+
     print('starting game...')
 
-    # starting game is really making a few things visible, and then just initiating a round
+    game.create_players_from_lobby()
+    broadcast_lobby()
+
+    for p in game.players:
+        emit('initial_player_state', {'location': p.position,
+                                      'role': p.role,
+                                      'player_index': p.player_index,
+        }, room=p.sid)
+
     # generate a new map with the initial positions
 
     # this will generate new maps, and then the page will refresh it
@@ -151,21 +172,25 @@ def initiate_turn():
 
     emit('update_map', {'mrx_move_log': game.players[0].move_log }, broadcast=True)
 
+    detective_locations = [x.position for x in game.players if not x.mrx]
+
     for p in game.players:
-        if p.mrx:
-            detective_locations = [x.position for x in game.players if not x.mrx]
-            available_moves = p.potential_destinations(game.G, detective_locations)
-        else:
-            available_moves = p.potential_destinations(game.G)
+        # Nobody may move onto a stop occupied by a detective: Mr X would be
+        # handing himself in, and two detectives can't share a stop.
+        blocked = [loc for loc in detective_locations if loc != p.position]
+        available_moves = p.potential_destinations(game.G, blocked=blocked)
+
         if not p.my_turn:
             emit('waiting', {'waiting_on': game.players[game.current_turn_index].name,
                              'potentialMovesList': available_moves,
+                             'position': p.position,
                              },
                  room=p.sid)
 
         else:
             if available_moves != []:
                 emit('your_turn', {'potentialMovesList': available_moves,
+                                   'position': p.position,
                                    },
                      room=p.sid)
             else:
@@ -180,7 +205,25 @@ def initiate_turn():
 def handle_move(move):
     print('player move requested:', move['destination'], move['mode'])
 
-    game.players[game.current_turn_index].move(move['destination'], move['mode'], game.G)
+    current_player = game.players[game.current_turn_index]
+
+    # Only the player whose turn it is may move, and only to a legal destination.
+    # Anything else (stale button, double click, second tab) is rejected without
+    # advancing the turn.
+    if request.sid != current_player.sid:
+        print(f'move rejected: not the turn of session {request.sid}')
+        emit('move_rejected', {'reason': f"It is {current_player.name}'s turn, not yours."}, room=request.sid)
+        return
+
+    detective_locations = [x.position for x in game.players if not x.mrx]
+    blocked = [loc for loc in detective_locations if loc != current_player.position]
+    if move['destination'] in blocked:
+        emit('move_rejected', {'reason': f"Stop {move['destination']} is occupied by a detective."}, room=request.sid)
+        return
+
+    if not current_player.move(move['destination'], move['mode'], game.G):
+        emit('move_rejected', {'reason': f"You can't reach stop {move['destination']} via {move['mode']}."}, room=request.sid)
+        return
 
     # send the updated ticket inventory to the page
     update_tickets()

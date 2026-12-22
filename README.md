@@ -26,12 +26,22 @@ You can multiplayer on a single machine, but it will break the spirit of the gam
 
 ### Players join the game
 
-Each player will enter their name, pick a color, and hit join game.  The _first_ player to press `Join Game` will play as Mr. X.  All other players will play as a Detective.
+Each player enters a name, picks a colour, and presses `Join`.  Everyone lands in the lobby as a detective.
+The first person to join is the **host**.
+
+### Choose Mr. X
+
+Any player can press `Play Mr X` on their own row to take the role; the host can also press `Make Mr X` on anyone's row.
+Claiming the role takes it from whoever had it, so there is only ever one Mr. X.
 
 ### Start the game
 
-The host will have a button labeled `Start Game` which will actually start the game.   The host is whoever joins first (for better or worse).
+Only the host sees the `Start game` button.  It stays disabled until there is exactly one Mr. X and at least one detective.
+Joining is closed once the game has started.
 
+### Reset
+
+Only the host sees `Reset game`, and the page asks for confirmation before sending it.  Everyone returns to a fresh lobby.
 
 
 ## Objective
@@ -73,15 +83,23 @@ For each to/from location pair, we programmatically inject an "incognito" edge t
 
 The player's markers are overlaid on the map using python's svgwrite module, with the app refreshing the image after each turn.  A possible enhancement would be to do this more directly in the DOM using `<svg>` tags.
 
+## Known Issues
+
+* Round numbering is zero-based internally but one-based in the rules.  `Game.increment_turn` sets `round_number = turn_number // len(players)`, which starts at 0, while the constructor initialises it to 1.  Consequences:
+  * the first round is displayed for two full cycles of play
+  * the 24-round win check in `app.py` fires one round late
+  * `MrX.update_visibility` has to use the zero-based reveal list `[2, 7, 12, 17, 23]` instead of the one-based `[3, 8, 13, 18, 24]` sitting unused in the `Game` constructor
+  * `analysis.mrx_candidates` numbers Mr X's moves from 1, so callers should pass the one-based list `[3, 8, 13, 18, 24]`
+
+  Smallest fix: initialise `round_number` to 0 and add 1 wherever it is displayed or compared against the rules, then switch `update_visibility` to the one-based list.
+
 ## TODO log
 
 * need to disable the color picker on game start (actually maybe not, you can change your color on the fly, currently)
 * remove potential move list when it's not your turn
 * Mr. X's double move is not implemented
-* inconsistent way in code of identifying who is mr.x & who's turn it is (player index, etc)
 * Make the end game more dramatic
 * Need to improve the end game execution
-* Need to "protect" the reset button
 * some socket events should probably just be REST calls (i.e. player joins lobby)
  
 ### Game Play mods
@@ -97,13 +115,9 @@ The player's markers are overlaid on the map using python's svgwrite module, wit
 
 
 ### Bigger changes
-* The game join/start is clunky, would like to make it a Host/Lobby/Join sort of thing
-  * with the playerLobby container, this is much better now
 * if you refresh your browser or navigate away accidentally, you lose the game state
 * the turn logic is accidentally recursive, but could probably be done in a for loop
 * socket events are sometimes nested, need to unravel that
-* Allow players to select who is Mr. X
-  * IDEA:  have all the players join into a "staging" array, then once mr. x joins actually create the player objects in the correct order (Mr. X being player[0])
 * Replace svgwrite with <svg> tags in html/javasciprt
   * this could allow for cool things such as:
     * animation of the movement

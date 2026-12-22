@@ -9,32 +9,33 @@
         /* General styling for grid cells */
         .cell {
             padding: 20px;
-            border: 1px solid #000;
-            /*background-color: #f4f4f4;*/
+            border: 1px solid var(--panel-edge);
+            background: var(--panel);
+            color: var(--cream);
         }
 
         /* Specific styles for the nested grid (Cell 8) */
         .move-log {
             display: flex;  /* To center the nested grid */
-            background-color: lightgray;
+            background-color: var(--charcoal);
             align-items: center;
             justify-content: center;
         }
 
         /* Optional: Styling for individual cells (e.g., if you want different styles for each grid item) */
-        .cell-1 { background-color: lightgray; }
-        .cell-2 { background-color: lightgreen; }
-        .cell-3 { background-color: lightcoral; }
+        .cell-1 { background-color: var(--panel); }
+        .cell-2 { background-color: var(--panel); }
+        .cell-3 { background-color: var(--panel); }
         .cell-4 {
-            background-color: charcoal;
+            background-color: var(--charcoal);
             grid-column: span 2;
         }
         .cell-5 {
-            background-color: black;
+            background-color: var(--ink);
             grid-column: span 2;
         }
         .cell-6 {
-            background-color: lightblue;
+            background-color: var(--panel);
             grid-row: span 2;
         }
 
@@ -45,7 +46,7 @@
             object-fit: contain;
 
             display: flex;
-            background-color: black;
+            background-color: var(--ink);
             align-items: center;
             justify-content: center;
             box-sizing: border-box;
@@ -121,8 +122,10 @@
             font-size: 2em;
         }
         #currentTurnPlayer {
+            font-family: var(--display);
+            letter-spacing: 0.06em;
             font-size: 1.2em;
-            color: red;
+            color: var(--mustard);
             margin-top: 10px;
         }
 
@@ -159,12 +162,12 @@
         }
         #yourCurrentPosition {
             font-size: 1.2em;
-            color: black;
+            color: var(--cream);
             margin-top: 10px;
         }
         #possibleMovesList {
-            font-size: 1.2em;
-            color: blue;
+            font-size: 0.95em;
+            color: var(--cream-dim);
             margin-top: 10px;
         }
         #gameMapContainer {

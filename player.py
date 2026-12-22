@@ -33,18 +33,19 @@ class Player:
         #print('updating move log: ', destination, mode)
         self.move_log.append({'destination': destination, 'mode': mode})
 
-    def potential_destinations(self, city_graph):
-
+    def potential_destinations(self, city_graph, blocked=()):
+        # Returns the moves available from the current position, excluding any
+        # destination in `blocked` (occupied stops the player may not move onto)
+        # and any mode the player has no tickets for.
+        blocked = set(blocked)
         destinations_set = set()
 
         for u, v, data in city_graph.edges(self.position, data=True):
-            if u == self.position:
-                if self.tickets[data['mode']] > 0:
-                    # don't return destinations requiring tickets you don't have
-                    destinations_set.add((v, data['mode']))
+            if u != self.position or v in blocked:
+                continue
 
-                else:
-                    print(f'{data["mode"]} routes are not available because you have no {data["mode"]} tickets remaining.')
+            if self.tickets[data['mode']] > 0:
+                destinations_set.add((v, data['mode']))
 
         destinations = [{'destination': dest, 'mode': mode} for dest, mode in destinations_set]
 
@@ -133,32 +134,6 @@ class MrX(Player):
         self.my_turn = True
 
         self.tickets = {'taxi': 25, 'bus': 25, 'underground': 25, 'ferry': 2, 'incognito': 2, '2xMove': 2}
-
-    def potential_destinations(self, city_graph, detective_locations):
-        # TODO:  nearly all of this logic is duplicated in the similar method in the Player class
-        destinations_set = set()
-
-        for u, v, data in city_graph.edges(self.position, data=True):
-            if u == self.position:
-                if self.tickets[data['mode']] > 0:
-                    # don't return destinations requiring tickets you don't have
-                    destinations_set.add((v, data['mode']))
-
-                else:
-                    print(f'{data["mode"]} routes are not available because you have no {data["mode"]} tickets remaining.')
-
-        # TODO:  this doesn't work because it takes mode into account.
-        print(f'your possible moves: {destinations_set}....detectives are at {detective_locations}')
-        available = destinations_set - set(detective_locations)
-        print(f'your available moves are {available}')
-
-        destinations = [{'destination': dest, 'mode': mode} for dest, mode in available]
-
-        mode_sort_order = {'taxi': 0, 'bus': 1, 'underground': 2, 'ferry': 3, 'incognito': 4, '2xMove': 5}
-        sorted_destinations = sorted(destinations, key=lambda x: ( mode_sort_order[x['mode']], x['destination'] ))
-
-
-        return sorted_destinations
 
     def update_visibility(self, round, turn_index):
         print(f'Updating visibility during {round=}')
