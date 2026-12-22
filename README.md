@@ -51,6 +51,14 @@ Claiming the role takes it from whoever had it, so there is only ever one Mr. X.
 Only the host sees the `Start game` button.  It stays disabled until there is exactly one Mr. X and at least one detective.
 Joining is closed once the game has started.
 
+### Refreshing the page
+
+Your seat survives a browser refresh, a laptop going to sleep, or a dropped wifi connection.
+The page remembers who you are and reclaims your seat when it reconnects, in the lobby or
+mid-game, and gets the current board, tickets and move options back.  While you are away the
+roster shows you as **offline** and the game waits for you.  In the lobby, anyone still offline
+when the host starts is left out, and the game cannot start while Mr X is offline.
+
 ### Reset
 
 Only the host sees `Reset game`, and the page asks for confirmation before sending it.  Everyone returns to a fresh lobby.

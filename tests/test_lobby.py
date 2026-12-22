@@ -124,3 +124,79 @@ class CreatePlayersFromLobbyTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ReconnectModelTest(unittest.TestCase):
+    """Identity outlives the socket: each lobby entry carries a secret token
+    that a returning browser presents to reclaim its seat."""
+
+    def setUp(self):
+        self.game = Game()
+        self.craig = self.game.add_to_lobby('Craig', 's1', '#ff0000')
+        self.dana = self.game.add_to_lobby('Dana', 's2', '#00ff00')
+
+    def test_entries_get_distinct_tokens_and_are_online(self):
+        self.assertTrue(self.craig['token'])
+        self.assertNotEqual(self.craig['token'], self.dana['token'])
+        self.assertTrue(self.craig['online'])
+
+    def test_lobby_state_does_not_leak_tokens(self):
+        for entry in self.game.lobby_state():
+            self.assertNotIn('token', entry)
+            self.assertIn('online', entry)
+
+    def test_rebind_moves_entry_to_new_sid_and_keeps_host(self):
+        entry = self.game.rebind(self.craig['token'], 's9')
+        self.assertEqual(entry['sid'], 's9')
+        self.assertEqual(self.game.host_sid, 's9')
+        self.assertTrue(entry['online'])
+
+    def test_rebind_unknown_token_returns_none(self):
+        self.assertIsNone(self.game.rebind('nope', 's9'))
+
+    def test_rebind_after_start_updates_player_sid_too(self):
+        self.game.set_mrx('s2')
+        self.game.create_players_from_lobby()
+        self.game.rebind(self.dana['token'], 's9')
+        self.assertEqual(self.game.players[0].sid, 's9')
+        self.assertIs(self.game.player_for_token(self.dana['token']), self.game.players[0])
+
+    def test_set_online_marks_entry(self):
+        self.game.set_online('s2', False)
+        self.assertFalse(self.game._lobby_entry('s2')['online'])
+
+
+class OfflineLobbyTest(unittest.TestCase):
+    def setUp(self):
+        self.game = Game()
+        self.game.add_to_lobby('Craig', 's1', '#ff0000')
+        self.game.add_to_lobby('Dana', 's2', '#00ff00')
+        self.game.set_mrx('s2')
+
+    def test_host_is_first_online_entry(self):
+        self.game.set_online('s1', False)
+        self.assertEqual(self.game.host_sid, 's2')
+
+    def test_host_falls_back_to_first_entry_when_everyone_is_offline(self):
+        self.game.set_online('s1', False)
+        self.game.set_online('s2', False)
+        self.assertEqual(self.game.host_sid, 's1')
+
+    def test_offline_mrx_blocks_start_with_a_reason(self):
+        self.game.set_online('s2', False)
+        ok, reason = self.game.can_start()
+        self.assertFalse(ok)
+        self.assertEqual(reason, 'Mr X (Dana) is offline')
+
+    def test_offline_detectives_do_not_count_toward_start(self):
+        self.game.set_online('s1', False)
+        ok, reason = self.game.can_start()
+        self.assertFalse(ok)
+        self.assertEqual(reason, 'Need at least one detective')
+
+    def test_start_prunes_offline_entries(self):
+        self.game.add_to_lobby('Eve', 's3', '#0000ff')
+        self.game.set_online('s3', False)
+        players = self.game.create_players_from_lobby()
+        self.assertEqual([p.name for p in players], ['Dana', 'Craig'])
+        self.assertEqual([e['name'] for e in self.game.lobby], ['Craig', 'Dana'])

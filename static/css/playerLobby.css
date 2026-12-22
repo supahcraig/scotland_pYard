@@ -87,3 +87,7 @@
     border-radius: 4px;
     user-select: all;
 }
+
+/* a player who has dropped off; their seat is kept until they come back */
+.roster-row.offline { opacity: 0.55; }
+.roster-row.offline .name { font-style: italic; }

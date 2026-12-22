@@ -1,4 +1,5 @@
 import csv
+import secrets
 import networkx as nx
 import random
 from player import Detective, MrX
@@ -118,16 +119,52 @@ class Game:
 
     @property
     def host_sid(self):
+        # The host is the first player who is actually here. If the first
+        # joiner is mid-refresh the next online player holds the controls
+        # until they return; with nobody online it stays with the first entry.
+        online = [e for e in self.lobby if e['online']]
+        if online:
+            return online[0]['sid']
         return self.lobby[0]['sid'] if self.lobby else None
 
     def _lobby_entry(self, sid):
         return next((e for e in self.lobby if e['sid'] == sid), None)
 
+    def _lobby_entry_by_name(self, name):
+        return next((e for e in self.lobby if e['name'] == name), None)
+
     def add_to_lobby(self, name, sid, color):
-        entry = {'name': name, 'sid': sid, 'color': color, 'role': 'detective'}
+        # The token is the player's identity across refreshes; the sid is
+        # only where they can be reached right now.
+        entry = {'name': name, 'sid': sid, 'color': color, 'role': 'detective',
+                 'token': secrets.token_urlsafe(16), 'online': True}
         self.lobby.append(entry)
         print(f'{name} joined the lobby')
         return entry
+
+    def entry_for_token(self, token):
+        return next((e for e in self.lobby if e['token'] == token), None)
+
+    def player_for_token(self, token):
+        return next((p for p in self.players if p.token == token), None)
+
+    def rebind(self, token, sid):
+        """Point the seat identified by token at a new socket. Returns the
+        lobby entry, or None if the token is unknown (e.g. after a reset)."""
+        entry = self.entry_for_token(token)
+        if entry is None:
+            return None
+        entry['sid'] = sid
+        entry['online'] = True
+        p = self.player_for_token(token)
+        if p is not None:
+            p.sid = sid
+        return entry
+
+    def set_online(self, sid, online):
+        entry = self._lobby_entry(sid)
+        if entry:
+            entry['online'] = online
 
     def remove_from_lobby(self, sid):
         self.lobby = [e for e in self.lobby if e['sid'] != sid]
@@ -143,35 +180,42 @@ class Game:
             entry['color'] = color
 
     def lobby_state(self):
-        return [dict(e) for e in self.lobby]
+        # Tokens are secrets: never broadcast them.
+        return [{k: v for k, v in e.items() if k != 'token'} for e in self.lobby]
 
     def can_start(self):
-        mrx_count = sum(1 for e in self.lobby if e['role'] == 'mrx')
-        if mrx_count != 1:
+        mrx = [e for e in self.lobby if e['role'] == 'mrx']
+        if len(mrx) != 1:
             return False, 'Nobody has claimed Mr X yet'
-        if len(self.lobby) < 2:
+        if not mrx[0]['online']:
+            return False, f"Mr X ({mrx[0]['name']}) is offline"
+        online_detectives = [e for e in self.lobby if e['role'] != 'mrx' and e['online']]
+        if not online_detectives:
             return False, 'Need at least one detective'
         return True, ''
 
     def create_players_from_lobby(self):
+        # Anyone who left the lobby and never came back doesn't get a seat.
+        self.lobby = [e for e in self.lobby if e['online']]
         ordered = ([e for e in self.lobby if e['role'] == 'mrx']
                    + [e for e in self.lobby if e['role'] != 'mrx'])
 
         self.players = []
         for e in ordered:
-            p = self.create_player(name=e['name'], sid=e['sid'], role=e['role'])
+            p = self.create_player(name=e['name'], sid=e['sid'], role=e['role'], token=e['token'])
             p.color = e['color']
 
         self.started = True
         return self.players
 
-    def create_player(self, name, sid, role):
+    def create_player(self, name, sid, role, token=None):
         # Starting locations were shuffled in __init__; hand them out in order
         # so no two players share one.
         position = self.starting_locations[len(self.players)]
         cls = MrX if role == 'mrx' else Detective
         p = cls(name=name, position=position, sid=sid)
         p.player_index = len(self.players)
+        p.token = token
         p.role = 'Mr. X' if role == 'mrx' else 'Detective'
         self.players.append(p)
         print(f'{name} has joined the game as {p.role}.')

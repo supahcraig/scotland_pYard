@@ -157,7 +157,7 @@ class LobbySocketTest(unittest.TestCase):
         self.assertIsNot(appmod.game, before)
         self.assertEqual(appmod.game.lobby, [])
 
-    def test_disconnect_before_start_removes_entry(self):
+    def test_disconnect_before_start_marks_offline_and_blocks_start(self):
         c1, c2 = self.connect(), self.connect()
         self.join(c1, 'Craig')
         self.join(c2, 'Dana')
@@ -165,9 +165,135 @@ class LobbySocketTest(unittest.TestCase):
         c1.get_received()
         c2.disconnect()
         lobby = events(c1.get_received(), 'lobby_updated')[-1]
-        self.assertEqual([e['name'] for e in lobby['lobby']], ['Craig'])
+        self.assertEqual([e['name'] for e in lobby['lobby']], ['Craig', 'Dana'])
+        self.assertFalse(next(e for e in lobby['lobby'] if e['name'] == 'Dana')['online'])
         self.assertFalse(lobby['can_start'])
+        self.assertIn('offline', lobby['reason'])
+
+    def test_offline_detective_is_dropped_at_start(self):
+        c1, c2, c3 = self.connect(), self.connect(), self.connect()
+        self.join(c1, 'Craig')
+        self.join(c2, 'Dana')
+        self.join(c3, 'Eve')
+        c2.emit('claim_mrx', {})
+        c3.disconnect()
+        c1.get_received(); c2.get_received()
+        c1.emit('start_game', {})
+        lobby = events(c1.get_received(), 'lobby_updated')[-1]
+        self.assertEqual([p.name for p in appmod.game.players], ['Dana', 'Craig'])
+        self.assertEqual([e['name'] for e in lobby['lobby']], ['Craig', 'Dana'])
+
+    def test_host_passes_to_next_online_player_while_host_is_away(self):
+        c1, c2 = self.connect(), self.connect()
+        self.join(c1, 'Craig')
+        self.join(c2, 'Dana')
+        c1.disconnect()
+        lobby = events(c2.get_received(), 'lobby_updated')[-1]
+        self.assertEqual(lobby['host_sid'], appmod.game._lobby_entry_by_name('Dana')['sid'])
 
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ReconnectSocketTest(LobbySocketTest):
+    """A page that refreshes presents its token on connect and gets its
+    seat and state back."""
+
+    def start_two_player_game(self):
+        c1, c2 = self.connect(), self.connect()
+        tok1 = events(self.join(c1, 'Craig'), 'you_joined')[0]['token']
+        tok2 = events(self.join(c2, 'Dana'), 'you_joined')[0]['token']
+        c2.emit('claim_mrx', {})
+        c1.emit('start_game', {})
+        c1.get_received(); c2.get_received()
+        return c1, tok1, c2, tok2
+
+    def test_you_joined_carries_a_token(self):
+        c = self.connect()
+        joined = events(self.join(c, 'Craig'), 'you_joined')[0]
+        self.assertTrue(joined['token'])
+
+    def test_rejoin_in_lobby_keeps_seat_and_host(self):
+        c1, c2 = self.connect(), self.connect()
+        tok = events(self.join(c1, 'Craig'), 'you_joined')[0]['token']
+        self.join(c2, 'Dana')
+        c1.disconnect()
+        c2.get_received()
+        c3 = self.connect()
+        c3.emit('rejoin', {'token': tok})
+        rec = c3.get_received()
+        joined = events(rec, 'you_joined')[0]
+        self.assertTrue(joined['is_host'])
+        self.assertEqual(joined['token'], tok)
+        lobby = events(rec, 'lobby_updated')[-1]
+        self.assertEqual([e['name'] for e in lobby['lobby']], ['Craig', 'Dana'])
+        self.assertEqual(lobby['host_sid'], joined['sid'])
+
+    def test_rejoin_with_unknown_token_fails_cleanly(self):
+        c = self.connect()
+        c.emit('rejoin', {'token': 'stale'})
+        rec = c.get_received()
+        self.assertTrue(events(rec, 'rejoin_failed'))
+        self.assertFalse(events(rec, 'you_joined'))
+        self.assertEqual(appmod.game.lobby, [])
+
+    def test_disconnect_after_start_marks_offline_not_removed(self):
+        c1, tok1, c2, tok2 = self.start_two_player_game()
+        c1.disconnect()
+        lobby = events(c2.get_received(), 'lobby_updated')[-1]
+        self.assertEqual([e['name'] for e in lobby['lobby']], ['Craig', 'Dana'])
+        craig = next(e for e in lobby['lobby'] if e['name'] == 'Craig')
+        self.assertFalse(craig['online'])
+        self.assertEqual(len(appmod.game.players), 2)
+
+    def test_rejoin_mid_game_replays_state_to_that_player_only(self):
+        c1, tok1, c2, tok2 = self.start_two_player_game()
+        c1.disconnect()
+        c2.get_received()
+        c3 = self.connect()
+        c3.emit('rejoin', {'token': tok1})
+        rec = c3.get_received()
+        self.assertEqual(events(rec, 'initial_player_state')[0]['role'], 'Detective')
+        self.assertEqual(events(rec, 'initialize')[0]['player']['name'], 'Craig')
+        self.assertTrue(events(rec, 'initialize_ticket_grid'))
+        self.assertTrue(events(rec, 'update_tickets'))
+        self.assertTrue(events(rec, 'update_map'))
+        self.assertTrue(events(rec, 'waiting'))        # it is Mr X's turn
+        self.assertFalse(events(rec, 'your_turn'))
+        # the other player only sees the roster change
+        other = c2.get_received()
+        self.assertFalse(events(other, 'initialize'))
+        self.assertTrue(events(other, 'lobby_updated'))
+
+    def test_rejoin_on_your_turn_resends_move_options(self):
+        c1, tok1, c2, tok2 = self.start_two_player_game()
+        c2.disconnect()   # Mr X leaves on his own turn
+        c1.get_received()
+        c3 = self.connect()
+        c3.emit('rejoin', {'token': tok2})
+        rec = c3.get_received()
+        turn = events(rec, 'your_turn')
+        self.assertTrue(turn)
+        self.assertTrue(turn[0]['potentialMovesList'])
+        # and the move is accepted from the new socket
+        move = turn[0]['potentialMovesList'][0]
+        c3.emit('player_move', move)
+        self.assertFalse(events(c3.get_received(), 'move_rejected'))
+        self.assertEqual(appmod.game.current_turn_index, 1)
+
+    def test_old_socket_cannot_move_after_rebind(self):
+        c1, tok1, c2, tok2 = self.start_two_player_game()
+        c3 = self.connect()
+        c3.emit('rejoin', {'token': tok2})
+        turn = events(c3.get_received(), 'your_turn')[0]
+        c2.emit('player_move', turn['potentialMovesList'][0])
+        self.assertTrue(events(c2.get_received(), 'move_rejected'))
+
+    def test_token_dies_with_reset(self):
+        c1, tok1, c2, tok2 = self.start_two_player_game()
+        c1.emit('reset_game', {})
+        c1.get_received(); c2.get_received()
+        c3 = self.connect()
+        c3.emit('rejoin', {'token': tok1})
+        self.assertTrue(events(c3.get_received(), 'rejoin_failed'))

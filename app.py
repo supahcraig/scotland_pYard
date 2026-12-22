@@ -86,11 +86,13 @@ def handle_connect(auth=None):
 @socketio.on('disconnect')
 def handle_disconnect():
     print(f'client disconnected: {request.sid}')
-    # Before the game starts a departing player just leaves the lobby. After
-    # start their Player object stays, since the game is already under way.
-    if not game.started and game._lobby_entry(request.sid):
-        game.remove_from_lobby(request.sid)
-        broadcast_lobby()
+    # A departing player keeps their seat so a refresh can reclaim it. In the
+    # lobby they show as offline and are dropped if the host starts without
+    # them; mid-game their Player stays and the game waits for them.
+    if not game._lobby_entry(request.sid):
+        return
+    game.set_online(request.sid, False)
+    broadcast_lobby()
 
 
 @socketio.on('join_lobby')
@@ -99,9 +101,25 @@ def handle_join_lobby(data):
         reject('The game has already started')
         return
 
-    game.add_to_lobby(data['name'], request.sid, data['color'])
-    emit('you_joined', {'sid': request.sid, 'is_host': is_host()}, room=request.sid)
+    entry = game.add_to_lobby(data['name'], request.sid, data['color'])
+    emit('you_joined', {'sid': request.sid, 'is_host': is_host(), 'token': entry['token']}, room=request.sid)
     broadcast_lobby()
+
+
+@socketio.on('rejoin')
+def handle_rejoin(data):
+    """A page that refreshed presents its token to get its seat back."""
+    entry = game.rebind((data or {}).get('token'), request.sid)
+    if entry is None:
+        emit('rejoin_failed', {}, room=request.sid)
+        return
+
+    print(f"{entry['name']} reconnected as {request.sid}")
+    emit('you_joined', {'sid': request.sid, 'is_host': is_host(), 'token': entry['token']}, room=request.sid)
+    broadcast_lobby()
+
+    if game.started:
+        send_game_state(game.player_for_sid(request.sid))
 
 
 @socketio.on('claim_mrx')
@@ -153,12 +171,15 @@ def initialize_board():
         )
 
 
-def initialize_ticket_grid():
+def initialize_ticket_grid(room=None):
     print(f'Initializing the ticket grid for all players....')
 
     players = [{'name': p.name, 'index': p.player_index, 'color': p.color} for p in game.players if not p.mrx]
 
-    emit('initialize_ticket_grid', {'players': players}, broadcast=True)
+    if room is None:
+        emit('initialize_ticket_grid', {'players': players}, broadcast=True)
+    else:
+        emit('initialize_ticket_grid', {'players': players}, room=room)
 
 
 @socketio.on('start_game')
@@ -202,11 +223,42 @@ def start_game(_=None):
     initiate_turn()
 
 
-#@socketio.on('initiate_turn')
+def blocked_for(p):
+    """Stops p may not move onto: every detective's stop except p's own.
+    Mr X would be handing himself in, and two detectives can't share a stop."""
+    return [x.position for x in game.players if not x.mrx and x.position != p.position]
+
+
+def send_turn_state(p):
+    """Tell one player whose turn it is and what they can do. Used at the
+    top of every turn and again when a player reconnects mid-turn."""
+    available_moves = p.potential_destinations(game.G, blocked=blocked_for(p))
+    if p.my_turn:
+        emit('your_turn', {'potentialMovesList': available_moves,
+                           'position': p.position},
+             room=p.sid)
+    else:
+        emit('waiting', {'waiting_on': game.players[game.current_turn_index].name,
+                         'potentialMovesList': available_moves,
+                         'position': p.position},
+             room=p.sid)
+
+
+def send_game_state(p):
+    """Replay everything a freshly loaded page needs to show the game as it
+    stands, to this player only."""
+    emit('initial_player_state', {'location': p.position,
+                                  'role': p.role,
+                                  'player_index': p.player_index}, room=p.sid)
+    emit('initialize', {'player': p.get_current_state()}, room=p.sid)
+    initialize_ticket_grid(room=p.sid)
+    update_tickets(room=p.sid)
+    emit('update_map', {'mrx_move_log': game.players[0].move_log}, room=p.sid)
+    send_turn_state(p)
+
+
 def initiate_turn():
     print('initiating turn...')
-    # send waiting message & potential moves to other players
-    # send possible moves to current player & render on screen
 
     # new map needs to be generated at the top of each round, in case Mr X is visible during that round
     # PROBLEM: need to have mrx location only be visible during their turn (probably need to show the stop # in the log)
@@ -214,33 +266,16 @@ def initiate_turn():
 
     emit('update_map', {'mrx_move_log': game.players[0].move_log }, broadcast=True)
 
-    detective_locations = [x.position for x in game.players if not x.mrx]
+    current = game.players[game.current_turn_index]
+    if not current.potential_destinations(game.G, blocked=blocked_for(current)):
+        print(f'No moves available for {current.name}, skipping their turn')
+        # watch out, this is recursive
+        game.increment_turn()
+        initiate_turn()
+        return
 
     for p in game.players:
-        # Nobody may move onto a stop occupied by a detective: Mr X would be
-        # handing himself in, and two detectives can't share a stop.
-        blocked = [loc for loc in detective_locations if loc != p.position]
-        available_moves = p.potential_destinations(game.G, blocked=blocked)
-
-        if not p.my_turn:
-            emit('waiting', {'waiting_on': game.players[game.current_turn_index].name,
-                             'potentialMovesList': available_moves,
-                             'position': p.position,
-                             },
-                 room=p.sid)
-
-        else:
-            if available_moves != []:
-                emit('your_turn', {'potentialMovesList': available_moves,
-                                   'position': p.position,
-                                   },
-                     room=p.sid)
-            else:
-                print(f'No moves available for {p.name}')
-
-                # watch out, this is gonna get recursive too
-                game.increment_turn()
-                initiate_turn()
+        send_turn_state(p)
 
 
 @socketio.on('player_move')
@@ -257,9 +292,7 @@ def handle_move(move):
         emit('move_rejected', {'reason': f"It is {current_player.name}'s turn, not yours."}, room=request.sid)
         return
 
-    detective_locations = [x.position for x in game.players if not x.mrx]
-    blocked = [loc for loc in detective_locations if loc != current_player.position]
-    if move['destination'] in blocked:
+    if move['destination'] in blocked_for(current_player):
         emit('move_rejected', {'reason': f"Stop {move['destination']} is occupied by a detective."}, room=request.sid)
         return
 
@@ -295,11 +328,13 @@ def handle_move(move):
     initiate_turn()
 
 
-def update_tickets():
+def update_tickets(room=None):
     ticket_inventory = [{'name': t.name, 'tickets': t.tickets} for t in game.players if not t.mrx ]
-    #print(ticket_inventory)
 
-    emit('update_tickets', {'ticket_inventory': ticket_inventory}, broadcast=True)
+    if room is None:
+        emit('update_tickets', {'ticket_inventory': ticket_inventory}, broadcast=True)
+    else:
+        emit('update_tickets', {'ticket_inventory': ticket_inventory}, room=room)
 
 
 @socketio.on('end_game')

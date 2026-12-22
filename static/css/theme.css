@@ -148,6 +148,7 @@ input[type="color"].swatch {
 }
 .badge.mrx svg { width: 14px; height: 14px; fill: var(--mustard); }
 .badge.host { background: transparent; color: var(--mustard); border: 1px dashed var(--mustard-dark); }
+.badge.offline { background: transparent; color: var(--cream-dim); border: 1px dashed var(--cream-dim); }
 
 .message {
     font-size: 0.9rem;

@@ -182,8 +182,13 @@
             el.classList.toggle('error', !!isError);
         }
 
+        const TOKEN_KEY = 'scotlandYardToken';
+
         function renderLobby(data) {
             gameStarted = data.started;
+            if (mySid) {
+                isHost = data.host_sid === mySid;
+            }
             const roster = document.getElementById('roster');
             roster.innerHTML = '';
 
@@ -194,7 +199,8 @@
             data.lobby.forEach(entry => {
                 const isMe = entry.sid === mySid;
                 const row = document.createElement('div');
-                row.className = 'roster-row' + (isMe ? ' me' : '') + (entry.role === 'mrx' ? ' is-mrx' : '');
+                row.className = 'roster-row' + (isMe ? ' me' : '') + (entry.role === 'mrx' ? ' is-mrx' : '')
+                    + (entry.online === false ? ' offline' : '');
 
                 // colour: a picker for ourselves, a chip for everyone else
                 if (isMe) {
@@ -228,6 +234,9 @@
                 badges.innerHTML += entry.role === 'mrx'
                     ? `<span class="badge mrx">${MRX_ICON}Mr X</span>`
                     : '<span class="badge detective">Detective</span>';
+                if (entry.online === false) {
+                    badges.innerHTML += '<span class="badge offline">Offline</span>';
+                }
                 row.appendChild(badges);
 
                 const action = document.createElement('div');
@@ -365,13 +374,28 @@
         document.addEventListener('DOMContentLoaded', function() {
             socket = io.connect(`http://${window.location.hostname}:${window.location.port}`);
 
-            socket.on('connect', () => console.log('connected'));
+            socket.on('connect', () => {
+                console.log('connected');
+                // a refreshed (or briefly disconnected) page reclaims its seat
+                const token = localStorage.getItem(TOKEN_KEY);
+                if (token) {
+                    socket.emit('rejoin', { token: token });
+                }
+            });
 
             socket.on('lobby_updated', renderLobby);
 
             socket.on('you_joined', function(data) {
                 mySid = data.sid;
                 isHost = data.is_host;
+                if (data.token) {
+                    localStorage.setItem(TOKEN_KEY, data.token);
+                }
+            });
+
+            socket.on('rejoin_failed', function() {
+                // the game was reset or restarted since we were last here
+                localStorage.removeItem(TOKEN_KEY);
             });
 
             socket.on('action_rejected', function(data) {
@@ -379,7 +403,8 @@
             });
 
             socket.on('game_reset', function() {
-                // simplest honest reset: reload and rejoin from a clean lobby
+                // simplest honest reset: forget who we were, reload, rejoin from a clean lobby
+                localStorage.removeItem(TOKEN_KEY);
                 window.location.reload();
             });
 
