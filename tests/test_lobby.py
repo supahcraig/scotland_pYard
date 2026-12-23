@@ -363,3 +363,31 @@ class ReadyTest(unittest.TestCase):
         self.game.set_ready('s1', True)
         fresh = self.game.fresh_for_rematch()
         self.assertEqual([e['ready'] for e in fresh.lobby], [False, False])
+
+
+class ChatTest(unittest.TestCase):
+    """Detectives talk among themselves; Mr X hears only what they choose to share."""
+
+    def setUp(self):
+        self.game = Game()
+        self.game.add_to_lobby('Craig', 's1', '#111111')
+        self.game.add_to_lobby('Dana', 's2', '#222222')
+        self.game.add_to_lobby('Sam', 's3', '#333333')
+        self.game.set_mrx('s1')
+        self.mrx, self.dana, self.sam = self.game.create_players_from_lobby()
+
+    def test_messages_are_numbered_and_carry_the_sender(self):
+        msg = self.game.add_chat(self.dana, 'Cover 89?', to_mrx=False)
+        self.assertEqual(msg, {'n': 1, 'from': 'Dana', 'player_index': 1, 'color': '#222222',
+                               'text': 'Cover 89?', 'to_mrx': False})
+        self.assertEqual(self.game.add_chat(self.sam, 'On it', to_mrx=True)['n'], 2)
+
+    def test_detectives_see_everything_mrx_only_what_was_shared(self):
+        self.game.add_chat(self.dana, 'secret', to_mrx=False)
+        self.game.add_chat(self.sam, 'taunt', to_mrx=True)
+        self.assertEqual([m['text'] for m in self.game.chat_for(self.dana)], ['secret', 'taunt'])
+        self.assertEqual([m['text'] for m in self.game.chat_for(self.mrx)], ['taunt'])
+
+    def test_rematch_clears_the_chat(self):
+        self.game.add_chat(self.dana, 'secret', to_mrx=False)
+        self.assertEqual(self.game.fresh_for_rematch().chat, [])

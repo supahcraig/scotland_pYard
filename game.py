@@ -45,6 +45,9 @@ class Game:
         self.finished = False
         self.result = ''
 
+        # Detectives' chat. Mr X only ever sees messages flagged to_mrx.
+        self.chat = []
+
     def get_game_state(self):
         pass
 
@@ -316,6 +319,22 @@ class Game:
     def record_skip(self, p):
         self.history.append({'turn': self.turn_number, 'player_index': p.player_index,
                              'from': p.position, 'to': p.position, 'mode': 'skip'})
+
+    # ------------------------------------------------------------------- chat
+    def add_chat(self, player, text, to_mrx):
+        msg = {'n': len(self.chat) + 1, 'from': player.name, 'player_index': player.player_index,
+               'color': player.color, 'text': text, 'to_mrx': bool(to_mrx)}
+        self.chat.append(msg)
+        return msg
+
+    def chat_for(self, player):
+        """The messages this player is allowed to see."""
+        if player.mrx:
+            return [m for m in self.chat if m['to_mrx']]
+        return list(self.chat)
+
+    def chat_recipients(self, msg):
+        return [p for p in self.players if not p.mrx or msg['to_mrx']]
 
     def finish(self, message):
         self.finished = True

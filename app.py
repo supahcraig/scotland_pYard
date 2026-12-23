@@ -350,6 +350,7 @@ def send_game_state(p):
     update_tickets(room=p.sid)
     emit('update_map', {'mrx_move_log': game.players[0].move_log}, room=p.sid)
     send_positions(room=p.sid)
+    emit('chat_history', {'messages': game.chat_for(p)}, room=p.sid)
     if game.finished:
         emit('game_over', game.replay_payload(), room=p.sid)
     else:
@@ -439,10 +440,30 @@ def end_game(message):
     emit('game_over', game.replay_payload(), broadcast=True)
 
 
-@socketio.on('message')
-def handle_message(data):
-    # Broadcast message to all players
-    emit('message', data, broadcast=True)
+CHAT_MAX = 280
+
+
+@socketio.on('chat')
+def handle_chat(data):
+    """A detective talks to the other detectives, and to Mr X only if they
+    tick the box for this message."""
+    p = game.player_for_sid(request.sid)
+    if not game.started or p is None:
+        reject('The chat opens once the game starts')
+        return
+    if p.mrx:
+        reject('Mr X does not get to join the detectives\' chat')
+        return
+    text = str((data or {}).get('text', '')).strip()
+    if not text:
+        reject('Nothing to send')
+        return
+    if len(text) > CHAT_MAX:
+        reject(f'Keep it under {CHAT_MAX} characters')
+        return
+    msg = game.add_chat(p, text, (data or {}).get('to_mrx', False))
+    for r in game.chat_recipients(msg):
+        emit('chat', msg, room=r.sid)
 
 
 

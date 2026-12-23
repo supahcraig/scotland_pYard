@@ -517,3 +517,67 @@ class OptionsAndReadySocketTest(LobbySocketTest):
                 break
         self.assertTrue(g.finished)
         self.assertIn('eluded', g.result)
+
+
+class ChatSocketTest(LobbySocketTest):
+    def start_three(self):
+        c1, c2, c3 = self.connect(), self.connect(), self.connect()
+        self.join(c1, 'Craig'); self.join(c2, 'Dana'); self.join(c3, 'Sam')
+        c1.emit('claim_mrx', {})
+        c1.emit('start_game', {})
+        for c in (c1, c2, c3):
+            c.get_received()
+        return c1, c2, c3   # c1 is Mr X
+
+    def test_internal_message_reaches_detectives_only(self):
+        mrx, dana, sam = self.start_three()
+        dana.emit('chat', {'text': 'Cover 89?', 'to_mrx': False})
+        self.assertEqual(events(dana.get_received(), 'chat')[0]['text'], 'Cover 89?')
+        self.assertEqual(events(sam.get_received(), 'chat')[0]['from'], 'Dana')
+        self.assertEqual(events(mrx.get_received(), 'chat'), [])
+
+    def test_shared_message_reaches_mrx_too(self):
+        mrx, dana, sam = self.start_three()
+        dana.emit('chat', {'text': 'We see you', 'to_mrx': True})
+        self.assertTrue(events(mrx.get_received(), 'chat')[0]['to_mrx'])
+        self.assertTrue(events(sam.get_received(), 'chat'))
+
+    def test_mrx_cannot_post(self):
+        mrx, dana, sam = self.start_three()
+        mrx.emit('chat', {'text': 'hello detectives', 'to_mrx': True})
+        self.assertTrue(events(mrx.get_received(), 'action_rejected'))
+        self.assertEqual(events(dana.get_received(), 'chat'), [])
+
+    def test_blank_or_overlong_text_is_rejected(self):
+        mrx, dana, sam = self.start_three()
+        dana.emit('chat', {'text': '   ', 'to_mrx': False})
+        self.assertTrue(events(dana.get_received(), 'action_rejected'))
+        dana.emit('chat', {'text': 'x' * 281, 'to_mrx': False})
+        self.assertTrue(events(dana.get_received(), 'action_rejected'))
+        self.assertEqual(appmod.game.chat, [])
+
+    def test_chat_before_the_game_starts_is_rejected(self):
+        c1, c2 = self.connect(), self.connect()
+        self.join(c1, 'Craig'); self.join(c2, 'Dana')
+        c2.emit('chat', {'text': 'hi', 'to_mrx': False})
+        self.assertTrue(events(c2.get_received(), 'action_rejected'))
+
+    def test_rejoin_replays_only_what_that_player_may_see(self):
+        mrx, dana, sam = self.start_three()
+        dana.emit('chat', {'text': 'secret', 'to_mrx': False})
+        dana.emit('chat', {'text': 'taunt', 'to_mrx': True})
+        for c in (mrx, dana, sam):
+            c.get_received()
+        mrx_token = appmod.game.players[0].token
+        sam_token = appmod.game.players[2].token
+        mrx.disconnect(); sam.disconnect()
+        m2, s2 = self.connect(), self.connect()
+        m2.emit('rejoin', {'token': mrx_token})
+        s2.emit('rejoin', {'token': sam_token})
+        self.assertEqual([m['text'] for m in events(m2.get_received(), 'chat_history')[0]['messages']], ['taunt'])
+        self.assertEqual([m['text'] for m in events(s2.get_received(), 'chat_history')[0]['messages']], ['secret', 'taunt'])
+
+    def test_old_message_rebroadcast_is_gone(self):
+        mrx, dana, sam = self.start_three()
+        dana.emit('message', {'text': 'leak'})
+        self.assertEqual(events(mrx.get_received(), 'message'), [])
