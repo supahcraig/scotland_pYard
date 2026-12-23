@@ -367,3 +367,87 @@ class PositionsSocketTest(LobbySocketTest):
         self.assertEqual(tickets[0]['player_index'], 0)
         self.assertEqual(tickets[0]['tickets']['incognito'], 2)
         self.assertEqual(tickets[1]['tickets']['taxi'], 10)
+
+
+class GameOverSocketTest(LobbySocketTest):
+    """A finished game stays up and replays itself; the host can start a
+    rematch without anyone rejoining."""
+
+    def start(self):
+        c1, c2 = self.connect(), self.connect()
+        self.join(c1, 'Craig')
+        self.join(c2, 'Dana')
+        c2.emit('claim_mrx', {})
+        c1.get_received(); c2.get_received()
+        c1.emit('start_game', {})
+        c1.get_received(); c2.get_received()
+        return c1, c2
+
+    def test_capture_ends_the_game_without_exiting(self):
+        c1, c2 = self.start()
+        g = appmod.game
+        # put the detective next to Mr X's position and walk onto him
+        mrx, det = g.players
+        det.position = next(v for u, v in g.G.edges(mrx.position) if v != mrx.position)
+        move = {'destination': mrx.position, 'mode': 'incognito'}
+        # Mr X passes first: move him nowhere meaningful by letting the detective act;
+        # simplest: make it the detective's turn
+        g.increment_turn()
+        det.tickets['incognito'] = 1
+        c1.emit('player_move', move)
+        rec1, rec2 = c1.get_received(), c2.get_received()
+        over = events(rec1, 'game_over')
+        self.assertTrue(over)
+        self.assertEqual(over[0]['result'], 'Mr. X has been apprehended!')
+        self.assertEqual(over[0]['players'][0]['name'], 'Dana')
+        self.assertTrue(over[0]['turns'])
+        self.assertTrue(events(rec2, 'game_over'))
+        self.assertTrue(appmod.game.finished)
+
+    def test_moves_after_the_end_are_rejected(self):
+        c1, c2 = self.start()
+        appmod.game.finish('done')
+        c2.emit('player_move', {'destination': 1, 'mode': 'taxi'})
+        self.assertTrue(events(c2.get_received(), 'move_rejected'))
+
+    def test_rejoin_after_the_end_gets_the_replay(self):
+        c1, c2 = self.start()
+        tok = appmod.game.players[1].token
+        appmod.game.finish('done')
+        c1.disconnect()
+        c3 = self.connect()
+        c3.emit('rejoin', {'token': tok})
+        rec = c3.get_received()
+        self.assertEqual(events(rec, 'game_over')[0]['result'], 'done')
+        self.assertFalse(events(rec, 'your_turn'))
+
+    def test_new_game_is_host_only(self):
+        c1, c2 = self.start()
+        c2.emit('new_game', {})
+        self.assertTrue(events(c2.get_received(), 'action_rejected'))
+        self.assertTrue(appmod.game.started)
+
+    def test_new_game_keeps_the_roster_and_returns_to_the_lobby(self):
+        c1, c2 = self.start()
+        tokens = [e['token'] for e in appmod.game.lobby]
+        c1.emit('new_game', {})
+        rec1, rec2 = c1.get_received(), c2.get_received()
+        self.assertTrue(events(rec1, 'new_game'))
+        self.assertTrue(events(rec2, 'new_game'))
+        lobby = events(rec2, 'lobby_updated')[-1]
+        self.assertFalse(lobby['started'])
+        self.assertEqual([e['name'] for e in lobby['lobby']], ['Craig', 'Dana'])
+        self.assertEqual([e['role'] for e in lobby['lobby']], ['detective', 'mrx'])
+        self.assertTrue(lobby['can_start'])
+        self.assertEqual([e['token'] for e in appmod.game.lobby], tokens)
+        # the old sockets still own their seats
+        c1.emit('start_game', {})
+        self.assertTrue(appmod.game.started)
+
+    def test_lobby_entries_carry_an_ip(self):
+        # the test transport has no peer address, so arrive via a proxy header
+        c = socketio.test_client(app, headers={'X-Forwarded-For': '192.168.1.23, 10.0.0.1'})
+        c.get_received()
+        self.clients.append(c)
+        lobby = events(self.join(c, 'Craig'), 'lobby_updated')[0]
+        self.assertEqual(lobby['lobby'][0]['ip'], '192.168.1.23')

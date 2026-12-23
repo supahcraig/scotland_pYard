@@ -54,11 +54,21 @@ def share_urls(port=None, ip=None, hostname=None, game_host=None):
     return [f'http://{ip}:{port}', f'http://{hostname}.local:{port}']
 
 
+def client_ip():
+    """The joiner's address as the lobby shows it: the first hop of
+    X-Forwarded-For when a proxy is in front, else the socket's peer."""
+    forwarded = request.headers.get('X-Forwarded-For', '')
+    if forwarded:
+        return forwarded.split(',')[0].strip()
+    return request.remote_addr or ''
+
+
 def lobby_payload():
     ok, reason = game.can_start()
     return {'lobby': game.lobby_state(),
             'host_sid': game.host_sid,
             'started': game.started,
+            'finished': game.finished,
             'can_start': ok,
             'reason': reason,
             'share_urls': share_urls()}
@@ -100,7 +110,7 @@ def handle_join_lobby(data):
         reject('The game has already started')
         return
 
-    entry = game.add_to_lobby(data['name'], request.sid, data['color'])
+    entry = game.add_to_lobby(data['name'], request.sid, data['color'], ip=client_ip())
     emit('you_joined', {'sid': request.sid, 'is_host': is_host(), 'token': entry['token']}, room=request.sid)
     broadcast_lobby()
 
@@ -108,7 +118,7 @@ def handle_join_lobby(data):
 @socketio.on('rejoin')
 def handle_rejoin(data):
     """A page that refreshed presents its token to get its seat back."""
-    entry = game.rebind((data or {}).get('token'), request.sid)
+    entry = game.rebind((data or {}).get('token'), request.sid, ip=client_ip())
     if entry is None:
         emit('rejoin_failed', {}, room=request.sid)
         return
@@ -145,6 +155,19 @@ def handle_color_change(data):
     p = game.player_for_sid(request.sid)
     if p:
         p.color = data['color']
+    broadcast_lobby()
+
+
+@socketio.on('new_game')
+def new_game(_=None):
+    """Rematch: same lobby, fresh board. Nobody has to rejoin."""
+    if not is_host():
+        reject('Only the host can start a new game')
+        return
+
+    global game
+    game = game.fresh_for_rematch()
+    emit('new_game', broadcast=True)
     broadcast_lobby()
 
 
@@ -268,7 +291,10 @@ def send_game_state(p):
     update_tickets(room=p.sid)
     emit('update_map', {'mrx_move_log': game.players[0].move_log}, room=p.sid)
     send_positions(room=p.sid)
-    send_turn_state(p)
+    if game.finished:
+        emit('game_over', game.replay_payload(), room=p.sid)
+    else:
+        send_turn_state(p)
 
 
 def initiate_turn():
@@ -280,6 +306,7 @@ def initiate_turn():
     current = game.players[game.current_turn_index]
     if not current.potential_destinations(game.G, blocked=blocked_for(current)):
         print(f'No moves available for {current.name}, skipping their turn')
+        game.record_skip(current)
         # watch out, this is recursive
         game.increment_turn()
         initiate_turn()
@@ -292,6 +319,10 @@ def initiate_turn():
 @socketio.on('player_move')
 def handle_move(move):
     print('player move requested:', move['destination'], move['mode'])
+
+    if game.finished:
+        emit('move_rejected', {'reason': 'The game is over.'}, room=request.sid)
+        return
 
     current_player = game.players[game.current_turn_index]
 
@@ -307,7 +338,7 @@ def handle_move(move):
         emit('move_rejected', {'reason': f"Stop {move['destination']} is occupied by a detective."}, room=request.sid)
         return
 
-    if not current_player.move(move['destination'], move['mode'], game.G):
+    if not game.move_player(game.current_turn_index, move['destination'], move['mode']):
         emit('move_rejected', {'reason': f"You can't reach stop {move['destination']} via {move['mode']}."}, room=request.sid)
         return
 
@@ -317,21 +348,14 @@ def handle_move(move):
     # fire the event to tell the page to reload the new image
     emit('update_map', {'mrx_move_log': game.players[0].move_log }, broadcast=True)
 
-    # check for win
+    # check for win: the game stays up so everyone can watch the replay
+    # until the host starts a new game
+    if game.check_for_win():
+        end_game('Mr. X has been apprehended!')
+        return
     if game.round_number >= 24:
-        emit('game_over', {'win_message': 'Mr. X has eluded the authorities!'}, broadcast=True)
-
-        # todo have the app fire the end_game event
-        exit(99)
-
-    elif game.check_for_win():
-        emit('game_over', {'win_message': 'Mr. X has been apprehended!'}, broadcast=True)
-
-        # todo have the app fire the end_game event
-        exit(99)
-
-    else:
-        pass
+        end_game('Mr. X has eluded the authorities!')
+        return
 
     game.increment_turn()
 
@@ -349,10 +373,11 @@ def update_tickets(room=None):
         emit('update_tickets', {'ticket_inventory': ticket_inventory}, room=room)
 
 
-@socketio.on('end_game')
-def handle_end_game(_):
-    print('ending game')
-    exit(99)
+def end_game(message):
+    print(f'game over: {message}')
+    game.finish(message)
+    send_positions()
+    emit('game_over', game.replay_payload(), broadcast=True)
 
 
 @socketio.on('message')

@@ -27,6 +27,11 @@ class Game:
         self.lobby = []
         self.started = False
 
+        # Every turn that was taken, skips included, for the end-of-game replay
+        self.history = []
+        self.finished = False
+        self.result = ''
+
     def get_game_state(self):
         pass
 
@@ -135,11 +140,11 @@ class Game:
     def _lobby_entry_by_name(self, name):
         return next((e for e in self.lobby if e['name'] == name), None)
 
-    def add_to_lobby(self, name, sid, color):
+    def add_to_lobby(self, name, sid, color, ip=None):
         # The token is the player's identity across refreshes; the sid is
         # only where they can be reached right now.
         entry = {'name': name, 'sid': sid, 'color': color, 'role': 'detective',
-                 'token': secrets.token_urlsafe(16), 'online': True}
+                 'token': secrets.token_urlsafe(16), 'online': True, 'ip': ip}
         self.lobby.append(entry)
         print(f'{name} joined the lobby')
         return entry
@@ -150,7 +155,7 @@ class Game:
     def player_for_token(self, token):
         return next((p for p in self.players if p.token == token), None)
 
-    def rebind(self, token, sid):
+    def rebind(self, token, sid, ip=None):
         """Point the seat identified by token at a new socket. Returns the
         lobby entry, or None if the token is unknown (e.g. after a reset)."""
         entry = self.entry_for_token(token)
@@ -158,6 +163,8 @@ class Game:
             return None
         entry['sid'] = sid
         entry['online'] = True
+        if ip:
+            entry['ip'] = ip
         p = self.player_for_token(token)
         if p is not None:
             p.sid = sid
@@ -228,7 +235,39 @@ class Game:
 
     def move_player(self, player_id, new_position, mode):
         p = self.players[player_id]
-        return p.move(new_position=new_position, transportation_mode=mode, city_graph=self.G)
+        frm = p.position
+        moved = p.move(new_position=new_position, transportation_mode=mode, city_graph=self.G)
+        if moved:
+            self.record_move(p, frm, new_position, mode)
+        return moved
+
+    # ---------------------------------------------------------------- history
+    def record_move(self, p, frm, to, mode):
+        self.history.append({'turn': self.turn_number, 'player_index': p.player_index,
+                             'from': frm, 'to': to, 'mode': mode})
+
+    def record_skip(self, p):
+        self.history.append({'turn': self.turn_number, 'player_index': p.player_index,
+                             'from': p.position, 'to': p.position, 'mode': 'skip'})
+
+    def finish(self, message):
+        self.finished = True
+        self.result = message
+
+    def replay_payload(self):
+        """Everything the page needs to animate how the game went."""
+        return {'result': self.result,
+                'players': [{'name': p.name, 'color': p.color, 'mrx': p.mrx,
+                             'player_index': p.player_index, 'start': p.start_position}
+                            for p in self.players],
+                'turns': list(self.history)}
+
+    def fresh_for_rematch(self):
+        """A new game with the same people in the lobby: seats, tokens, roles
+        and colours carry over; players, turns and history start over."""
+        fresh = Game()
+        fresh.lobby = [dict(e) for e in self.lobby]
+        return fresh
 
     def check_for_win(self):
         #print(f'checking for win on {self.round_number=}')

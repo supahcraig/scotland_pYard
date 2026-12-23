@@ -200,3 +200,76 @@ class OfflineLobbyTest(unittest.TestCase):
         players = self.game.create_players_from_lobby()
         self.assertEqual([p.name for p in players], ['Dana', 'Craig'])
         self.assertEqual([e['name'] for e in self.game.lobby], ['Craig', 'Dana'])
+
+
+class HistoryTest(unittest.TestCase):
+    """The game keeps a per-turn record so the end-of-game replay can step
+    every player at once, skips included."""
+
+    def setUp(self):
+        self.game = Game()
+        self.game.add_to_lobby('Craig', 's1', '#111111')
+        self.game.add_to_lobby('Dana', 's2', '#222222')
+        self.game.set_mrx('s2')
+        self.players = self.game.create_players_from_lobby()
+
+    def test_players_remember_where_they_started(self):
+        for p in self.players:
+            self.assertEqual(p.start_position, p.position)
+
+    def test_a_move_is_recorded_with_from_and_to(self):
+        mrx = self.players[0]
+        frm = mrx.position
+        move = mrx.potential_destinations(self.game.G)[0]
+        self.assertTrue(self.game.move_player(0, move['destination'], move['mode']))
+        self.assertEqual(self.game.history, [
+            {'turn': 0, 'player_index': 0, 'from': frm, 'to': move['destination'], 'mode': move['mode']}])
+
+    def test_a_skipped_turn_is_recorded(self):
+        self.game.increment_turn()           # now Craig's turn (turn 1)
+        craig = self.players[1]
+        self.game.record_skip(craig)
+        self.assertEqual(self.game.history[-1],
+                         {'turn': 1, 'player_index': 1, 'from': craig.position, 'to': craig.position, 'mode': 'skip'})
+
+    def test_finish_marks_the_game_over(self):
+        self.assertFalse(self.game.finished)
+        self.game.finish('Mr. X has been apprehended!')
+        self.assertTrue(self.game.finished)
+        self.assertEqual(self.game.result, 'Mr. X has been apprehended!')
+
+    def test_replay_payload_shape(self):
+        self.game.finish('done')
+        payload = self.game.replay_payload()
+        self.assertEqual(payload['result'], 'done')
+        self.assertEqual([p['name'] for p in payload['players']], ['Dana', 'Craig'])
+        self.assertTrue(payload['players'][0]['mrx'])
+        self.assertEqual(payload['players'][0]['start'], self.players[0].start_position)
+        self.assertEqual(payload['players'][1]['color'], '#111111')
+        self.assertEqual(payload['turns'], [])
+
+    def test_rematch_keeps_the_lobby_but_not_the_game(self):
+        tokens = [e['token'] for e in self.game.lobby]
+        self.game.finish('done')
+        fresh = self.game.fresh_for_rematch()
+        self.assertFalse(fresh.started)
+        self.assertFalse(fresh.finished)
+        self.assertEqual(fresh.players, [])
+        self.assertEqual(fresh.history, [])
+        self.assertEqual([e['name'] for e in fresh.lobby], ['Craig', 'Dana'])
+        self.assertEqual([e['token'] for e in fresh.lobby], tokens)
+        self.assertEqual([e['role'] for e in fresh.lobby], ['detective', 'mrx'])
+
+
+class LobbyIpTest(unittest.TestCase):
+    def test_entry_carries_the_joiners_ip(self):
+        game = Game()
+        e = game.add_to_lobby('Craig', 's1', '#111111', ip='192.168.1.23')
+        self.assertEqual(e['ip'], '192.168.1.23')
+        self.assertEqual(game.lobby_state()[0]['ip'], '192.168.1.23')
+
+    def test_rebind_updates_the_ip(self):
+        game = Game()
+        e = game.add_to_lobby('Craig', 's1', '#111111', ip='192.168.1.23')
+        game.rebind(e['token'], 's9', ip='192.168.1.50')
+        self.assertEqual(e['ip'], '192.168.1.50')
