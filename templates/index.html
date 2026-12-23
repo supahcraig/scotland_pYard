@@ -273,6 +273,20 @@
             }
         }
 
+        // ------------------------------------------------------------ colours
+        // Everything that marks "you" on the page takes the colour you picked.
+        function applyMyColor(color) {
+            if (!color) return;
+            const root = document.body.style;
+            root.setProperty('--me', color);
+            const hex = color.replace('#', '');
+            const r = parseInt(hex.slice(0, 2), 16), g = parseInt(hex.slice(2, 4), 16), b = parseInt(hex.slice(4, 6), 16);
+            const bright = (r * 299 + g * 587 + b * 114) / 1000 > 140;
+            root.setProperty('--me-ink', bright ? '#0b0d12' : '#f2e9d8');
+            const dot = document.querySelector('#youBadge .dot');
+            if (dot) dot.style.background = color;
+        }
+
         // ------------------------------------------------------------ banner
         function setBanner(round, who, color, hint, isError) {
             document.getElementById('roundLabel').textContent = `Round ${round}`;
@@ -561,14 +575,13 @@
                 } else {
                     badge.className = 'you detective';
                     badge.innerHTML = `<span class="dot"></span><span>You are ${data.player.name}</span>`;
-                    badge.querySelector('.dot').style.background = (players[player_index] || {}).color || player_color;
                 }
+                applyMyColor((players[player_index] || {}).color || player_color);
             });
 
             socket.on('initialize_ticket_grid', function(data) {
                 buildLedger(data.players);
-                const dot = document.querySelector('#youBadge .dot');
-                if (dot && players[player_index]) dot.style.background = players[player_index].color;
+                if (players[player_index]) applyMyColor(players[player_index].color);
             });
 
             socket.on('update_tickets', updateLedger);

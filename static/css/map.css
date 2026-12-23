@@ -34,9 +34,9 @@
 .marker.current { animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0.15; } }
 
-/* Mr X: dashed mustard ring, only on his own page, only while hovering */
+/* Mr X: dashed ring in his own colour, only on his page, only while hovering */
 .marker.mrx {
-    border: 3px dashed var(--mustard);
+    border: 3px dashed var(--me, var(--mustard));
     background: rgba(11, 13, 18, 0.75) !important;
 }
 .map-stage.mrx-screen .marker.mrx,

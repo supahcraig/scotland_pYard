@@ -86,17 +86,17 @@ body.in-game .game-view { display: grid; }
 .turn-banner .you.detective { background: var(--panel); color: var(--cream); border: 1px solid var(--panel-edge); }
 .turn-banner .you .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--cream); }
 .turn-banner .you.mrx {
-    background: var(--mustard);
-    color: var(--ink);
+    background: var(--me, var(--mustard));
+    color: var(--me-ink, var(--ink));
     font-weight: 600;
     font-size: 0.95rem;
-    box-shadow: 0 0 0 3px var(--ink), 0 0 18px rgba(227, 178, 60, 0.6);
+    box-shadow: 0 0 0 3px var(--ink), 0 0 18px var(--me, var(--mustard));
 }
-.turn-banner .you.mrx svg { width: 20px; height: 20px; fill: var(--ink); }
+.turn-banner .you.mrx svg { width: 20px; height: 20px; fill: var(--me-ink, var(--ink)); }
 
-/* Mr X's whole screen carries his colour so there is no mistaking the role */
-body.is-mrx .turn-banner { border-left-color: var(--mustard); background: #1a1608; }
-body.is-mrx .map-panel { border: 2px dashed var(--mustard); }
+/* Mr X's whole screen carries his chosen colour so there is no mistaking the role */
+body.is-mrx .turn-banner { border-left-color: var(--me, var(--mustard)); }
+body.is-mrx .map-panel { border: 2px dashed var(--me, var(--mustard)); }
 body.is-mrx .masthead h1::after {
     content: 'Mr X';
     display: inline-block;
@@ -105,8 +105,8 @@ body.is-mrx .masthead h1::after {
     padding: 4px 12px;
     font-size: 1rem;
     letter-spacing: 0.2em;
-    background: var(--mustard);
-    color: var(--ink);
+    background: var(--me, var(--mustard));
+    color: var(--me-ink, var(--ink));
     border-radius: 2px;
 }
 
