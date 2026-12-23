@@ -1,10 +1,7 @@
 import os
 import socket as net
 import sys
-
-# Game events are printed; when stdout is a pipe (python app.py | tee log)
-# Python would hold them in a buffer for minutes. Flush every line instead.
-sys.stdout.reconfigure(line_buffering=True)
+from datetime import datetime
 
 from flask import Flask, render_template, request
 from flask_socketio import SocketIO, emit
@@ -22,6 +19,61 @@ def socket():
 
 
 PORT = int(os.environ.get('PORT', 5000))
+
+# ------------------------------------------------------------------ logging
+# Everything the server prints, and everything Flask logs, also goes to a
+# file so a game can be looked at afterwards. GAME_LOG picks the file;
+# set it empty to write no file.
+LOG_FILE = os.environ.get('GAME_LOG', 'server.log')
+
+
+class _Tee:
+    """A write-only stream that copies each write to several streams and
+    flushes at once, so every line is on disk the moment it is printed."""
+
+    def __init__(self, *streams):
+        self.streams = streams
+
+    def write(self, text):
+        for s in self.streams:
+            s.write(text)
+        self.flush()
+
+    def flush(self):
+        for s in self.streams:
+            try:
+                s.flush()
+            except (OSError, ValueError):
+                pass
+
+    def isatty(self):
+        return False
+
+    def fileno(self):
+        return self.streams[0].fileno()
+
+
+_log_handle = None
+
+
+def log_to_file(path):
+    """Copy stdout and stderr to path (appending) from now on."""
+    global _log_handle
+    stop_logging()
+    if not path:
+        return
+    _log_handle = open(path, 'a', encoding='utf-8')
+    sys.stdout = _Tee(sys.__stdout__, _log_handle)
+    sys.stderr = _Tee(sys.__stderr__, _log_handle)
+    print(f'=== server started {datetime.now():%Y-%m-%d %H:%M:%S} pid {os.getpid()} ===')
+
+
+def stop_logging():
+    global _log_handle
+    if _log_handle is not None:
+        sys.stdout, sys.stderr = sys.__stdout__, sys.__stderr__
+        _log_handle.close()
+        _log_handle = None
 
 
 def lan_ip():
@@ -473,4 +525,5 @@ def handle_chat(data):
 
 
 if __name__ == '__main__':
+    log_to_file(LOG_FILE)
     socketio.run(app, host='0.0.0.0', port=PORT, debug=True)

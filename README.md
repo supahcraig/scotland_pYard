@@ -30,9 +30,14 @@ machine's LAN IP and, when the machine actually answers for it, its multicast-DN
 no DNS server, but some corporate-managed Macs never advertise theirs; the server checks once at
 startup and leaves the name out if a lookup fails, so you are never handed a dead address.
 
-Two optional environment variables:
+The server also writes everything it prints, and Flask's request log, to `server.log` in the
+project folder (appending, with a `=== server started` line per run), so a game can be looked at
+afterwards without remembering to pipe the output anywhere.
+
+Optional environment variables:
 
 - `PORT` changes the port the server listens on (default `5000`).
+- `GAME_LOG` changes where that log goes (default `server.log`); set it empty to write no file.
 - `GAME_HOST` replaces the detected addresses with one of your own, such as a vanity name from your
   home router's DNS table.  Give it a bare name to use the server's port, or `name:port` to override
   that too.  Useful inside Docker, where the detected IP is the container's rather than the host's:
