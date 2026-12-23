@@ -77,6 +77,10 @@ class StopCoordsTests(unittest.TestCase):
         self.assertNotIn(108, coords)
         self.assertEqual(coords[1], [3.0, 16.0])
 
+    def test_stop_83_sits_on_its_drawn_circle(self):
+        # The map image draws 83 directly between 101 (13,9) and 102 (15,9).
+        self.assertEqual(self.game.stop_coords()[83], [14.0, 10.0])
+
     def test_constructing_a_game_writes_no_map_files(self):
         import os
         before = sorted(os.listdir('static/images'))
