@@ -128,6 +128,7 @@
 
         const MRX_ICON = '<svg viewBox="0 0 24 24"><path d="M6 10h12l-1.5-5h-9L6 10zm-3 2h18v2H3v-2zm4 3h10l1 7H6l1-7z"/></svg>';
         const REVEAL_SLOTS = [2, 7, 12, 17, 23];
+        const REVEAL_X = '<svg viewBox="0 0 100 100"><path d="M22 22 L78 78 M78 22 L22 78"/></svg>';
         const MODE_LABEL = { taxi: 'Taxi', bus: 'Bus', underground: 'Tube', incognito: 'Incognito', ferry: 'Ferry', '2xMove': '2x' };
         const LEDGER_MODES = ['taxi', 'bus', 'underground', 'incognito'];
 
@@ -274,15 +275,55 @@
         }
 
         // ------------------------------------------------------------ colours
+        function rgbOf(hex) {
+            const h = hex.replace('#', '');
+            return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+        }
+
+        // WCAG 2 relative luminance and contrast ratio
+        function luminance(hex) {
+            const [r, g, b] = rgbOf(hex).map(v => {
+                v /= 255;
+                return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+            });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        }
+        function contrast(a, b) {
+            const la = luminance(a), lb = luminance(b);
+            return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+        }
+        // CIE Lab and the CIE76 colour difference (delta E): the standard
+        // measure of how different two colours look. Under ~40 they read as
+        // the same family (45 here, so orange also gets white).
+        function labOf(hex) {
+            let [r, g, b] = rgbOf(hex).map(v => {
+                v /= 255;
+                return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+            });
+            let x = (r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.95047;
+            let y = (r * 0.2126 + g * 0.7152 + b * 0.0722);
+            let z = (r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883;
+            const f = v => v > 0.008856 ? Math.cbrt(v) : (7.787 * v) + 16 / 116;
+            x = f(x); y = f(y); z = f(z);
+            return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+        }
+        function deltaE(a, b) {
+            const [l1, a1, b1] = labOf(a), [l2, a2, b2] = labOf(b);
+            return Math.hypot(l1 - l2, a1 - a2, b1 - b2);
+        }
+        // The X on a revealed Mr X: red, unless the marker is itself close to
+        // that red, in which case white.
+        const REVEAL_RED = '#e3261a';
+        function revealXColor(markerHex) {
+            return deltaE(REVEAL_RED, markerHex) < 45 ? '#ffffff' : REVEAL_RED;
+        }
+
         // Everything that marks "you" on the page takes the colour you picked.
         function applyMyColor(color) {
             if (!color) return;
             const root = document.body.style;
             root.setProperty('--me', color);
-            const hex = color.replace('#', '');
-            const r = parseInt(hex.slice(0, 2), 16), g = parseInt(hex.slice(2, 4), 16), b = parseInt(hex.slice(4, 6), 16);
-            const bright = (r * 299 + g * 587 + b * 114) / 1000 > 140;
-            root.setProperty('--me-ink', bright ? '#0b0d12' : '#f2e9d8');
+            root.setProperty('--me-ink', contrast(color, '#0b0d12') >= contrast(color, '#f2e9d8') ? '#0b0d12' : '#f2e9d8');
             const dot = document.querySelector('#youBadge .dot');
             if (dot) dot.style.background = color;
         }
@@ -428,19 +469,31 @@
             layer.innerHTML = '';
             if (!lastPositions) return;
 
+            const revealed = lastPositions.players.some(p => p.mrx);
+
             lastPositions.players.forEach(p => {
                 if (role === 'mrx' && p.mrx) return;   // we draw ourselves below
                 const m = document.createElement('div');
                 m.className = 'marker' + (p.player_index === currentIndex ? ' current' : '');
                 m.style.background = p.color;
                 m.title = p.name;
+                if (p.mrx) {
+                    m.classList.add('revealed');
+                    m.title = `${p.name} (Mr X) revealed`;
+                    m.style.color = revealXColor(p.color);
+                    m.innerHTML = REVEAL_X;
+                }
                 if (placeAt(m, p.position)) layer.appendChild(m);
             });
 
             if (role === 'mrx' && myPosition !== null) {
                 const m = document.createElement('div');
-                m.className = 'marker mrx' + (currentIndex === 0 ? ' current' : '');
-                m.title = 'You (Mr X)';
+                m.className = 'marker mrx' + (currentIndex === 0 ? ' current' : '') + (revealed ? ' revealed' : '');
+                m.title = revealed ? 'You (Mr X), revealed to the detectives' : 'You (Mr X)';
+                if (revealed) {
+                    m.style.color = revealXColor((players[0] || {}).color || '#000000');
+                    m.innerHTML = REVEAL_X;
+                }
                 if (placeAt(m, myPosition)) layer.appendChild(m);
             }
         }

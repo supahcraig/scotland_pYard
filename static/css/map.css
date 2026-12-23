@@ -34,6 +34,26 @@
 .marker.current { animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0.15; } }
 
+/* a revealed Mr X: bigger, with a bold X in a contrasting colour (set inline) */
+.marker.revealed {
+    width: 4.6%;
+    z-index: 2;
+}
+.marker.revealed svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+.marker.revealed svg path {
+    stroke: currentColor;
+    stroke-width: 16;
+    stroke-linecap: round;
+    fill: none;
+    filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.7));
+}
+
 /* Mr X: dashed ring in his own colour, only on his page, only while hovering */
 .marker.mrx {
     border: 3px dashed var(--me, var(--mustard));
