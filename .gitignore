@@ -3,3 +3,5 @@ static/images/public_map.svg
 __pycache__/
 venv/
 .idea/
+.superpowers/
+.DS_Store
