@@ -13,7 +13,7 @@ game = Game()
 
 @app.route('/')
 def socket():
-    return render_template('index.html', stops=game.stop_coords())
+    return render_template('index.html', stops=game.stop_coords(), edges=game.edge_paths())
 
 
 PORT = int(os.environ.get('PORT', 5000))

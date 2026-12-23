@@ -97,6 +97,12 @@ class StopsOnPageTests(unittest.TestCase):
         self.assertIn('const STOPS =', body)
         self.assertIn('"199": [19.0, 1.0]', body)
 
+    def test_index_embeds_edge_paths(self):
+        from app import app
+        body = app.test_client().get('/').get_data(as_text=True)
+        self.assertIn('const EDGES =', body)
+        self.assertIn('"1-8-taxi": [[3.0, 16.0], [2.0, 15.0]]', body)
+
 
 class EdgePathTests(unittest.TestCase):
     """static/edge_paths.json holds the drawn route of every edge, for the replay."""
@@ -127,6 +133,9 @@ class EdgePathTests(unittest.TestCase):
     def test_overrides_are_used_verbatim(self):
         for key, pts in self.overrides.items():
             self.assertEqual(self.paths[key], [[float(x), float(y)] for x, y in pts], key)
+
+    def test_game_serves_the_paths(self):
+        self.assertEqual(Game().edge_paths(), self.paths)
 
     def test_paths_have_at_least_two_points(self):
         self.assertTrue(all(len(p) >= 2 for p in self.paths.values()))

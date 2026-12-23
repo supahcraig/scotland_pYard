@@ -115,6 +115,7 @@
     <script>
         // grid position of every stop, keyed by stop number: [x, y]
         const STOPS = {{ stops|tojson }};
+        const EDGES = {{ edges|tojson }};
 
         // ------------------------------------------------------------ state
         let socket;

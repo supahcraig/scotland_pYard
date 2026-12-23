@@ -40,6 +40,14 @@ class Game:
         place markers on the map itself."""
         return {n: list(data['coords']) for n, data in self.G.nodes(data=True)}
 
+    def edge_paths(self):
+        """The drawn route of every edge, keyed 'u-v-mode' with u < v, as
+        traced off the map image by tools/trace_edges.py. The replay follows
+        these instead of straight lines."""
+        import json
+        with open('static/edge_paths.json') as f:
+            return json.load(f)
+
     def create_city_graph(self, stop_defs_file, grid_locations_file):
         # Create the graph (a direct clone of the Scotland Yard board game map)
         city_graph = nx.MultiGraph()
