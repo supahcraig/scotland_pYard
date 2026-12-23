@@ -1,5 +1,10 @@
 import os
 import socket as net
+import sys
+
+# Game events are printed; when stdout is a pipe (python app.py | tee log)
+# Python would hold them in a buffer for minutes. Flush every line instead.
+sys.stdout.reconfigure(line_buffering=True)
 
 from flask import Flask, render_template, request
 from flask_socketio import SocketIO, emit
