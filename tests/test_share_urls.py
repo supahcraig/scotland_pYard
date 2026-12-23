@@ -45,3 +45,16 @@ class GameHostOverrideTests(unittest.TestCase):
     def test_blank_game_host_is_ignored(self):
         urls = share_urls(port=5000, ip='192.168.1.20', hostname='gamebox', game_host='  ')
         self.assertEqual(urls, ['http://192.168.1.20:5000', 'http://gamebox.local:5000'])
+
+
+class QrCodeTest(unittest.TestCase):
+    """The host's share panel shows a QR code per address so phones can
+    join without typing."""
+
+    def test_page_loads_the_qr_library(self):
+        body = app.test_client().get('/').get_data(as_text=True)
+        self.assertIn('js/qrcode.min.js', body)
+        self.assertIn('id="shareUrls"', body)
+
+    def test_qr_library_is_served_locally(self):
+        self.assertEqual(app.test_client().get('/static/js/qrcode.min.js').status_code, 200)

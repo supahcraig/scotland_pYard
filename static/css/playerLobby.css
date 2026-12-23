@@ -73,11 +73,32 @@
     margin-bottom: 6px;
 }
 
+.share-hint {
+    font-size: 0.85rem;
+    color: var(--cream-dim);
+    margin-bottom: 10px;
+}
+
 .share-urls {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px 16px;
+    gap: 16px 24px;
 }
+.share-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+.qr {
+    width: 168px;
+    height: 168px;
+    padding: 8px;
+    background: #fff;
+    border-radius: 4px;
+    box-sizing: border-box;
+}
+.qr svg { width: 100%; height: 100%; display: block; }
 
 .share-urls code {
     font-size: 1rem;

@@ -47,6 +47,7 @@
 
                 <div id="shareInfo" class="share-info" style="display: none;">
                     <div class="share-label">Players can join at</div>
+                    <div class="share-hint">Scan with a phone camera, or type the address.</div>
                     <div id="shareUrls" class="share-urls"></div>
                 </div>
             </div>
@@ -108,6 +109,8 @@
     </main>
 
     <script src="https://cdn.socket.io/4.1.3/socket.io.min.js"></script>
+    <!-- qrcode-generator by Kazuhiko Arase, MIT licence; served locally so the LAN game needs nothing else -->
+    <script src="{{ url_for('static', filename='js/qrcode.min.js') }}"></script>
     <script>
         // grid position of every stop, keyed by stop number: [x, y]
         const STOPS = {{ stops|tojson }};
@@ -244,9 +247,13 @@
                 const list = document.getElementById('shareUrls');
                 list.innerHTML = '';
                 data.share_urls.forEach(url => {
+                    const item = document.createElement('div');
+                    item.className = 'share-item';
+                    item.appendChild(qrCodeFor(url));
                     const code = document.createElement('code');
                     code.textContent = url;
-                    list.appendChild(code);
+                    item.appendChild(code);
+                    list.appendChild(item);
                 });
                 shareInfo.style.display = 'block';
             } else {
@@ -273,6 +280,19 @@
 
             document.getElementById('resetGameContainer').style.display = isHost ? 'flex' : 'none';
             document.getElementById('newGameButton').style.display = (isHost && data.started) ? 'inline-block' : 'none';
+        }
+
+        // A QR code for an address, as an inline SVG that scales with its box.
+        function qrCodeFor(url) {
+            const box = document.createElement('div');
+            box.className = 'qr';
+            if (typeof qrcode !== 'function') return box;   // library missing: just show the text
+            const qr = qrcode(0, 'M');      // type 0 = pick the smallest size that fits
+            qr.addData(url);
+            qr.make();
+            box.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+            box.title = url;
+            return box;
         }
 
         function startGame() {
