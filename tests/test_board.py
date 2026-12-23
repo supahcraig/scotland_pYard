@@ -96,3 +96,38 @@ class StopsOnPageTests(unittest.TestCase):
         body = app.test_client().get('/').get_data(as_text=True)
         self.assertIn('const STOPS =', body)
         self.assertIn('"199": [19.0, 1.0]', body)
+
+
+class EdgePathTests(unittest.TestCase):
+    """static/edge_paths.json holds the drawn route of every edge, for the replay."""
+
+    @classmethod
+    def setUpClass(cls):
+        import json
+        with open('static/edge_paths.json') as f:
+            cls.paths = json.load(f)
+        with open('edge_overrides.json') as f:
+            cls.overrides = json.load(f)
+        cls.coords = Game().stop_coords()
+
+    def test_every_board_edge_has_a_path_ending_on_its_stops(self):
+        import csv
+        with open('stop_defs.csv') as f:
+            rows = [(int(r[0]), int(r[1]), r[2].strip()) for r in list(csv.reader(f))[1:]]
+        missing = []
+        for u, v, mode in rows:
+            if mode == 'incognito':
+                continue
+            key = f'{min(u, v)}-{max(u, v)}-{mode}'
+            pts = self.paths.get(key)
+            if not pts or pts[0] != self.coords[min(u, v)] or pts[-1] != self.coords[max(u, v)]:
+                missing.append(key)
+        self.assertEqual(missing, [])
+
+    def test_overrides_are_used_verbatim(self):
+        for key, pts in self.overrides.items():
+            self.assertEqual(self.paths[key], [[float(x), float(y)] for x, y in pts], key)
+
+    def test_paths_have_at_least_two_points(self):
+        self.assertTrue(all(len(p) >= 2 for p in self.paths.values()))
+        self.assertGreater(len(self.paths), 400)
