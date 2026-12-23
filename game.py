@@ -201,7 +201,7 @@ class Game:
         # The token is the player's identity across refreshes; the sid is
         # only where they can be reached right now.
         entry = {'name': name, 'sid': sid, 'color': color, 'role': 'detective',
-                 'token': secrets.token_urlsafe(16), 'online': True, 'ip': ip}
+                 'token': secrets.token_urlsafe(16), 'online': True, 'ip': ip, 'ready': False}
         self.lobby.append(entry)
         print(f'{name} joined the lobby')
         return entry
@@ -239,6 +239,15 @@ class Game:
         # Claiming Mr X is a replace, so there is never more than one.
         for e in self.lobby:
             e['role'] = 'mrx' if e['sid'] == sid else 'detective'
+
+    def set_ready(self, sid, ready):
+        entry = self._lobby_entry(sid)
+        if entry:
+            entry['ready'] = bool(ready)
+
+    def ready_summary(self):
+        """(how many are ready, how many seats) for the host's benefit."""
+        return sum(1 for e in self.lobby if e.get('ready')), len(self.lobby)
 
     def set_color(self, sid, color):
         entry = self._lobby_entry(sid)
@@ -324,7 +333,7 @@ class Game:
         """A new game with the same people in the lobby: seats, tokens, roles
         and colours carry over; players, turns and history start over."""
         fresh = Game()
-        fresh.lobby = [dict(e) for e in self.lobby]
+        fresh.lobby = [dict(e, ready=False) for e in self.lobby]
         fresh.options = copy_options(self.options)
         return fresh
 

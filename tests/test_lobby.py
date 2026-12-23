@@ -343,3 +343,23 @@ class OptionsTest(unittest.TestCase):
         fresh = self.game.fresh_for_rematch()
         self.assertEqual(fresh.options['rounds'], 12)
         self.assertEqual(fresh.options['reveal_moves'], [3, 8])
+
+
+class ReadyTest(unittest.TestCase):
+    def setUp(self):
+        self.game = Game()
+        self.game.add_to_lobby('Craig', 's1', '#111111')
+        self.game.add_to_lobby('Dana', 's2', '#222222')
+
+    def test_new_entries_are_not_ready(self):
+        self.assertFalse(self.game.lobby[0]['ready'])
+
+    def test_set_ready_flags_only_that_seat(self):
+        self.game.set_ready('s2', True)
+        self.assertEqual([e['ready'] for e in self.game.lobby], [False, True])
+        self.assertEqual(self.game.ready_summary(), (1, 2))
+
+    def test_rematch_clears_ready(self):
+        self.game.set_ready('s1', True)
+        fresh = self.game.fresh_for_rematch()
+        self.assertEqual([e['ready'] for e in fresh.lobby], [False, False])

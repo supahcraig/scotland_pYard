@@ -451,3 +451,69 @@ class GameOverSocketTest(LobbySocketTest):
         self.clients.append(c)
         lobby = events(self.join(c, 'Craig'), 'lobby_updated')[0]
         self.assertEqual(lobby['lobby'][0]['ip'], '192.168.1.23')
+
+
+class OptionsAndReadySocketTest(LobbySocketTest):
+    def test_lobby_payload_carries_options(self):
+        c = self.connect()
+        lobby = events(self.join(c, 'Craig'), 'lobby_updated')[0]
+        self.assertEqual(lobby['options']['rounds'], 24)
+        self.assertEqual(lobby['options']['reveal_moves'], [3, 8, 13, 18, 24])
+
+    def test_host_sets_options_and_everyone_hears(self):
+        c1, c2 = self.connect(), self.connect()
+        self.join(c1, 'Craig'); self.join(c2, 'Dana')
+        opts = dict(appmod.game.options, rounds=20, reveal_moves=[3, 8, 13, 18])
+        c1.emit('set_options', opts)
+        c1.get_received()
+        lobby = events(c2.get_received(), 'lobby_updated')[-1]
+        self.assertEqual(lobby['options']['rounds'], 20)
+
+    def test_non_host_cannot_set_options(self):
+        c1, c2 = self.connect(), self.connect()
+        self.join(c1, 'Craig'); self.join(c2, 'Dana')
+        c2.emit('set_options', dict(appmod.game.options, rounds=5))
+        self.assertTrue(events(c2.get_received(), 'action_rejected'))
+        self.assertEqual(appmod.game.options['rounds'], 24)
+
+    def test_bad_options_are_rejected_with_the_reason(self):
+        c1 = self.connect()
+        self.join(c1, 'Craig')
+        c1.emit('set_options', dict(appmod.game.options, rounds=10, reveal_moves=[3, 12]))
+        rejected = events(c1.get_received(), 'action_rejected')
+        self.assertIn('reveal', rejected[0]['reason'].lower())
+
+    def test_options_lock_once_started(self):
+        c1, c2 = self.connect(), self.connect()
+        self.join(c1, 'Craig'); self.join(c2, 'Dana')
+        c2.emit('claim_mrx', {}); c1.emit('start_game', {})
+        c1.get_received(); c2.get_received()
+        c1.emit('set_options', dict(appmod.game.options, rounds=5))
+        self.assertTrue(events(c1.get_received(), 'action_rejected'))
+        self.assertEqual(appmod.game.options['rounds'], 24)
+
+    def test_ready_toggles_and_is_broadcast(self):
+        c1, c2 = self.connect(), self.connect()
+        self.join(c1, 'Craig'); self.join(c2, 'Dana')
+        c2.emit('set_ready', {'ready': True})
+        lobby = events(c1.get_received(), 'lobby_updated')[-1]
+        self.assertEqual([e['ready'] for e in lobby['lobby']], [False, True])
+        self.assertEqual(lobby['ready'], [1, 2])
+
+    def test_game_ends_after_the_configured_rounds(self):
+        c1, c2 = self.connect(), self.connect()
+        self.join(c1, 'Craig'); self.join(c2, 'Dana')
+        c2.emit('claim_mrx', {})
+        c1.emit('set_options', dict(appmod.game.options, rounds=1, reveal_moves=[]))
+        c1.emit('start_game', {})
+        c1.get_received(); c2.get_received()
+        g = appmod.game
+        # play out one full round: Mr X then the detective
+        for client in (c2, c1):
+            p = g.players[g.current_turn_index]
+            move = p.potential_destinations(g.G, blocked=appmod.blocked_for(p))[0]
+            client.emit('player_move', move)
+            if g.finished:
+                break
+        self.assertTrue(g.finished)
+        self.assertIn('eluded', g.result)

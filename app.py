@@ -103,6 +103,8 @@ def lobby_payload():
             'finished': game.finished,
             'can_start': ok,
             'reason': reason,
+            'ready': list(game.ready_summary()),
+            'options': game.options,
             'share_urls': share_urls()}
 
 
@@ -178,6 +180,31 @@ def handle_claim_mrx(data):
         return
 
     game.set_mrx(target)
+    broadcast_lobby()
+
+
+@socketio.on('set_ready')
+def handle_set_ready(data):
+    if game.started:
+        reject('The game has already started')
+        return
+    game.set_ready(request.sid, (data or {}).get('ready'))
+    broadcast_lobby()
+
+
+@socketio.on('set_options')
+def handle_set_options(data):
+    """The host tunes the game from the lobby; locked once play starts."""
+    if not is_host():
+        reject('Only the host can change the game options')
+        return
+    if game.started:
+        reject('The game has already started')
+        return
+    ok, reason = game.set_options(data or {})
+    if not ok:
+        reject(reason)
+        return
     broadcast_lobby()
 
 
@@ -385,7 +412,7 @@ def handle_move(move):
     if game.check_for_win():
         end_game('Mr. X has been apprehended!')
         return
-    if game.round_number >= 24:
+    if game.round_number >= game.options['rounds']:
         end_game('Mr. X has eluded the authorities!')
         return
 
