@@ -1,0 +1,202 @@
+/* Page layout, turn banner, ticket ledger and Mr X travel log. */
+
+.page {
+    padding: 18px 24px 40px;
+}
+
+/* ------------------------------------------------------------- lobby view */
+.lobby-view {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 18px;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+.lobby-view .howto {
+    color: var(--cream-dim);
+    line-height: 1.5;
+}
+.lobby-view .howto p { margin: 12px 0 0; }
+
+body.in-game .lobby-view { display: none; }
+.game-view { display: none; }
+body.in-game .game-view { display: grid; }
+
+/* -------------------------------------------------------------- game view */
+.game-view {
+    grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
+    grid-template-rows: auto auto 1fr;
+    gap: 16px;
+    align-items: start;
+}
+.turn-banner { grid-column: 1 / -1; }
+.moves { grid-column: 1 / -1; }
+.map-panel { grid-column: 1; grid-row: 3; }
+.side {
+    grid-column: 2;
+    grid-row: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* ------------------------------------------------------------ turn banner */
+.turn-banner {
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+    background: var(--ink);
+    border-left: 4px solid var(--mustard);
+    padding: 12px 18px;
+    border-radius: 0 4px 4px 0;
+}
+.turn-banner .round {
+    font-family: var(--display);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    color: var(--cream-dim);
+}
+.turn-banner .who {
+    font-family: var(--display);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-size: 1.5rem;
+    color: var(--mustard);
+}
+.turn-banner .hint {
+    margin-left: auto;
+    font-size: 0.9rem;
+    color: var(--cream-dim);
+}
+.turn-banner .hint.error { color: #f0867d; }
+
+/* move buttons: a fallback to clicking the map */
+.moves { display: flex; flex-wrap: wrap; gap: 8px; min-height: 0; }
+.moves:empty { display: none; }
+
+/* ----------------------------------------------------------------- ledger */
+.ledger {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-family: var(--display);
+}
+.ledger th {
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-align: center;
+    padding: 6px 4px 8px;
+    color: var(--cream);
+    border-bottom: 2px solid var(--panel-edge);
+    font-size: 0.95rem;
+    vertical-align: bottom;
+}
+.ledger th .dot {
+    display: block;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    margin: 0 auto 4px;
+    border: 2px solid var(--cream);
+    box-shadow: 0 0 0 2px var(--ink);
+}
+.ledger th .name {
+    display: block;
+    max-width: 90px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin: 0 auto;
+}
+.ledger th .tag {
+    display: inline-block;
+    margin-top: 3px;
+    font-size: 0.62rem;
+    letter-spacing: 0.14em;
+    color: var(--mustard);
+    border: 1px solid var(--mustard);
+    background: var(--ink);
+    padding: 1px 6px;
+    border-radius: 2px;
+}
+.ledger td {
+    text-align: center;
+    padding: 8px 4px;
+    font-size: 1.4rem;
+    border-bottom: 1px solid var(--panel-edge);
+}
+.ledger tr:last-child td { border-bottom: none; }
+.ledger td.rowlbl {
+    text-align: left;
+    font-size: 0.82rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--cream-dim);
+    padding-left: 0;
+    white-space: nowrap;
+}
+.ledger .pip {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    margin-right: 8px;
+    vertical-align: middle;
+}
+.ledger .pip.taxi        { background: var(--taxi); }
+.ledger .pip.bus         { background: var(--bus); }
+.ledger .pip.underground { background: var(--underground); }
+.ledger .pip.incognito   { background: var(--ink); border: 1px solid var(--cream-dim); }
+.ledger td.dash { color: var(--panel-edge); font-size: 1.2rem; }
+.ledger td.low  { color: #f0867d; }
+.ledger th.turncol, .ledger td.turncol { background: rgba(227, 178, 60, 0.1); }
+
+/* ------------------------------------------------------------------- tray */
+.tray {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(8, auto);
+    grid-auto-flow: column;
+    gap: 4px;
+}
+.trow {
+    display: grid;
+    grid-template-columns: 26px 1fr 40px;
+    align-items: center;
+    gap: 6px;
+    background: var(--charcoal);
+    border: 1px solid var(--panel-edge);
+    border-radius: 3px;
+    padding: 4px 8px;
+    font-family: var(--display);
+    min-height: 30px;
+}
+.trow .rn { color: var(--cream-dim); font-size: 0.75rem; letter-spacing: 0.08em; }
+.trow .tk {
+    height: 18px;
+    border-radius: 2px;
+    display: flex;
+    align-items: center;
+    padding: 0 6px;
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+.trow .tk.taxi        { background: var(--taxi);        color: var(--ink); }
+.trow .tk.bus         { background: var(--bus);         color: var(--cream); }
+.trow .tk.underground { background: var(--underground); color: var(--cream); }
+.trow .tk.ferry       { background: var(--ferry);       color: var(--cream); }
+.trow .tk.incognito   { background: var(--ink);         color: var(--cream); border: 1px solid var(--panel-edge); }
+.trow .loc { text-align: right; color: var(--mustard); font-size: 1.05rem; }
+.trow.reveal { border-color: var(--mustard-dark); background: var(--ink); }
+.trow.reveal .rn { color: var(--mustard); }
+.trow.next { border: 1px dashed var(--mustard); }
+
+@media screen and (max-width: 1100px) {
+    .game-view { grid-template-columns: 1fr; }
+    .map-panel, .side { grid-column: 1; }
+    .map-panel { grid-row: 3; }
+    .side { grid-row: 4; }
+    .lobby-view { grid-template-columns: 1fr; }
+}

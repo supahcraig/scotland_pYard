@@ -6,9 +6,8 @@
     <title>Scotland Yard</title>
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/maingrid.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/tickets.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/movelog.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/game.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/map.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/buttons.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/playerLobby.css') }}">
 </head>
@@ -23,128 +22,87 @@
         </div>
     </header>
 
-    <div class="main-grid">
-        <!-- Row 1: 3 columns -->
-        <div id="playerInfoContainer" class="cell cell-1">
-            <h2>The Lobby</h2>
+    <main class="page">
+        <!-- ============================================================ lobby -->
+        <section class="lobby-view">
+            <div id="playerInfoContainer" class="panel">
+                <h2>The Lobby</h2>
 
-            <div id="joinForm">
-                <input type="text" id="usernameInput" class="sy-input" placeholder="Your name" maxlength="24"
-                       onkeydown="if (event.key === 'Enter') joinGame()" />
-                <input type="color" id="playerColor" class="swatch" value="#e3b23c" title="Your colour">
-                <button class="sy-btn" onclick="joinGame()">Join</button>
-            </div>
-
-            <div id="roster" class="roster">
-                <div class="roster-empty">Nobody here yet. Enter a name to join.</div>
-            </div>
-
-            <div id="startRow" class="start-row">
-                <button id="startGameButton" class="sy-btn" onclick="startGame()" disabled>Start game</button>
-                <div id="lobbyMessage" class="message"></div>
-            </div>
-
-            <div id="shareInfo" class="share-info" style="display: none;">
-                <div class="share-label">Players can join at</div>
-                <div id="shareUrls" class="share-urls"></div>
-            </div>
-        </div>
-
-        <div class="cell cell-2">
-            <h2>How to play</h2>
-            <div id="instructionsContainer">
-                Detectives try to capture Mr X by navigating the map of London using taxis, buses, and the tube.
-                Mr X is sneaky, and only reveals his location a handful of times during the game.
-                Detectives have a limited number of transportation tickets of each mode, so plan your moves wisely.
-                Work together to catch that rapscallion!
-                <p>Anyone in the lobby can click <em>Play Mr X</em> to take the role; the host can also hand it out.
-                The host, the first to join, starts the game once there is one Mr X and at least one detective.</p>
-            </div>
-        </div>
-
-        <div class="cell cell-3">
-            <h2>You</h2>
-            <div id="playerStateContainer">
-                <div id="role"></div>
-                <div id="yourCurrentPosition"></div>
-                <div id="possibleMovesList"></div>
-            </div>
-        </div>
-
-        <!-- Row 2: 1 cell spanning all columns -->
-        <div class="cell cell-4">
-            <div id="gameStateContainer">
-                <div id="currentTurnPlayer">Waiting for the host to start the game</div>
-            </div>
-        </div>
-
-        <div id="ticketInventoryContainer" class="cell cell-6">
-            <h2>Tickets</h2>
-            <div id="ticketInventory" class="tickets-nested-grid">
-                <div id="ticketHeaderRow" class="tickets-header-row">
-                    <div class="" style="grid-column: 1; grid-row: 1"></div>
+                <div id="joinForm">
+                    <input type="text" id="usernameInput" class="sy-input" placeholder="Your name" maxlength="24"
+                           onkeydown="if (event.key === 'Enter') joinGame()" />
+                    <input type="color" id="playerColor" class="swatch" value="#e3b23c" title="Your colour">
+                    <button class="sy-btn" onclick="joinGame()">Join</button>
                 </div>
-                <div id="ticketsTaxiRow" class="tickets-row">
-                    <div class="ticket-type" style="grid-column: 1; grid-row: 2">
-                        <img src="{{ url_for('static', filename='images/taxi.svg.png') }}" height="40px">
-                    </div>
+
+                <div id="roster" class="roster">
+                    <div class="roster-empty">Nobody here yet. Enter a name to join.</div>
                 </div>
-                <div id="ticketsBusRow" class="tickets-row">
-                    <div class="ticket-type" style="grid-column: 1; grid-row: 3">
-                        <img src="{{ url_for('static', filename='images/bus.svg.png') }}" height="40px">
-                    </div>
+
+                <div id="startRow" class="start-row">
+                    <button id="startGameButton" class="sy-btn" onclick="startGame()" disabled>Start game</button>
+                    <div id="lobbyMessage" class="message"></div>
                 </div>
-                <div id="ticketsUndergroundRow" class="tickets-row">
-                    <div class="ticket-type" style="grid-column: 1; grid-row: 4">
-                        <img src="{{ url_for('static', filename='images/underground.svg.png') }}" height="40px">
-                    </div>
+
+                <div id="shareInfo" class="share-info" style="display: none;">
+                    <div class="share-label">Players can join at</div>
+                    <div id="shareUrls" class="share-urls"></div>
                 </div>
             </div>
-        </div>
 
-        <!-- Row 3: move buttons -->
-        <div class="cell cell-5" style="grid-column: span 2;">
-            <div id="movesContainer"></div>
-        </div>
-
-        <!-- Row 4: map and move log -->
-        <div class="cell grid-map" style="grid-column: span 2;">
-            <div id="gameMapContainer">
-                <img id="gameMap" src="static/images/SY_base_map.svg.png"
-                    onmouseover="mapMouseOver(this)"
-                    onmouseout="this.src='static/images/public_map.svg?t=' + new Date().getTime()" />
+            <div class="panel">
+                <h2>How to play</h2>
+                <div class="howto">
+                    Detectives try to capture Mr X by navigating the map of London using taxis, buses, and the tube.
+                    Mr X is sneaky, and only reveals his location a handful of times during the game.
+                    Detectives have a limited number of transportation tickets of each mode, so plan your moves wisely.
+                    Work together to catch that rapscallion!
+                    <p>Anyone in the lobby can click <em>Play Mr X</em> to take the role; the host can also hand it out.
+                    The host, the first to join, starts the game once there is one Mr X and at least one detective.</p>
+                    <p>On your turn, click a highlighted stop on the map to move there, or use the buttons under the banner.</p>
+                </div>
             </div>
-        </div>
+        </section>
 
-        <div class="cell move-log">
-            <div id="mrx_move_log" class="nested-grid">
-                <div id="mrx_move_0" class="nested-grid-item">Round 1</div>
-                <div id="mrx_move_1" class="nested-grid-item">Round 2</div>
-                <div id="mrx_move_2" class="nested-grid-item mrx-reveal">Mr. X Reveal</div>
-                <div id="mrx_move_3" class="nested-grid-item">Round 4</div>
-                <div id="mrx_move_4" class="nested-grid-item">Round 5</div>
-                <div id="mrx_move_5" class="nested-grid-item">Round 6</div>
-                <div id="mrx_move_6" class="nested-grid-item">Round 7</div>
-                <div id="mrx_move_7" class="nested-grid-item mrx-reveal">Mr. X Reveal</div>
-                <div id="mrx_move_8" class="nested-grid-item">Round 9</div>
-                <div id="mrx_move_9" class="nested-grid-item">Round 10</div>
-                <div id="mrx_move_10" class="nested-grid-item">Round 11</div>
-                <div id="mrx_move_11" class="nested-grid-item">Round 12</div>
-                <div id="mrx_move_12" class="nested-grid-item mrx-reveal">Mr. X Reveal</div>
-                <div id="mrx_move_13" class="nested-grid-item">Round 14</div>
-                <div id="mrx_move_14" class="nested-grid-item">Round 15</div>
-                <div id="mrx_move_15" class="nested-grid-item">Round 16</div>
-                <div id="mrx_move_16" class="nested-grid-item">Round 17</div>
-                <div id="mrx_move_17" class="nested-grid-item mrx-reveal">Mr. X Reveal</div>
-                <div id="mrx_move_18" class="nested-grid-item">Round 19</div>
-                <div id="mrx_move_19" class="nested-grid-item">Round 20</div>
-                <div id="mrx_move_20" class="nested-grid-item">Round 21</div>
-                <div id="mrx_move_21" class="nested-grid-item">Round 22</div>
-                <div id="mrx_move_22" class="nested-grid-item">Round 23</div>
-                <div id="mrx_move_23" class="nested-grid-item mrx-reveal">Mr. X Reveal</div>
+        <!-- ============================================================= game -->
+        <section class="game-view">
+            <div class="turn-banner">
+                <span class="round" id="roundLabel">Round 1</span>
+                <span class="who" id="currentTurnPlayer">Starting&hellip;</span>
+                <span class="hint" id="moveHint"></span>
             </div>
-        </div>
-    </div>
+
+            <div id="movesContainer" class="moves"></div>
+
+            <div class="map-panel">
+                <div id="mapStage" class="map-stage">
+                    <img id="gameMap" src="{{ url_for('static', filename='images/SY_base_map.svg.png') }}" alt="Map of London">
+                    <div id="markers"></div>
+                    <div id="dests"></div>
+                </div>
+            </div>
+
+            <aside class="side">
+                <div class="panel">
+                    <h2>Tickets</h2>
+                    <table id="ledger" class="ledger">
+                        <thead><tr id="ledgerHead"><th></th></tr></thead>
+                        <tbody>
+                            <tr id="ledger_row_taxi"><td class="rowlbl"><span class="pip taxi"></span>Taxi</td></tr>
+                            <tr id="ledger_row_bus"><td class="rowlbl"><span class="pip bus"></span>Bus</td></tr>
+                            <tr id="ledger_row_underground"><td class="rowlbl"><span class="pip underground"></span>Tube</td></tr>
+                            <tr id="ledger_row_incognito"><td class="rowlbl"><span class="pip incognito"></span>Black</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="panel">
+                    <h2>Mr X travel log</h2>
+                    <div id="mrx_move_log" class="tray"></div>
+                </div>
+            </aside>
+        </section>
+    </main>
 
     <script src="https://cdn.socket.io/4.1.3/socket.io.min.js"></script>
     <script>
@@ -161,7 +119,16 @@
         let player_index;        // index into the server's players list (0 is Mr X)
         let gameStarted = false;
 
+        let players = {};        // player_index -> {name, color, mrx}, from the ticket grid
+        let myPosition = null;
+        let currentIndex = 0;
+        let lastPositions = null;
+        let legalMoves = [];     // this turn's {destination, mode} list, empty when not our turn
+
         const MRX_ICON = '<svg viewBox="0 0 24 24"><path d="M6 10h12l-1.5-5h-9L6 10zm-3 2h18v2H3v-2zm4 3h10l1 7H6l1-7z"/></svg>';
+        const REVEAL_SLOTS = [2, 7, 12, 17, 23];
+        const MODE_LABEL = { taxi: 'Taxi', bus: 'Bus', underground: 'Tube', incognito: 'Black', ferry: 'Ferry', '2xMove': '2x' };
+        const LEDGER_MODES = ['taxi', 'bus', 'underground', 'incognito'];
 
         // ------------------------------------------------------------ lobby
         function joinGame() {
@@ -305,55 +272,209 @@
             }
         }
 
-        // ------------------------------------------------------------ game
-        function mapMouseOver(img) {
-            if (role == 'mrx') {
-                img.src = 'static/images/mrx_map.svg?t=' + new Date().getTime();
-            } else {
-                img.src = 'static/images/public_map.svg?t=' + new Date().getTime();
+        // ------------------------------------------------------------ banner
+        function setBanner(round, who, color, hint, isError) {
+            document.getElementById('roundLabel').textContent = `Round ${round}`;
+            const whoEl = document.getElementById('currentTurnPlayer');
+            whoEl.textContent = who;
+            whoEl.style.color = color || '';
+            const hintEl = document.getElementById('moveHint');
+            hintEl.textContent = hint || '';
+            hintEl.classList.toggle('error', !!isError);
+        }
+
+        // ------------------------------------------------------------ ledger
+        function buildLedger(list) {
+            players = {};
+            const head = document.getElementById('ledgerHead');
+            head.innerHTML = '<th></th>';
+            LEDGER_MODES.forEach(mode => {
+                const row = document.getElementById(`ledger_row_${mode}`);
+                while (row.children.length > 1) row.removeChild(row.lastChild);
+            });
+
+            list.forEach(p => {
+                players[p.index] = { name: p.name, color: p.color, mrx: p.mrx };
+
+                const th = document.createElement('th');
+                th.id = `ledger_head_${p.index}`;
+                const dot = document.createElement('span');
+                dot.className = 'dot';
+                dot.style.background = p.color;
+                th.appendChild(dot);
+                const nm = document.createElement('span');
+                nm.className = 'name';
+                nm.textContent = p.name;
+                nm.title = p.name;
+                th.appendChild(nm);
+                if (p.mrx) {
+                    const tag = document.createElement('span');
+                    tag.className = 'tag';
+                    tag.textContent = 'Mr X';
+                    th.appendChild(tag);
+                }
+                head.appendChild(th);
+
+                LEDGER_MODES.forEach(mode => {
+                    const td = document.createElement('td');
+                    td.id = `tk_${p.index}_${mode}`;
+                    td.textContent = '—';
+                    td.className = 'dash';
+                    document.getElementById(`ledger_row_${mode}`).appendChild(td);
+                });
+            });
+            markTurnColumn();
+        }
+
+        function updateLedger(data) {
+            data.ticket_inventory.forEach(p => {
+                const isMrX = players[p.player_index] && players[p.player_index].mrx;
+                LEDGER_MODES.forEach(mode => {
+                    const td = document.getElementById(`tk_${p.player_index}_${mode}`);
+                    if (!td) return;
+                    // Mr X shows only his black tickets; detectives have none
+                    const shown = isMrX ? mode === 'incognito' : mode !== 'incognito';
+                    td.classList.remove('dash', 'low');
+                    if (!shown) {
+                        td.textContent = '—';
+                        td.classList.add('dash');
+                        return;
+                    }
+                    const n = p.tickets[mode];
+                    td.textContent = n;
+                    if (n <= 1) td.classList.add('low');
+                });
+            });
+        }
+
+        function markTurnColumn() {
+            document.querySelectorAll('#ledger .turncol').forEach(el => el.classList.remove('turncol'));
+            const head = document.getElementById(`ledger_head_${currentIndex}`);
+            if (head) head.classList.add('turncol');
+            LEDGER_MODES.forEach(mode => {
+                const td = document.getElementById(`tk_${currentIndex}_${mode}`);
+                if (td) td.classList.add('turncol');
+            });
+        }
+
+        // -------------------------------------------------------------- tray
+        function buildTray() {
+            const tray = document.getElementById('mrx_move_log');
+            tray.innerHTML = '';
+            for (let i = 0; i < 24; i++) {
+                const row = document.createElement('div');
+                row.id = `mrx_move_${i}`;
+                row.className = 'trow' + (REVEAL_SLOTS.includes(i) ? ' reveal' : '');
+                row.innerHTML = `<span class="rn">${i + 1}</span><span class="tk"></span><span class="loc">${REVEAL_SLOTS.includes(i) ? '?' : ''}</span>`;
+                tray.appendChild(row);
             }
         }
 
-        function update_role(r) {
-            document.getElementById('role').innerHTML = `You are: <strong>${r}</strong>`;
+        function updateTray(log) {
+            for (let i = 0; i < 24; i++) {
+                const row = document.getElementById(`mrx_move_${i}`);
+                const tk = row.querySelector('.tk');
+                const loc = row.querySelector('.loc');
+                row.classList.toggle('next', i === log.length);
+                if (i < log.length) {
+                    tk.className = `tk ${log[i].mode}`;
+                    tk.textContent = MODE_LABEL[log[i].mode] || log[i].mode;
+                    // reveal slots show the stop from the previous entry, as the
+                    // original log did (see README: reveal round off-by-one)
+                    if (REVEAL_SLOTS.includes(i) && log[i - 1]) {
+                        loc.textContent = log[i - 1].destination;
+                    }
+                } else {
+                    tk.className = 'tk';
+                    tk.textContent = '';
+                    loc.textContent = REVEAL_SLOTS.includes(i) ? '?' : '';
+                }
+            }
         }
 
-        function update_my_location(location) {
-            document.getElementById('yourCurrentPosition').innerHTML = `You are currently at Stop Number ${location}`;
+        // --------------------------------------------------------------- map
+        // stop coordinates are on a 24 x 18 grid, y counted from the bottom
+        function stopStyle(stop) {
+            const xy = STOPS[stop];
+            if (!xy) return null;
+            return { left: (xy[0] / 24 * 100) + '%', top: ((17 - xy[1]) / 18 * 100) + '%' };
         }
 
-        function add_player_to_ticket_grid(data) {
-            const grid = document.getElementById('ticketInventory');
-            const style = window.getComputedStyle(grid);
-            const colArray = style.getPropertyValue('grid-template-columns').trim().split(' ');
-            colArray.push('100px');
-            grid.style.gridTemplateColumns = colArray.join(' ');
+        function placeAt(el, stop) {
+            const s = stopStyle(stop);
+            if (!s) return false;
+            el.style.left = s.left;
+            el.style.top = s.top;
+            return true;
+        }
 
-            const header = document.createElement('div');
-            header.id = 'tickets_name_' + data.name;
-            header.classList.add('tickets-header-cell');
-            header.textContent = data.name;
-            header.style.backgroundColor = data.color;
-            document.getElementById('ticketHeaderRow').appendChild(header);
+        function renderMarkers() {
+            const layer = document.getElementById('markers');
+            layer.innerHTML = '';
+            if (!lastPositions) return;
 
-            ['Taxi', 'Bus', 'Underground'].forEach(mode => {
-                const cell = document.createElement('div');
-                cell.id = mode.toLowerCase() + '_count_' + data.name;
-                cell.classList.add('ticket-cell');
-                document.getElementById('tickets' + mode + 'Row').appendChild(cell);
+            lastPositions.players.forEach(p => {
+                if (role === 'mrx' && p.mrx) return;   // we draw ourselves below
+                const m = document.createElement('div');
+                m.className = 'marker' + (p.player_index === currentIndex ? ' current' : '');
+                m.style.background = p.color;
+                m.title = p.name;
+                if (placeAt(m, p.position)) layer.appendChild(m);
+            });
+
+            if (role === 'mrx' && myPosition !== null) {
+                const m = document.createElement('div');
+                m.className = 'marker mrx' + (currentIndex === 0 ? ' current' : '');
+                m.title = 'You (Mr X)';
+                if (placeAt(m, myPosition)) layer.appendChild(m);
+            }
+        }
+
+        function renderDestinations() {
+            const layer = document.getElementById('dests');
+            layer.innerHTML = '';
+
+            const byStop = {};
+            legalMoves.forEach(m => {
+                (byStop[m.destination] = byStop[m.destination] || []).push(m.mode);
+            });
+
+            Object.keys(byStop).forEach(stop => {
+                const modes = byStop[stop];
+                const ring = document.createElement('div');
+                ring.className = 'dest ' + (modes.length === 1 ? modes[0] : 'multi');
+                ring.title = `${stop} via ${modes.map(m => MODE_LABEL[m] || m).join(' or ')}`;
+                ring.onclick = (ev) => {
+                    ev.stopPropagation();
+                    if (modes.length === 1) {
+                        handleMove(Number(stop), modes[0]);
+                    } else {
+                        showPicker(Number(stop), modes);
+                    }
+                };
+                if (placeAt(ring, stop)) layer.appendChild(ring);
             });
         }
 
-        function set_initial_map() {
-            document.getElementById('gameMap').src = 'static/images/public_map.svg?t=1';
+        function showPicker(stop, modes) {
+            closePicker();
+            const picker = document.createElement('div');
+            picker.className = 'picker';
+            picker.id = 'picker';
+            modes.forEach(mode => {
+                const b = document.createElement('button');
+                b.className = `btn btn-${mode}`;
+                b.textContent = MODE_LABEL[mode] || mode;
+                b.onclick = (ev) => { ev.stopPropagation(); handleMove(stop, mode); };
+                picker.appendChild(b);
+            });
+            picker.onclick = (ev) => ev.stopPropagation();
+            if (placeAt(picker, stop)) document.getElementById('dests').appendChild(picker);
         }
 
-        function update_ticket_inventory(data) {
-            data.ticket_inventory.forEach(player => {
-                document.getElementById(`taxi_count_${player.name}`).textContent = player.tickets.taxi;
-                document.getElementById(`bus_count_${player.name}`).textContent = player.tickets.bus;
-                document.getElementById(`underground_count_${player.name}`).textContent = player.tickets.underground;
-            });
+        function closePicker() {
+            const old = document.getElementById('picker');
+            if (old) old.remove();
         }
 
         function addMovesButtons(moves) {
@@ -361,20 +482,33 @@
             container.innerHTML = '';
             moves.forEach(move => {
                 const button = document.createElement('button');
-                button.textContent = `${move.destination} via ${move.mode}`;
+                button.textContent = `${move.destination} via ${MODE_LABEL[move.mode] || move.mode}`;
                 button.classList.add('btn', `btn-${move.mode}`);
                 button.onclick = () => handleMove(move.destination, move.mode);
                 container.appendChild(button);
             });
         }
 
+        function clearMoveControls() {
+            legalMoves = [];
+            closePicker();
+            renderDestinations();
+            document.getElementById('movesContainer').innerHTML = '';
+        }
+
         function handleMove(destination, mode) {
+            // keep the list so a rejected move can bring the controls back
+            const pending = legalMoves;
             socket.emit('player_move', { destination: destination, mode: mode });
-            document.getElementById('movesContainer').style.display = 'none';
+            clearMoveControls();
+            legalMoves = pending;
         }
 
         // ------------------------------------------------------------ socket
         document.addEventListener('DOMContentLoaded', function() {
+            buildTray();
+            document.addEventListener('click', closePicker);
+
             socket = io.connect(`http://${window.location.hostname}:${window.location.port}`);
 
             socket.on('connect', () => {
@@ -414,78 +548,69 @@
             socket.on('initial_player_state', function(data) {
                 player_index = data.player_index;
                 role = data.role == 'Mr. X' ? 'mrx' : 'detective';
+                myPosition = data.location;
+                document.getElementById('mapStage').classList.toggle('mrx-screen', role === 'mrx');
             });
 
             socket.on('initialize', function(data) {
-                update_role(data.player.role);
-                update_my_location(data.player.position);
-                set_initial_map();
+                myPosition = data.player.position;
+                document.body.classList.add('in-game');
             });
 
             socket.on('initialize_ticket_grid', function(data) {
-                data.players.forEach(add_player_to_ticket_grid);
+                buildLedger(data.players);
+            });
+
+            socket.on('update_tickets', updateLedger);
+
+            socket.on('positions', function(data) {
+                lastPositions = data;
+                currentIndex = data.current;
+                markTurnColumn();
+                renderMarkers();
             });
 
             socket.on('waiting', function(data) {
-                document.getElementById('movesContainer').style.display = 'none';
-                document.getElementById('currentTurnPlayer').innerHTML = `Waiting on ${data.waiting_on}...`;
-                document.getElementById('currentTurnPlayer').style.color = '';
-                update_my_location(data.position);
-
-                const moves = data.potentialMovesList.map(m => `${m.destination} via ${m.mode}`).join(' · ');
-                document.getElementById('possibleMovesList').textContent = moves ? `Your options next turn: ${moves}` : '';
+                myPosition = data.position;
+                currentIndex = data.current;
+                legalMoves = [];
+                clearMoveControls();
+                const who = players[currentIndex] || { name: data.waiting_on, color: '' };
+                setBanner(data.round, `${who.name} to move`, who.color, '');
+                markTurnColumn();
+                renderMarkers();
             });
 
             socket.on('your_turn', function(data) {
-                document.getElementById('currentTurnPlayer').innerHTML = 'It is your turn.';
-                document.getElementById('currentTurnPlayer').style.color = player_color;
-                document.getElementById('possibleMovesList').textContent = '';
-                update_my_location(data.position);
-                document.getElementById('movesContainer').style.display = 'block';
-                addMovesButtons(data.potentialMovesList);
+                myPosition = data.position;
+                currentIndex = data.current;
+                legalMoves = data.potentialMovesList;
+                setBanner(data.round, 'Your turn', (players[player_index] || {}).color || player_color,
+                          role === 'mrx' ? 'Hover the map to see your position and moves.' : 'Click a highlighted stop, or pick a move below.');
+                markTurnColumn();
+                renderMarkers();
+                renderDestinations();
+                addMovesButtons(legalMoves);
             });
 
             socket.on('move_rejected', function(data) {
-                document.getElementById('currentTurnPlayer').innerHTML = `It is your turn. ${data.reason}`;
-                document.getElementById('movesContainer').style.display = 'block';
+                const hint = document.getElementById('moveHint');
+                hint.textContent = data.reason;
+                hint.classList.add('error');
+                // put the controls back so the player can try again
+                renderDestinations();
+                addMovesButtons(legalMoves);
             });
 
-            socket.on('update_tickets', update_ticket_inventory);
-
             socket.on('update_map', function(data) {
-                const image = document.getElementById('gameMap');
-                image.src = 'static/images/public_map.svg?t=' + new Date().getTime();
-
-                // rebuild the move log: one ticket image per move
-                data.mrx_move_log.forEach((move, index) => {
-                    const entry = document.getElementById(`mrx_move_${index}`);
-                    const old = document.getElementById(`mrx_move_${index}_ticket`);
-                    if (old) old.remove();
-                    entry.textContent = '';
-
-                    const img = document.createElement('img');
-                    img.src = `static/images/${move.mode}.svg.png`;
-                    img.id = `mrx_move_${index}_ticket`;
-                    img.height = 60;
-                    entry.appendChild(img);
-                });
-
-                // on reveal rounds, overlay the revealed stop number
-                data.mrx_move_log.forEach((move, index) => {
-                    if ([2, 7, 12, 17, 23].includes(index)) {
-                        const entry = document.getElementById(`mrx_move_${index}`);
-                        entry.classList.remove('mrx-reveal');
-                        const revealed = document.createElement('div');
-                        revealed.id = 'reveal_overlay_' + index;
-                        revealed.classList.add('overlay-content');
-                        revealed.textContent = data.mrx_move_log[index - 1].destination;
-                        entry.appendChild(revealed);
-                    }
-                });
+                updateTray(data.mrx_move_log);
             });
 
             socket.on('game_over', function(data) {
-                document.getElementById('currentTurnPlayer').innerHTML = data.win_message;
+                legalMoves = [];
+                clearMoveControls();
+                const round = document.getElementById('roundLabel').textContent.replace('Round ', '');
+                setBanner(round, data.win_message, '', '');
                 socket.emit('end_game', {});
             });
         });
