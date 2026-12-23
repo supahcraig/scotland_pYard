@@ -24,9 +24,11 @@ This will create a server on your machine.   Navigate to `localhost:5000/game` t
 
 You can multiplayer on a single machine, but it will break the spirit of the game.   Other clients can run on other machines, navigate to your server IP instead of localhost.
 
-The host's lobby panel shows the addresses other players can use: the machine's LAN IP and its
-multicast-DNS name (`<hostname>.local`), which phones, Macs, Windows 10+ and most Linux boxes
-resolve with no DNS server.
+The host's lobby panel shows the addresses other players can use, each with a QR code: the
+machine's LAN IP and, when the machine actually answers for it, its multicast-DNS name
+(`<hostname>.local`). Phones, Macs, Windows 10+ and most Linux boxes resolve `.local` names with
+no DNS server, but some corporate-managed Macs never advertise theirs; the server checks once at
+startup and leaves the name out if a lookup fails, so you are never handed a dead address.
 
 Two optional environment variables:
 

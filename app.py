@@ -32,14 +32,41 @@ def lan_ip():
         s.close()
 
 
-def share_urls(port=None, ip=None, hostname=None, game_host=None):
+def _resolve_all(name):
+    return [info[4][0] for info in net.getaddrinfo(name, None, net.AF_INET)]
+
+
+def mdns_answers(hostname, ip, resolve=_resolve_all):
+    """Does <hostname>.local actually resolve to this machine? Some managed
+    Macs never advertise their Bonjour name (or a security agent swallows
+    the replies), and a QR code for a name nobody can resolve just spins."""
+    try:
+        return ip in resolve(f'{hostname}.local')
+    except OSError:
+        return False
+
+
+_MDNS_CACHE = {}
+
+
+def mdns_works(hostname, ip):
+    """mdns_answers, probed once per hostname/ip: a failed lookup can take
+    seconds and the lobby payload is built on every connect."""
+    key = (hostname, ip)
+    if key not in _MDNS_CACHE:
+        _MDNS_CACHE[key] = mdns_answers(hostname, ip)
+        if not _MDNS_CACHE[key]:
+            print(f'{hostname}.local does not resolve to {ip}; not offering it to players')
+    return _MDNS_CACHE[key]
+
+
+def share_urls(port=None, ip=None, hostname=None, game_host=None, mdns=None):
     """URLs other players on the home network can use to reach this game.
 
     If GAME_HOST is set (for example a vanity name from the home router's
     DNS table, optionally with a port), that alone is shown. Otherwise the
-    numeric LAN address and the machine's multicast-DNS name
-    (<hostname>.local), which Macs, iPhones, Windows 10+ and most Linux
-    boxes resolve without any DNS server.
+    numeric LAN address, plus the machine's multicast-DNS name
+    (<hostname>.local) when this machine really answers for it.
     """
     port = PORT if port is None else port
     game_host = os.environ.get('GAME_HOST', '') if game_host is None else game_host
@@ -51,7 +78,12 @@ def share_urls(port=None, ip=None, hostname=None, game_host=None):
 
     ip = ip or lan_ip()
     hostname = (hostname or net.gethostname()).split('.')[0]
-    return [f'http://{ip}:{port}', f'http://{hostname}.local:{port}']
+    urls = [f'http://{ip}:{port}']
+    if mdns is None:
+        mdns = mdns_works(hostname, ip)
+    if mdns:
+        urls.append(f'http://{hostname}.local:{port}')
+    return urls
 
 
 def client_ip():
