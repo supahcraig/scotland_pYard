@@ -17,8 +17,9 @@
             <h1>Scotland Yard</h1>
             <div class="tagline">The hunt for Mr X across London</div>
         </div>
-        <div id="resetGameContainer" style="display: none;">
-            <button class="sy-btn ghost small" onclick="resetGame()">Reset game</button>
+        <div id="resetGameContainer" class="host-controls" style="display: none;">
+            <button id="newGameButton" class="sy-btn small" onclick="newGame()" style="display: none;">New game</button>
+            <button class="sy-btn ghost small" onclick="resetGame()">Reset</button>
         </div>
     </header>
 
@@ -78,6 +79,7 @@
             <div class="map-panel">
                 <div id="mapStage" class="map-stage">
                     <img id="gameMap" src="{{ url_for('static', filename='images/SY_base_map.svg.png') }}" alt="Map of London">
+                    <svg id="trails" class="trails" viewBox="0 0 24 18" preserveAspectRatio="none"></svg>
                     <div id="markers"></div>
                     <div id="dests"></div>
                 </div>
@@ -125,6 +127,8 @@
         let currentIndex = 0;
         let lastPositions = null;
         let legalMoves = [];     // this turn's {destination, mode} list, empty when not our turn
+        let gameFinished = false;
+        let replayTimer = null;
 
         const MRX_ICON = '<svg viewBox="0 0 24 24"><path d="M6 10h12l-1.5-5h-9L6 10zm-3 2h18v2H3v-2zm4 3h10l1 7H6l1-7z"/></svg>';
         const REVEAL_SLOTS = [2, 7, 12, 17, 23];
@@ -196,6 +200,12 @@
                 const name = document.createElement('div');
                 name.className = 'name';
                 name.textContent = entry.name + (isMe ? ' (you)' : '');
+                if (entry.ip) {
+                    const ip = document.createElement('span');
+                    ip.className = 'ip';
+                    ip.textContent = entry.ip;
+                    name.appendChild(ip);
+                }
                 row.appendChild(name);
 
                 const badges = document.createElement('div');
@@ -261,11 +271,21 @@
                 }
             }
 
-            document.getElementById('resetGameContainer').style.display = isHost ? 'block' : 'none';
+            document.getElementById('resetGameContainer').style.display = isHost ? 'flex' : 'none';
+            document.getElementById('newGameButton').style.display = (isHost && data.started) ? 'inline-block' : 'none';
         }
 
         function startGame() {
             socket.emit('start_game', {});
+        }
+
+        function newGame() {
+            const msg = gameFinished
+                ? 'Start a new game with the same players?'
+                : 'Abandon this game and start a new one with the same players?';
+            if (confirm(msg)) {
+                socket.emit('new_game', {});
+            }
         }
 
         function resetGame() {
@@ -330,7 +350,7 @@
 
         // ------------------------------------------------------------ banner
         function setBanner(round, who, color, hint, isError) {
-            document.getElementById('roundLabel').textContent = `Round ${round}`;
+            document.getElementById('roundLabel').textContent = typeof round === 'number' ? `Round ${round}` : round;
             const whoEl = document.getElementById('currentTurnPlayer');
             whoEl.textContent = who;
             whoEl.style.color = color || '';
@@ -569,6 +589,86 @@
             legalMoves = pending;
         }
 
+        // ------------------------------------------------------------ replay
+        // After the game ends, walk every player's route round by round, all
+        // markers moving together and leaving a trail, and loop until the
+        // host starts a new game.
+        const ROUND_MS = 1200;
+        const LOOP_PAUSE_MS = 3000;
+
+        function gridPoint(stop) {
+            const xy = STOPS[stop];
+            return xy ? [xy[0], 17 - xy[1]] : null;
+        }
+
+        function stopReplay() {
+            if (replayTimer) { clearTimeout(replayTimer); replayTimer = null; }
+            document.getElementById('trails').innerHTML = '';
+            document.getElementById('mapStage').classList.remove('replaying');
+        }
+
+        function startReplay(replay) {
+            stopReplay();
+            const stage = document.getElementById('mapStage');
+            stage.classList.add('replaying');
+            const n = replay.players.length;
+
+            // one step per round: every turn with the same (turn // players)
+            const rounds = [];
+            replay.turns.forEach(turn => {
+                const r = Math.floor(turn.turn / n);
+                (rounds[r] = rounds[r] || []).push(turn);
+            });
+
+            const markers = document.getElementById('markers');
+            const trails = document.getElementById('trails');
+            const roundLabel = document.getElementById('roundLabel');
+            let els = {}, paths = {}, points = {};
+
+            function reset() {
+                markers.innerHTML = '';
+                trails.innerHTML = '';
+                els = {}; paths = {}; points = {};
+                replay.players.forEach(p => {
+                    const m = document.createElement('div');
+                    m.className = 'marker replay' + (p.mrx ? ' mrx-trail' : '');
+                    m.style.background = p.color;
+                    m.title = p.name + (p.mrx ? ' (Mr X)' : '');
+                    placeAt(m, p.start);
+                    markers.appendChild(m);
+                    els[p.player_index] = m;
+
+                    const path = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+                    path.setAttribute('stroke', p.color);
+                    if (p.mrx) path.setAttribute('stroke-dasharray', '0.25 0.2');
+                    trails.appendChild(path);
+                    paths[p.player_index] = path;
+                    points[p.player_index] = [gridPoint(p.start)];
+                    path.setAttribute('points', points[p.player_index].map(pt => pt.join(',')).join(' '));
+                });
+                roundLabel.textContent = 'Replay · start';
+            }
+
+            function step(i) {
+                if (i >= rounds.length) {
+                    roundLabel.textContent = `Replay · ${rounds.length} rounds`;
+                    replayTimer = setTimeout(() => { reset(); replayTimer = setTimeout(() => step(0), ROUND_MS); }, LOOP_PAUSE_MS);
+                    return;
+                }
+                roundLabel.textContent = `Replay · round ${i + 1}`;
+                (rounds[i] || []).forEach(turn => {
+                    if (turn.mode === 'skip') return;
+                    placeAt(els[turn.player_index], turn.to);
+                    points[turn.player_index].push(gridPoint(turn.to));
+                    paths[turn.player_index].setAttribute('points', points[turn.player_index].map(pt => pt.join(',')).join(' '));
+                });
+                replayTimer = setTimeout(() => step(i + 1), ROUND_MS);
+            }
+
+            reset();
+            replayTimer = setTimeout(() => step(0), ROUND_MS);
+        }
+
         // ------------------------------------------------------------ socket
         document.addEventListener('DOMContentLoaded', function() {
             buildTray();
@@ -618,6 +718,8 @@
             });
 
             socket.on('initialize', function(data) {
+                gameFinished = false;
+                stopReplay();
                 myPosition = data.player.position;
                 document.body.classList.add('in-game');
                 document.body.classList.toggle('is-mrx', role === 'mrx');
@@ -643,7 +745,7 @@
                 lastPositions = data;
                 currentIndex = data.current;
                 markTurnColumn();
-                renderMarkers();
+                if (!gameFinished) renderMarkers();
             });
 
             socket.on('waiting', function(data) {
@@ -683,11 +785,26 @@
             });
 
             socket.on('game_over', function(data) {
+                gameFinished = true;
                 legalMoves = [];
                 clearMoveControls();
-                const round = document.getElementById('roundLabel').textContent.replace('Round ', '');
-                setBanner(round, data.win_message, '', '');
-                socket.emit('end_game', {});
+                setBanner('Game over', data.result, '', isHost ? 'Start a new game from the button top right.' : 'Waiting for the host to start a new game.');
+                startReplay(data);
+            });
+
+            socket.on('new_game', function() {
+                // same players, fresh board: back to the lobby without a reload
+                gameFinished = false;
+                stopReplay();
+                lastPositions = null;
+                legalMoves = [];
+                players = {};
+                clearMoveControls();
+                document.getElementById('markers').innerHTML = '';
+                buildTray();
+                buildLedger([]);
+                setBanner(1, 'Starting…', '', '');
+                document.body.classList.remove('in-game', 'is-mrx');
             });
         });
     </script>

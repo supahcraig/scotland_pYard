@@ -91,3 +91,12 @@
 /* a player who has dropped off; their seat is kept until they come back */
 .roster-row.offline { opacity: 0.55; }
 .roster-row.offline .name { font-style: italic; }
+
+/* where the joiner came from */
+.roster-row .name .ip {
+    font-family: var(--body);
+    font-size: 0.72rem;
+    letter-spacing: 0;
+    color: var(--cream-dim);
+    opacity: 0.8;
+}

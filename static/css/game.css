@@ -239,3 +239,6 @@ body.is-mrx .masthead h1::after {
     .side { grid-row: 4; }
     .lobby-view { grid-template-columns: 1fr; }
 }
+
+/* host controls in the masthead */
+.host-controls { display: flex; gap: 8px; align-items: center; }
