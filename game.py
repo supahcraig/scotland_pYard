@@ -5,17 +5,30 @@ import random
 from player import Detective, MrX
 
 
+DEFAULT_OPTIONS = {
+    'detective_tickets': {'taxi': 10, 'bus': 8, 'underground': 4},
+    'mrx_tickets': {'taxi': 25, 'bus': 25, 'underground': 25, 'incognito': 2},
+    # Mr X's move numbers (1-based, as the travel log shows them) on which he is revealed
+    'reveal_moves': [3, 8, 13, 18, 24],
+    'rounds': 24,
+}
+MAX_TICKETS = 99
+MAX_ROUNDS = 99
+
+
+def copy_options(options):
+    return {k: (dict(v) if isinstance(v, dict) else list(v) if isinstance(v, list) else v)
+            for k, v in options.items()}
+
+
 class Game:
     def __init__(self):
         self.players = []
+        self.options = copy_options(DEFAULT_OPTIONS)
 
         # initial conditions
         self.starting_locations = [13, 26, 29, 34, 50, 53, 91, 94, 103, 112, 117, 132, 138, 141, 155, 174, 197, 198]
         random.shuffle(self.starting_locations)
-
-        # move number when Mr X must reveal his location
-        # todo:  make this be more dynamic, the move log & map need to leverage this
-        location_reveals = [3, 8, 13, 18, 24]
 
         self.G = self.create_city_graph(stop_defs_file='stop_defs.csv',
                                         grid_locations_file='grid_locations.csv')
@@ -34,6 +47,42 @@ class Game:
 
     def get_game_state(self):
         pass
+
+    # ---------------------------------------------------------------- options
+    def set_options(self, opts):
+        """Replace the game options with a validated copy of opts. Returns
+        (ok, reason); on failure nothing changes."""
+        def whole(v, lo, hi):
+            return isinstance(v, int) and not isinstance(v, bool) and lo <= v <= hi
+
+        clean = {}
+        for key in ('detective_tickets', 'mrx_tickets'):
+            given = opts.get(key)
+            if not isinstance(given, dict) or set(given) != set(DEFAULT_OPTIONS[key]):
+                return False, f'{key} must list exactly {sorted(DEFAULT_OPTIONS[key])}'
+            for mode, n in given.items():
+                if not whole(n, 0, MAX_TICKETS):
+                    return False, f'{mode} tickets must be a whole number from 0 to {MAX_TICKETS}'
+            clean[key] = dict(given)
+
+        rounds = opts.get('rounds')
+        if not whole(rounds, 1, MAX_ROUNDS):
+            return False, f'rounds must be a whole number from 1 to {MAX_ROUNDS}'
+        clean['rounds'] = rounds
+
+        reveals = opts.get('reveal_moves')
+        if not isinstance(reveals, list) or not all(whole(m, 1, MAX_ROUNDS) for m in reveals):
+            return False, 'reveal moves must be whole numbers'
+        if any(m > rounds for m in reveals):
+            return False, f'reveal moves must be within the {rounds} rounds'
+        clean['reveal_moves'] = sorted(set(reveals))
+
+        self.options = clean
+        return True, ''
+
+    def reveal_rounds(self):
+        """The 0-based round indexes on which Mr X is revealed."""
+        return {m - 1 for m in self.options['reveal_moves']}
 
     def stop_coords(self):
         """Grid position of every stop, keyed by stop number, for the page to
@@ -231,6 +280,7 @@ class Game:
         position = self.starting_locations[len(self.players)]
         cls = MrX if role == 'mrx' else Detective
         p = cls(name=name, position=position, sid=sid)
+        p.tickets.update(self.options['mrx_tickets' if role == 'mrx' else 'detective_tickets'])
         p.player_index = len(self.players)
         p.token = token
         p.role = 'Mr. X' if role == 'mrx' else 'Detective'
@@ -275,6 +325,7 @@ class Game:
         and colours carry over; players, turns and history start over."""
         fresh = Game()
         fresh.lobby = [dict(e) for e in self.lobby]
+        fresh.options = copy_options(self.options)
         return fresh
 
     def check_for_win(self):
@@ -315,7 +366,8 @@ class Game:
         print(f'{self.current_turn_index=}')
 
         # Mr. X visibility needs to be true during his turn, but NOT for the entire round
-        self.players[0].update_visibility(round=self.round_number, turn_index=self.current_turn_index)
+        self.players[0].update_visibility(round=self.round_number, turn_index=self.current_turn_index,
+                                          reveal_rounds=self.reveal_rounds())
 
 
 if __name__ == '__main__':

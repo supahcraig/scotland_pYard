@@ -273,3 +273,73 @@ class LobbyIpTest(unittest.TestCase):
         e = game.add_to_lobby('Craig', 's1', '#111111', ip='192.168.1.23')
         game.rebind(e['token'], 's9', ip='192.168.1.50')
         self.assertEqual(e['ip'], '192.168.1.50')
+
+
+class OptionsTest(unittest.TestCase):
+    """The host tunes the game from the lobby; defaults match the classic rules."""
+
+    def setUp(self):
+        self.game = Game()
+
+    def test_defaults_match_the_classic_game(self):
+        self.assertEqual(self.game.options['detective_tickets'], {'taxi': 10, 'bus': 8, 'underground': 4})
+        self.assertEqual(self.game.options['mrx_tickets'], {'taxi': 25, 'bus': 25, 'underground': 25, 'incognito': 2})
+        self.assertEqual(self.game.options['reveal_moves'], [3, 8, 13, 18, 24])
+        self.assertEqual(self.game.options['rounds'], 24)
+
+    def test_set_options_replaces_values(self):
+        opts = dict(self.game.options, rounds=20, reveal_moves=[2, 9, 15],
+                    detective_tickets={'taxi': 12, 'bus': 9, 'underground': 5})
+        ok, reason = self.game.set_options(opts)
+        self.assertTrue(ok, reason)
+        self.assertEqual(self.game.options['rounds'], 20)
+        self.assertEqual(self.game.options['reveal_moves'], [2, 9, 15])
+        self.assertEqual(self.game.options['detective_tickets']['taxi'], 12)
+
+    def test_reveal_move_past_the_last_round_is_rejected(self):
+        ok, reason = self.game.set_options(dict(self.game.options, rounds=10, reveal_moves=[3, 12]))
+        self.assertFalse(ok)
+        self.assertIn('reveal', reason.lower())
+        self.assertEqual(self.game.options['rounds'], 24)
+
+    def test_ticket_counts_must_be_whole_numbers_in_range(self):
+        bad = dict(self.game.options, detective_tickets={'taxi': -1, 'bus': 8, 'underground': 4})
+        self.assertFalse(self.game.set_options(bad)[0])
+        bad = dict(self.game.options, mrx_tickets={'taxi': 'lots', 'bus': 25, 'underground': 25, 'incognito': 2})
+        self.assertFalse(self.game.set_options(bad)[0])
+
+    def test_reveal_moves_are_sorted_and_deduplicated(self):
+        ok, _ = self.game.set_options(dict(self.game.options, reveal_moves=[8, 3, 3]))
+        self.assertTrue(ok)
+        self.assertEqual(self.game.options['reveal_moves'], [3, 8])
+
+    def test_players_start_with_the_option_tickets(self):
+        self.game.set_options(dict(self.game.options,
+                                   detective_tickets={'taxi': 5, 'bus': 4, 'underground': 3},
+                                   mrx_tickets={'taxi': 9, 'bus': 9, 'underground': 9, 'incognito': 4}))
+        self.game.add_to_lobby('Craig', 's1', '#111111')
+        self.game.add_to_lobby('Dana', 's2', '#222222')
+        self.game.set_mrx('s1')
+        mrx, det = self.game.create_players_from_lobby()
+        self.assertEqual((mrx.tickets['taxi'], mrx.tickets['incognito']), (9, 4))
+        self.assertEqual((det.tickets['taxi'], det.tickets['bus'], det.tickets['underground']), (5, 4, 3))
+
+    def test_reveal_rounds_are_zero_based_moves(self):
+        self.game.set_options(dict(self.game.options, reveal_moves=[1, 5]))
+        self.assertEqual(self.game.reveal_rounds(), {0, 4})
+
+    def test_mrx_visibility_follows_the_reveal_rounds(self):
+        from player import MrX
+        x = MrX('X', 1, 's1')
+        x.update_visibility(round=4, turn_index=0, reveal_rounds={0, 4})
+        self.assertTrue(x.visible_location)
+        x.update_visibility(round=2, turn_index=0, reveal_rounds={0, 4})
+        self.assertFalse(x.visible_location)
+        x.update_visibility(round=4, turn_index=1, reveal_rounds={0, 4})
+        self.assertFalse(x.visible_location)
+
+    def test_rematch_keeps_the_options(self):
+        self.game.set_options(dict(self.game.options, rounds=12, reveal_moves=[3, 8]))
+        fresh = self.game.fresh_for_rematch()
+        self.assertEqual(fresh.options['rounds'], 12)
+        self.assertEqual(fresh.options['reveal_moves'], [3, 8])

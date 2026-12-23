@@ -136,9 +136,9 @@ class MrX(Player):
 
         self.tickets = {'taxi': 25, 'bus': 25, 'underground': 25, 'ferry': 2, 'incognito': 2, '2xMove': 2}
 
-    def update_visibility(self, round, turn_index):
+    def update_visibility(self, round, turn_index, reveal_rounds=(2, 7, 12, 17, 23)):
         print(f'Updating visibility during {round=}')
-        if round in [2, 7, 12, 17, 23] and turn_index == 0:
+        if round in reveal_rounds and turn_index == 0:
             print('this is a visible round/turn')
             self.visible_location = True
         else:
