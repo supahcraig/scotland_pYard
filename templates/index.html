@@ -621,12 +621,59 @@
         const ROUND_MS = 1200;
         const LOOP_PAUSE_MS = 3000;
 
+        const WALK_MS = Math.round(ROUND_MS * 0.8);
+        const PATH_MODES = ['taxi', 'bus', 'underground', 'ferry'];
+        let replaySeq = 0;   // bumped on every start/stop so stale animation frames bail out
+
         function gridPoint(stop) {
             const xy = STOPS[stop];
             return xy ? [xy[0], 17 - xy[1]] : null;
         }
 
+        // The drawn route from one stop to the next, as SVG points, traced off
+        // the map by tools/trace_edges.py. An incognito ticket rides whatever
+        // line joins the two stops. With no traced route, a straight line.
+        function edgePath(from, to, mode) {
+            const u = Math.min(from, to), v = Math.max(from, to);
+            const modes = mode === 'incognito' ? PATH_MODES : [mode];
+            for (const m of modes) {
+                const pts = EDGES[`${u}-${v}-${m}`];
+                if (pts) {
+                    const svg = pts.map(p => [p[0], 17 - p[1]]);
+                    return from === u ? svg : svg.reverse();
+                }
+            }
+            return [gridPoint(from), gridPoint(to)];
+        }
+
+        // Slide a marker along a path over ms milliseconds, by arc length.
+        function walk(el, path, ms) {
+            const lens = [];
+            let total = 0;
+            for (let i = 1; i < path.length; i++) {
+                const d = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
+                lens.push(d);
+                total += d;
+            }
+            const seq = replaySeq, t0 = performance.now();
+            function frame(now) {
+                if (seq !== replaySeq) return;
+                const t = Math.min(1, (now - t0) / ms);
+                const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+                let dist = eased * total, i = 0;
+                while (i < lens.length - 1 && dist > lens[i]) { dist -= lens[i]; i++; }
+                const f = lens[i] ? Math.min(1, dist / lens[i]) : 1;
+                const x = path[i][0] + (path[i + 1][0] - path[i][0]) * f;
+                const y = path[i][1] + (path[i + 1][1] - path[i][1]) * f;
+                el.style.left = (x / 24 * 100) + '%';
+                el.style.top = (y / 18 * 100) + '%';
+                if (t < 1) requestAnimationFrame(frame);
+            }
+            requestAnimationFrame(frame);
+        }
+
         function stopReplay() {
+            replaySeq++;
             if (replayTimer) { clearTimeout(replayTimer); replayTimer = null; }
             document.getElementById('trails').innerHTML = '';
             document.getElementById('mapStage').classList.remove('replaying');
@@ -683,8 +730,9 @@
                 roundLabel.textContent = `Replay · round ${i + 1}`;
                 (rounds[i] || []).forEach(turn => {
                     if (turn.mode === 'skip') return;
-                    placeAt(els[turn.player_index], turn.to);
-                    points[turn.player_index].push(gridPoint(turn.to));
+                    const route = edgePath(turn.from, turn.to, turn.mode);
+                    walk(els[turn.player_index], route, WALK_MS);
+                    points[turn.player_index].push(...route.slice(1));
                     paths[turn.player_index].setAttribute('points', points[turn.player_index].map(pt => pt.join(',')).join(' '));
                 });
                 replayTimer = setTimeout(() => step(i + 1), ROUND_MS);

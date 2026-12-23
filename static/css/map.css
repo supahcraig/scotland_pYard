@@ -133,7 +133,8 @@
     filter: drop-shadow(0 0 0.05px rgba(0, 0, 0, 0.8));
 }
 .marker.replay {
-    transition: left 0.9s ease-in-out, top 0.9s ease-in-out;
+    /* moved along the drawn line by script, so no CSS transition */
+    transition: none;
     z-index: 3;
 }
 .marker.replay.mrx-trail {
