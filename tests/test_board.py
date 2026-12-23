@@ -63,3 +63,32 @@ class EdgeDataSymmetryTests(unittest.TestCase):
         rows = self.load_rows()
         dupes = sorted({r for r in rows if rows.count(r) > 1})
         self.assertEqual(dupes, [])
+
+
+class StopCoordsTests(unittest.TestCase):
+    """The page draws markers itself, so it needs every stop's grid position."""
+
+    def setUp(self):
+        self.game = Game()
+
+    def test_stop_coords_cover_every_stop(self):
+        coords = self.game.stop_coords()
+        self.assertEqual(len(coords), 199)
+        self.assertNotIn(108, coords)
+        self.assertEqual(coords[1], [3.0, 16.0])
+
+    def test_constructing_a_game_writes_no_map_files(self):
+        import os
+        before = sorted(os.listdir('static/images'))
+        Game()
+        self.assertEqual(sorted(os.listdir('static/images')), before)
+        self.assertNotIn('public_map.svg', before)
+        self.assertNotIn('mrx_map.svg', before)
+
+
+class StopsOnPageTests(unittest.TestCase):
+    def test_index_embeds_stop_coordinates(self):
+        from app import app
+        body = app.test_client().get('/').get_data(as_text=True)
+        self.assertIn('const STOPS =', body)
+        self.assertIn('"199": [19.0, 1.0]', body)

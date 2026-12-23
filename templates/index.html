@@ -148,6 +148,9 @@
 
     <script src="https://cdn.socket.io/4.1.3/socket.io.min.js"></script>
     <script>
+        // grid position of every stop, keyed by stop number: [x, y]
+        const STOPS = {{ stops|tojson }};
+
         // ------------------------------------------------------------ state
         let socket;
         let mySid = null;        // our socket session id, assigned by the server on join

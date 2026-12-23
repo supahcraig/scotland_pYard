@@ -3,7 +3,6 @@ import secrets
 import networkx as nx
 import random
 from player import Detective, MrX
-import draw_map
 
 
 class Game:
@@ -21,8 +20,6 @@ class Game:
         self.G = self.create_city_graph(stop_defs_file='stop_defs.csv',
                                         grid_locations_file='grid_locations.csv')
 
-        draw_map.generate_new_map(self.players, self.G)
-
         self.current_turn_index = 0
         self.round_number = 1
         self.turn_number = 0
@@ -32,6 +29,11 @@ class Game:
 
     def get_game_state(self):
         pass
+
+    def stop_coords(self):
+        """Grid position of every stop, keyed by stop number, for the page to
+        place markers on the map itself."""
+        return {n: list(data['coords']) for n, data in self.G.nodes(data=True)}
 
     def create_city_graph(self, stop_defs_file, grid_locations_file):
         # Create the graph (a direct clone of the Scotland Yard board game map)

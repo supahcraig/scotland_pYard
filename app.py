@@ -4,7 +4,6 @@ import socket as net
 from flask import Flask, render_template, request
 from flask_socketio import SocketIO, emit
 from game import Game
-import draw_map
 
 app = Flask(__name__)
 socketio = SocketIO(app)
@@ -14,7 +13,7 @@ game = Game()
 
 @app.route('/')
 def socket():
-    return render_template('index.html')
+    return render_template('index.html', stops=game.stop_coords())
 
 
 PORT = int(os.environ.get('PORT', 5000))
@@ -204,11 +203,6 @@ def start_game(_=None):
                                       'player_index': p.player_index,
         }, room=p.sid)
 
-    # generate a new map with the initial positions
-
-    # this will generate new maps, and then the page will refresh it
-    draw_map.generate_new_map(game.players, game.G)
-
     # this initializes the board for each player
     initialize_board()
 
@@ -259,10 +253,6 @@ def send_game_state(p):
 
 def initiate_turn():
     print('initiating turn...')
-
-    # new map needs to be generated at the top of each round, in case Mr X is visible during that round
-    # PROBLEM: need to have mrx location only be visible during their turn (probably need to show the stop # in the log)
-    draw_map.generate_new_map(game.players, game.G)
 
     emit('update_map', {'mrx_move_log': game.players[0].move_log }, broadcast=True)
 
