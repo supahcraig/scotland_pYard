@@ -1,0 +1,5 @@
+# Only for tools/trace_edges.py, which regenerates static/edge_paths.json.
+# The server itself needs nothing beyond requirements.txt.
+-r requirements.txt
+Pillow>=10
+numpy>=1.26
