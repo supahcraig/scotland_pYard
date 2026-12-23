@@ -297,3 +297,73 @@ class ReconnectSocketTest(LobbySocketTest):
         c3 = self.connect()
         c3.emit('rejoin', {'token': tok1})
         self.assertTrue(events(c3.get_received(), 'rejoin_failed'))
+
+
+class PositionsSocketTest(LobbySocketTest):
+    """The page draws the markers, so the server tells it where everyone is."""
+
+    def start_three_player_game(self):
+        c1, c2, c3 = self.connect(), self.connect(), self.connect()
+        self.join(c1, 'Craig', '#111111')
+        self.join(c2, 'Dana', '#222222')
+        self.join(c3, 'Sam', '#333333')
+        c2.emit('claim_mrx', {})
+        for c in (c1, c2, c3):
+            c.get_received()
+        c1.emit('start_game', {})
+        return c1, c2, c3
+
+    def test_start_broadcasts_detective_positions_only(self):
+        c1, c2, c3 = self.start_three_player_game()
+        pos = events(c1.get_received(), 'positions')[0]
+        names = [p['name'] for p in pos['players']]
+        self.assertEqual(names, ['Craig', 'Sam'])
+        self.assertNotIn('Dana', names)
+        craig = pos['players'][0]
+        self.assertEqual(craig['position'], appmod.game.players[1].position)
+        self.assertEqual(craig['color'], '#111111')
+        self.assertEqual(craig['player_index'], 1)
+        self.assertFalse(craig['mrx'])
+        self.assertEqual(pos['current'], 0)
+        self.assertEqual(pos['round'], appmod.game.round_number)
+
+    def test_turn_events_carry_round_and_current(self):
+        c1, c2, c3 = self.start_three_player_game()
+        turn = events(c2.get_received(), 'your_turn')[0]
+        self.assertEqual(turn['position'], appmod.game.players[0].position)
+        self.assertEqual(turn['current'], 0)
+        self.assertIn('round', turn)
+        waiting = events(c1.get_received(), 'waiting')[0]
+        self.assertEqual(waiting['current'], 0)
+        self.assertIn('round', waiting)
+
+    def test_move_rebroadcasts_positions(self):
+        c1, c2, c3 = self.start_three_player_game()
+        turn = events(c2.get_received(), 'your_turn')[0]
+        c1.get_received(); c3.get_received()
+        c2.emit('player_move', turn['potentialMovesList'][0])
+        pos = events(c1.get_received(), 'positions')
+        self.assertTrue(pos)
+        self.assertEqual(pos[-1]['current'], 1)
+        self.assertTrue(events(c3.get_received(), 'positions'))
+
+    def test_rejoin_replays_positions(self):
+        c1, c2, c3 = self.start_three_player_game()
+        tok = appmod.game.players[1].token
+        c1.disconnect()
+        c4 = self.connect()
+        c4.emit('rejoin', {'token': tok})
+        self.assertTrue(events(c4.get_received(), 'positions'))
+
+    def test_ticket_grid_includes_mrx(self):
+        c1, c2, c3 = self.start_three_player_game()
+        rec = c1.get_received()
+        grid = events(rec, 'initialize_ticket_grid')[0]['players']
+        self.assertEqual([p['name'] for p in grid], ['Dana', 'Craig', 'Sam'])
+        self.assertTrue(grid[0]['mrx'])
+        self.assertFalse(grid[1]['mrx'])
+        self.assertEqual(grid[1]['index'], 1)
+        tickets = events(rec, 'update_tickets')[0]['ticket_inventory']
+        self.assertEqual(tickets[0]['player_index'], 0)
+        self.assertEqual(tickets[0]['tickets']['incognito'], 2)
+        self.assertEqual(tickets[1]['tickets']['taxi'], 10)

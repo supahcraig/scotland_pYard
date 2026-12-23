@@ -173,7 +173,8 @@ def initialize_board():
 def initialize_ticket_grid(room=None):
     print(f'Initializing the ticket grid for all players....')
 
-    players = [{'name': p.name, 'index': p.player_index, 'color': p.color} for p in game.players if not p.mrx]
+    players = [{'name': p.name, 'index': p.player_index, 'color': p.color, 'mrx': p.mrx}
+               for p in game.players]
 
     if room is None:
         emit('initialize_ticket_grid', {'players': players}, broadcast=True)
@@ -223,18 +224,36 @@ def blocked_for(p):
     return [x.position for x in game.players if not x.mrx and x.position != p.position]
 
 
+def positions_payload():
+    """Where everyone the public may see is standing. Mr X appears only on
+    his reveal turns; otherwise he learns his own spot from his turn event."""
+    players = [{'name': p.name, 'color': p.color, 'position': p.position,
+                'mrx': p.mrx, 'player_index': p.player_index}
+               for p in game.players if not p.mrx or p.visible_location]
+    return {'players': players,
+            'current': game.current_turn_index,
+            'round': game.round_number}
+
+
+def send_positions(room=None):
+    if room is None:
+        emit('positions', positions_payload(), broadcast=True)
+    else:
+        emit('positions', positions_payload(), room=room)
+
+
 def send_turn_state(p):
     """Tell one player whose turn it is and what they can do. Used at the
     top of every turn and again when a player reconnects mid-turn."""
     available_moves = p.potential_destinations(game.G, blocked=blocked_for(p))
+    common = {'potentialMovesList': available_moves,
+              'position': p.position,
+              'current': game.current_turn_index,
+              'round': game.round_number}
     if p.my_turn:
-        emit('your_turn', {'potentialMovesList': available_moves,
-                           'position': p.position},
-             room=p.sid)
+        emit('your_turn', common, room=p.sid)
     else:
-        emit('waiting', {'waiting_on': game.players[game.current_turn_index].name,
-                         'potentialMovesList': available_moves,
-                         'position': p.position},
+        emit('waiting', dict(common, waiting_on=game.players[game.current_turn_index].name),
              room=p.sid)
 
 
@@ -248,6 +267,7 @@ def send_game_state(p):
     initialize_ticket_grid(room=p.sid)
     update_tickets(room=p.sid)
     emit('update_map', {'mrx_move_log': game.players[0].move_log}, room=p.sid)
+    send_positions(room=p.sid)
     send_turn_state(p)
 
 
@@ -255,6 +275,7 @@ def initiate_turn():
     print('initiating turn...')
 
     emit('update_map', {'mrx_move_log': game.players[0].move_log }, broadcast=True)
+    send_positions()
 
     current = game.players[game.current_turn_index]
     if not current.potential_destinations(game.G, blocked=blocked_for(current)):
@@ -319,7 +340,8 @@ def handle_move(move):
 
 
 def update_tickets(room=None):
-    ticket_inventory = [{'name': t.name, 'tickets': t.tickets} for t in game.players if not t.mrx ]
+    ticket_inventory = [{'name': t.name, 'player_index': t.player_index, 'tickets': t.tickets}
+                        for t in game.players]
 
     if room is None:
         emit('update_tickets', {'ticket_inventory': ticket_inventory}, broadcast=True)
