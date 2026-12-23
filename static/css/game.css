@@ -251,3 +251,64 @@ body.is-mrx .masthead h1::after {
 
 /* host controls in the masthead */
 .host-controls { display: flex; gap: 8px; align-items: center; }
+
+/* ---------------------------------------------------------- detectives' chat */
+.chat-log {
+    max-height: 260px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 10px;
+    padding-right: 4px;
+}
+.chat-log:empty::before {
+    content: 'Nothing yet. Mr X cannot read this unless you tick the box.';
+    color: var(--cream-dim);
+    font-style: italic;
+    font-size: 0.85rem;
+}
+.msg {
+    padding: 6px 10px;
+    border-radius: 4px;
+    border-left: 3px solid var(--panel-edge);
+    font-size: 0.92rem;
+    line-height: 1.35;
+}
+/* shaded: Mr X has NOT seen this one */
+.msg.internal {
+    background: rgba(227, 178, 60, 0.14);
+    border-left-color: var(--mustard);
+}
+.msg.shared { background: transparent; }
+.msg .who {
+    font-family: var(--display);
+    letter-spacing: 0.04em;
+    margin-right: 8px;
+}
+.msg .tag {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--cream-dim);
+    font-style: italic;
+    margin-top: 2px;
+}
+.chat-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+.chat-form .sy-input { flex: 1 1 100%; }
+.chat-mrx {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    color: var(--cream-dim);
+    cursor: pointer;
+    user-select: none;
+    margin-right: auto;
+}
+.chat-mrx input { accent-color: var(--underground); }
+body.is-mrx .chat .msg.shared { border-left-color: var(--me, var(--mustard)); }

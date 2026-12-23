@@ -40,6 +40,30 @@
                     <div class="roster-empty">Nobody here yet. Enter a name to join.</div>
                 </div>
 
+                <div id="optionsBlock" class="options">
+                    <div class="options-head">Game options <span id="optionsNote" class="options-note"></span></div>
+                    <div class="options-grid">
+                        <div class="opt-group">
+                            <div class="opt-title">Detective tickets</div>
+                            <label>Taxi <input type="number" min="0" max="99" data-opt="detective_tickets.taxi"></label>
+                            <label>Bus <input type="number" min="0" max="99" data-opt="detective_tickets.bus"></label>
+                            <label>Tube <input type="number" min="0" max="99" data-opt="detective_tickets.underground"></label>
+                        </div>
+                        <div class="opt-group">
+                            <div class="opt-title">Mr X tickets</div>
+                            <label>Taxi <input type="number" min="0" max="99" data-opt="mrx_tickets.taxi"></label>
+                            <label>Bus <input type="number" min="0" max="99" data-opt="mrx_tickets.bus"></label>
+                            <label>Tube <input type="number" min="0" max="99" data-opt="mrx_tickets.underground"></label>
+                            <label>Incognito <input type="number" min="0" max="99" data-opt="mrx_tickets.incognito"></label>
+                        </div>
+                        <div class="opt-group">
+                            <div class="opt-title">Game</div>
+                            <label>Rounds <input type="number" min="1" max="99" data-opt="rounds"></label>
+                            <label class="wide">Mr X revealed on moves <input type="text" data-opt="reveal_moves" placeholder="3, 8, 13, 18, 24"></label>
+                        </div>
+                    </div>
+                </div>
+
                 <div id="startRow" class="start-row">
                     <button id="startGameButton" class="sy-btn" onclick="startGame()" disabled>Start game</button>
                     <div id="lobbyMessage" class="message"></div>
@@ -60,7 +84,10 @@
                     Detectives have a limited number of transportation tickets of each mode, so plan your moves wisely.
                     Work together to catch that rapscallion!
                     <p>Anyone in the lobby can click <em>Play Mr X</em> to take the role; the host can also hand it out.
-                    The host, the first to join, starts the game once there is one Mr X and at least one detective.</p>
+                    The host, the first to join, sets the game options and starts the game once there is one Mr X and at
+                    least one detective. Tick <em>Ready</em> so the host knows you are set.</p>
+                    <p>Detectives have a chat of their own during the game. Mr X cannot read it unless a message is
+                    marked for him; messages he has not seen are shaded.</p>
                     <p>On your turn, click a highlighted stop on the map to move there, or use the buttons under the banner.</p>
                 </div>
             </div>
@@ -101,10 +128,21 @@
                     </table>
                 </div>
 
+                <div id="chatPanel" class="panel chat" style="display: none;">
+                    <h2 id="chatTitle">Detectives</h2>
+                    <div id="chatLog" class="chat-log"></div>
+                    <form id="chatForm" class="chat-form" onsubmit="sendChat(event)">
+                        <input type="text" id="chatText" class="sy-input" maxlength="280" placeholder="Message the other detectives" autocomplete="off">
+                        <label class="chat-mrx" title="Off by default: Mr X will not see this message"><input type="checkbox" id="chatToMrx"> Also tell Mr X</label>
+                        <button class="sy-btn small" type="submit">Send</button>
+                    </form>
+                </div>
+
                 <div class="panel">
                     <h2>Mr X travel log</h2>
                     <div id="mrx_move_log" class="tray"></div>
                 </div>
+
             </aside>
         </section>
     </main>
@@ -136,7 +174,13 @@
         let replayTimer = null;
 
         const MRX_ICON = '<svg viewBox="0 0 24 24"><path d="M6 10h12l-1.5-5h-9L6 10zm-3 2h18v2H3v-2zm4 3h10l1 7H6l1-7z"/></svg>';
-        const REVEAL_SLOTS = [2, 7, 12, 17, 23];
+        // game options, as the lobby last reported them (the server holds the truth)
+        let gameOptions = { detective_tickets: { taxi: 10, bus: 8, underground: 4 },
+                            mrx_tickets: { taxi: 25, bus: 25, underground: 25, incognito: 2 },
+                            reveal_moves: [3, 8, 13, 18, 24], rounds: 24 };
+        let lastLobby = null;
+        // 0-based tray slots on which Mr X is revealed
+        function revealSlots() { return gameOptions.reveal_moves.map(m => m - 1); }
         const REVEAL_X = '<svg viewBox="0 0 100 100"><path d="M22 22 L78 78 M78 22 L22 78"/></svg>';
         const MODE_LABEL = { taxi: 'Taxi', bus: 'Bus', underground: 'Tube', incognito: 'Incognito', ferry: 'Ferry', '2xMove': '2x' };
         const LEDGER_MODES = ['taxi', 'bus', 'underground', 'incognito'];
@@ -157,6 +201,43 @@
             socket.emit('claim_mrx', { target_sid: targetSid });
         }
 
+        function setReady(ready) {
+            socket.emit('set_ready', { ready: ready });
+        }
+
+        // ---- game options: the host edits, everyone sees
+        function optionInputs() {
+            return Array.from(document.querySelectorAll('#optionsBlock [data-opt]'));
+        }
+
+        function renderOptions(data) {
+            const editable = isHost && !data.started;
+            document.getElementById('optionsNote').textContent =
+                data.started ? 'locked for this game' : (editable ? 'you set these for everyone' : 'set by the host');
+            optionInputs().forEach(input => {
+                input.disabled = !editable;
+                if (document.activeElement === input) return;   // don't clobber what the host is typing
+                const path = input.dataset.opt.split('.');
+                const value = path.length === 2 ? data.options[path[0]][path[1]] : data.options[path[0]];
+                input.value = Array.isArray(value) ? value.join(', ') : value;
+            });
+        }
+
+        function sendOptions() {
+            const opts = { detective_tickets: {}, mrx_tickets: {} };
+            optionInputs().forEach(input => {
+                const path = input.dataset.opt.split('.');
+                let value;
+                if (input.dataset.opt === 'reveal_moves') {
+                    value = input.value.split(/[\s,]+/).filter(Boolean).map(Number);
+                } else {
+                    value = input.value.trim() === '' ? NaN : Number(input.value);
+                }
+                if (path.length === 2) opts[path[0]][path[1]] = value; else opts[path[0]] = value;
+            });
+            socket.emit('set_options', opts);
+        }
+
         function showMessage(text, isError) {
             const el = document.getElementById('lobbyMessage');
             el.textContent = text;
@@ -166,9 +247,14 @@
         const TOKEN_KEY = 'scotlandYardToken';
 
         function renderLobby(data) {
+            lastLobby = data;
             gameStarted = data.started;
             if (mySid) {
                 isHost = data.host_sid === mySid;
+            }
+            if (data.options) {
+                gameOptions = data.options;
+                renderOptions(data);
             }
             const roster = document.getElementById('roster');
             roster.innerHTML = '';
@@ -224,9 +310,24 @@
                 if (entry.online === false) {
                     badges.innerHTML += '<span class="badge offline">Offline</span>';
                 }
+                if (entry.ready && !isMe) {
+                    badges.innerHTML += '<span class="badge ready">Ready</span>';
+                }
                 row.appendChild(badges);
 
                 const action = document.createElement('div');
+                action.className = 'action';
+                if (isMe && !data.started) {
+                    const label = document.createElement('label');
+                    label.className = 'ready-check' + (entry.ready ? ' on' : '');
+                    const box = document.createElement('input');
+                    box.type = 'checkbox';
+                    box.checked = !!entry.ready;
+                    box.addEventListener('change', () => setReady(box.checked));
+                    label.appendChild(box);
+                    label.appendChild(document.createTextNode('Ready'));
+                    action.appendChild(label);
+                }
                 const mayClaim = !data.started && entry.role !== 'mrx' && (isMe || isHost);
                 if (mayClaim) {
                     const btn = document.createElement('button');
@@ -272,7 +373,8 @@
                 startBtn.style.display = isHost ? 'inline-block' : 'none';
                 startBtn.disabled = !data.can_start;
                 if (isHost) {
-                    showMessage(data.can_start ? 'Ready when you are.' : data.reason, false);
+                    const readiness = data.ready ? `${data.ready[0]} of ${data.ready[1]} ready. ` : '';
+                    showMessage(readiness + (data.can_start ? 'Start when you like.' : data.reason), false);
                 } else if (mySid) {
                     showMessage('Waiting for the host to start the game.', false);
                 } else {
@@ -461,19 +563,22 @@
         // -------------------------------------------------------------- tray
         function buildTray() {
             const tray = document.getElementById('mrx_move_log');
+            const slots = revealSlots();
             tray.innerHTML = '';
-            for (let i = 0; i < 24; i++) {
+            for (let i = 0; i < gameOptions.rounds; i++) {
                 const row = document.createElement('div');
                 row.id = `mrx_move_${i}`;
-                row.className = 'trow' + (REVEAL_SLOTS.includes(i) ? ' reveal' : '');
-                row.innerHTML = `<span class="rn">${i + 1}</span><span class="tk"></span><span class="loc">${REVEAL_SLOTS.includes(i) ? '?' : ''}</span>`;
+                row.className = 'trow' + (slots.includes(i) ? ' reveal' : '');
+                row.innerHTML = `<span class="rn">${i + 1}</span><span class="tk"></span><span class="loc">${slots.includes(i) ? '?' : ''}</span>`;
                 tray.appendChild(row);
             }
         }
 
         function updateTray(log) {
-            for (let i = 0; i < 24; i++) {
+            const slots = revealSlots();
+            for (let i = 0; i < gameOptions.rounds; i++) {
                 const row = document.getElementById(`mrx_move_${i}`);
+                if (!row) continue;
                 const tk = row.querySelector('.tk');
                 const loc = row.querySelector('.loc');
                 row.classList.toggle('next', i === log.length);
@@ -482,13 +587,13 @@
                     tk.textContent = MODE_LABEL[log[i].mode] || log[i].mode;
                     // reveal slots show the stop from the previous entry, as the
                     // original log did (see README: reveal round off-by-one)
-                    if (REVEAL_SLOTS.includes(i) && log[i - 1]) {
+                    if (slots.includes(i) && log[i - 1]) {
                         loc.textContent = log[i - 1].destination;
                     }
                 } else {
                     tk.className = 'tk';
                     tk.textContent = '';
-                    loc.textContent = REVEAL_SLOTS.includes(i) ? '?' : '';
+                    loc.textContent = slots.includes(i) ? '?' : '';
                 }
             }
         }
@@ -742,10 +847,67 @@
             replayTimer = setTimeout(() => step(0), ROUND_MS);
         }
 
+        // -------------------------------------------------------------- chat
+        // Detectives talk here. Mr X has no panel until a message is sent his
+        // way; then he gets a read-only one. Messages he has not seen are shaded.
+        function showChatPanel() {
+            const panel = document.getElementById('chatPanel');
+            const form = document.getElementById('chatForm');
+            if (role === 'mrx') {
+                document.getElementById('chatTitle').textContent = 'From the detectives';
+                form.style.display = 'none';
+                panel.style.display = document.querySelector('#chatLog .msg') ? 'block' : 'none';
+            } else {
+                document.getElementById('chatTitle').textContent = 'Detectives';
+                form.style.display = 'flex';
+                panel.style.display = 'block';
+            }
+        }
+
+        function appendChat(msg) {
+            const log = document.getElementById('chatLog');
+            const row = document.createElement('div');
+            row.className = 'msg ' + (msg.to_mrx ? 'shared' : 'internal');
+            const who = document.createElement('span');
+            who.className = 'who';
+            who.style.color = msg.color;
+            who.textContent = msg.from;
+            const text = document.createElement('span');
+            text.className = 'text';
+            text.textContent = msg.text;
+            row.appendChild(who);
+            row.appendChild(text);
+            if (msg.to_mrx && role !== 'mrx') {
+                const tag = document.createElement('span');
+                tag.className = 'tag';
+                tag.textContent = 'seen by Mr X';
+                row.appendChild(tag);
+            }
+            log.appendChild(row);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function clearChat() {
+            document.getElementById('chatLog').innerHTML = '';
+            document.getElementById('chatPanel').style.display = 'none';
+        }
+
+        function sendChat(event) {
+            event.preventDefault();
+            const input = document.getElementById('chatText');
+            const toMrx = document.getElementById('chatToMrx');
+            const text = input.value.trim();
+            if (!text) return;
+            socket.emit('chat', { text: text, to_mrx: toMrx.checked });
+            input.value = '';
+            toMrx.checked = false;   // every message opts in on its own
+        }
+
         // ------------------------------------------------------------ socket
         document.addEventListener('DOMContentLoaded', function() {
             buildTray();
             document.addEventListener('click', closePicker);
+            optionInputs().forEach(input => input.addEventListener('change', sendOptions));
 
             socket = io.connect(`http://${window.location.hostname}:${window.location.port}`);
 
@@ -775,6 +937,16 @@
 
             socket.on('action_rejected', function(data) {
                 showMessage(data.reason, true);
+                if (lastLobby) renderOptions(lastLobby);   // put back what the server actually holds
+            });
+
+            socket.on('chat', appendChat);
+            socket.on('chat', showChatPanel);
+
+            socket.on('chat_history', function(data) {
+                document.getElementById('chatLog').innerHTML = '';
+                data.messages.forEach(appendChat);
+                showChatPanel();
             });
 
             socket.on('game_reset', function() {
@@ -793,6 +965,8 @@
             socket.on('initialize', function(data) {
                 gameFinished = false;
                 stopReplay();
+                buildTray();            // rows and reveal slots follow the options
+                showChatPanel();
                 myPosition = data.player.position;
                 document.body.classList.add('in-game');
                 document.body.classList.toggle('is-mrx', role === 'mrx');
@@ -873,6 +1047,7 @@
                 legalMoves = [];
                 players = {};
                 clearMoveControls();
+                clearChat();
                 document.getElementById('markers').innerHTML = '';
                 buildTray();
                 buildLedger([]);
