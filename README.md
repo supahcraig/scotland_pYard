@@ -101,7 +101,9 @@ The python module netowrkx is used to implement the map as bi-directional multi-
 
 For each to/from location pair, we programmatically inject an "incognito" edge to allow for the incognito move functionality.
 
-The player's markers are overlaid on the map using python's svgwrite module, with the app refreshing the image after each turn.  A possible enhancement would be to do this more directly in the DOM using `<svg>` tags.
+The player markers are drawn by the browser over the static map image. The page receives every stop's grid position when it loads and a `positions` event whenever the board changes; each marker is an absolutely positioned element at a percentage offset, so the markers track the image when the window is resized. The current player's marker blinks. Mr X's own marker (and his legal moves) appear only on his screen and only while he hovers the map; detectives see him only on reveal turns, when the server includes him in `positions`.
+
+On your turn the legal destinations are ringed on the map, coloured by ticket type, and can be clicked to move; where two ticket types reach the same stop a small picker asks which to use. The move buttons under the turn banner do the same thing.
 
 ## Known Issues
 
@@ -135,16 +137,11 @@ The player's markers are overlaid on the map using python's svgwrite module, wit
 
 
 ### Bigger changes
-* if you refresh your browser or navigate away accidentally, you lose the game state
 * the turn logic is accidentally recursive, but could probably be done in a for loop
 * socket events are sometimes nested, need to unravel that
-* Replace svgwrite with <svg> tags in html/javasciprt
-  * this could allow for cool things such as:
-    * animation of the movement
-    * keeping a path of Mr X to be revealed at the end of the game
+* Now that markers are drawn in the browser, animate movement and keep a path of Mr X to be revealed at the end of the game
 * Possibly use something like vue.js to make the UI layer more modern & easier to support
-* Use the _actual_ gameboard (gameboard.png)
-  * this will require the svg update due to the image size
+* Use the _actual_ gameboard (gameboard.png); needs a new stop-coordinate table for that image
 
 
 # See Also

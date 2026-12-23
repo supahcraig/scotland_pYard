@@ -53,14 +53,15 @@
     aspect-ratio: 1 / 1;
     transform: translate(-50%, -50%);
     border-radius: 50%;
-    border: 3px dashed var(--cream);
-    background: rgba(242, 233, 216, 0.18);
+    border: 4px dashed var(--cream);
+    background: rgba(11, 13, 18, 0.35);
+    box-shadow: 0 0 0 2px rgba(11, 13, 18, 0.7), 0 0 12px rgba(255, 255, 255, 0.6);
     box-sizing: border-box;
     cursor: pointer;
-    animation: fade 1.6s ease-in-out infinite;
+    animation: fade 1.4s ease-in-out infinite;
 }
-.dest:hover { background: rgba(242, 233, 216, 0.4); animation: none; }
-@keyframes fade { 50% { opacity: 0.45; } }
+.dest:hover { background: rgba(242, 233, 216, 0.45); animation: none; }
+@keyframes fade { 50% { opacity: 0.55; } }
 .dest.taxi        { border-color: var(--taxi); }
 .dest.bus         { border-color: var(--bus); }
 .dest.underground { border-color: var(--underground); }
