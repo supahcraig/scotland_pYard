@@ -15,8 +15,8 @@ in the browser so the current player can blink and legal destinations can be cli
 - Once the game starts, hide the lobby, how-to-play and "You" panels.
 - Turn banner: "Round N · <name> to move" or "Round N · Your turn", in the player's colour.
 - Ticket ledger: players across (colour dot, name, "Mr X" tag), tickets down
-  (Taxi, Bus, Tube, Black). Mr X's column shows dashes for taxi/bus/tube and his
-  incognito count (starts at 2). Detectives show dashes for Black. Current player's
+  (Taxi, Bus, Tube, Incognito). Mr X's column shows dashes for taxi/bus/tube and his
+  incognito count (starts at 2). Detectives show dashes for Incognito. Current player's
   column is tinted; counts at 1 or 0 turn red.
 - Move log as a 3 × 8 "board tray": round number, coloured ticket tab, revealed stop on
   reveal rounds (framed in mustard), dashed outline on the next round.

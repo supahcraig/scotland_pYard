@@ -70,6 +70,7 @@
                 <span class="round" id="roundLabel">Round 1</span>
                 <span class="who" id="currentTurnPlayer">Starting&hellip;</span>
                 <span class="hint" id="moveHint"></span>
+                <span class="you" id="youBadge"></span>
             </div>
 
             <div id="movesContainer" class="moves"></div>
@@ -91,7 +92,7 @@
                             <tr id="ledger_row_taxi"><td class="rowlbl"><span class="pip taxi"></span>Taxi</td></tr>
                             <tr id="ledger_row_bus"><td class="rowlbl"><span class="pip bus"></span>Bus</td></tr>
                             <tr id="ledger_row_underground"><td class="rowlbl"><span class="pip underground"></span>Tube</td></tr>
-                            <tr id="ledger_row_incognito"><td class="rowlbl"><span class="pip incognito"></span>Black</td></tr>
+                            <tr id="ledger_row_incognito"><td class="rowlbl"><span class="pip incognito"></span>Incognito</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -127,7 +128,7 @@
 
         const MRX_ICON = '<svg viewBox="0 0 24 24"><path d="M6 10h12l-1.5-5h-9L6 10zm-3 2h18v2H3v-2zm4 3h10l1 7H6l1-7z"/></svg>';
         const REVEAL_SLOTS = [2, 7, 12, 17, 23];
-        const MODE_LABEL = { taxi: 'Taxi', bus: 'Bus', underground: 'Tube', incognito: 'Black', ferry: 'Ferry', '2xMove': '2x' };
+        const MODE_LABEL = { taxi: 'Taxi', bus: 'Bus', underground: 'Tube', incognito: 'Incognito', ferry: 'Ferry', '2xMove': '2x' };
         const LEDGER_MODES = ['taxi', 'bus', 'underground', 'incognito'];
 
         // ------------------------------------------------------------ lobby
@@ -332,7 +333,7 @@
                 LEDGER_MODES.forEach(mode => {
                     const td = document.getElementById(`tk_${p.player_index}_${mode}`);
                     if (!td) return;
-                    // Mr X shows only his black tickets; detectives have none
+                    // Mr X shows only his incognito tickets; detectives have none
                     const shown = isMrX ? mode === 'incognito' : mode !== 'incognito';
                     td.classList.remove('dash', 'low');
                     if (!shown) {
@@ -446,11 +447,8 @@
                 ring.title = `${stop} via ${modes.map(m => MODE_LABEL[m] || m).join(' or ')}`;
                 ring.onclick = (ev) => {
                     ev.stopPropagation();
-                    if (modes.length === 1) {
-                        handleMove(Number(stop), modes[0]);
-                    } else {
-                        showPicker(Number(stop), modes);
-                    }
+                    // always confirm via the picker, so a stray click can be backed out of
+                    showPicker(Number(stop), modes);
                 };
                 if (placeAt(ring, stop)) layer.appendChild(ring);
             });
@@ -555,10 +553,22 @@
             socket.on('initialize', function(data) {
                 myPosition = data.player.position;
                 document.body.classList.add('in-game');
+                document.body.classList.toggle('is-mrx', role === 'mrx');
+                const badge = document.getElementById('youBadge');
+                if (role === 'mrx') {
+                    badge.className = 'you mrx';
+                    badge.innerHTML = `${MRX_ICON}<span>You are Mr X</span>`;
+                } else {
+                    badge.className = 'you detective';
+                    badge.innerHTML = `<span class="dot"></span><span>You are ${data.player.name}</span>`;
+                    badge.querySelector('.dot').style.background = (players[player_index] || {}).color || player_color;
+                }
             });
 
             socket.on('initialize_ticket_grid', function(data) {
                 buildLedger(data.players);
+                const dot = document.querySelector('#youBadge .dot');
+                if (dot && players[player_index]) dot.style.background = players[player_index].color;
             });
 
             socket.on('update_tickets', updateLedger);

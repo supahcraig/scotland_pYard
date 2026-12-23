@@ -70,6 +70,45 @@ body.in-game .game-view { display: grid; }
     color: var(--cream-dim);
 }
 .turn-banner .hint.error { color: #f0867d; }
+.turn-banner .you {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--display);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    padding: 5px 12px;
+    border-radius: 2px;
+    white-space: nowrap;
+}
+.turn-banner .you:empty { display: none; }
+.turn-banner .you.detective { background: var(--panel); color: var(--cream); border: 1px solid var(--panel-edge); }
+.turn-banner .you .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--cream); }
+.turn-banner .you.mrx {
+    background: var(--mustard);
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 0.95rem;
+    box-shadow: 0 0 0 3px var(--ink), 0 0 18px rgba(227, 178, 60, 0.6);
+}
+.turn-banner .you.mrx svg { width: 20px; height: 20px; fill: var(--ink); }
+
+/* Mr X's whole screen carries his colour so there is no mistaking the role */
+body.is-mrx .turn-banner { border-left-color: var(--mustard); background: #1a1608; }
+body.is-mrx .map-panel { border: 2px dashed var(--mustard); }
+body.is-mrx .masthead h1::after {
+    content: 'Mr X';
+    display: inline-block;
+    vertical-align: middle;
+    margin-left: 16px;
+    padding: 4px 12px;
+    font-size: 1rem;
+    letter-spacing: 0.2em;
+    background: var(--mustard);
+    color: var(--ink);
+    border-radius: 2px;
+}
 
 /* move buttons: a fallback to clicking the map */
 .moves { display: flex; flex-wrap: wrap; gap: 8px; min-height: 0; }
