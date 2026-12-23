@@ -117,10 +117,12 @@ body.is-mrx .masthead h1::after {
 /* ----------------------------------------------------------------- ledger */
 .ledger {
     width: 100%;
+    table-layout: fixed;          /* players share the width evenly, however many */
     border-collapse: separate;
     border-spacing: 0;
     font-family: var(--display);
 }
+.ledger col.label { width: 92px; }
 .ledger th {
     font-weight: 500;
     letter-spacing: 0.06em;
@@ -142,7 +144,7 @@ body.is-mrx .masthead h1::after {
 }
 .ledger th .name {
     display: block;
-    max-width: 90px;
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -161,10 +163,17 @@ body.is-mrx .masthead h1::after {
 }
 .ledger td {
     text-align: center;
-    padding: 8px 4px;
+    padding: 8px 2px;
     font-size: 1.4rem;
     border-bottom: 1px solid var(--panel-edge);
 }
+/* six or more players: tighten up so seven columns fit the sidebar */
+.ledger.many th { font-size: 0.8rem; padding: 4px 2px 6px; letter-spacing: 0.03em; }
+.ledger.many th .dot { width: 11px; height: 11px; }
+.ledger.many th .tag { font-size: 0.55rem; padding: 1px 4px; letter-spacing: 0.08em; }
+.ledger.many td { font-size: 1.15rem; padding: 6px 1px; }
+.ledger.many td.rowlbl { font-size: 0.72rem; letter-spacing: 0.06em; }
+.ledger.many col.label { width: 76px; }
 .ledger tr:last-child td { border-bottom: none; }
 .ledger td.rowlbl {
     text-align: left;

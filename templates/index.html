@@ -90,6 +90,7 @@
                 <div class="panel">
                     <h2>Tickets</h2>
                     <table id="ledger" class="ledger">
+                        <colgroup id="ledgerCols"><col class="label"></colgroup>
                         <thead><tr id="ledgerHead"><th></th></tr></thead>
                         <tbody>
                             <tr id="ledger_row_taxi"><td class="rowlbl"><span class="pip taxi"></span>Taxi</td></tr>
@@ -384,6 +385,9 @@
             players = {};
             const head = document.getElementById('ledgerHead');
             head.innerHTML = '<th></th>';
+            const cols = document.getElementById('ledgerCols');
+            cols.innerHTML = '<col class="label">' + '<col>'.repeat(list.length);
+            document.getElementById('ledger').classList.toggle('many', list.length >= 6);
             LEDGER_MODES.forEach(mode => {
                 const row = document.getElementById(`ledger_row_${mode}`);
                 while (row.children.length > 1) row.removeChild(row.lastChild);
