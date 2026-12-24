@@ -96,6 +96,7 @@
             <div class="panel chat lobby-chat">
                 <h2>Lobby chat</h2>
                 <div id="lobbyChatLog" class="chat-log open"></div>
+                <div id="lobbyTyping" class="typing"></div>
                 <form id="lobbyChatForm" class="chat-form" onsubmit="sendLobbyChat(event)">
                     <input type="text" id="lobbyChatText" class="sy-input" maxlength="280" placeholder="Say something to everyone" autocomplete="off">
                     <button class="sy-btn small" type="submit">Send</button>
@@ -147,6 +148,7 @@
                 <div id="chatPanel" class="panel chat" style="display: none;">
                     <h2 id="chatTitle">Detectives</h2>
                     <div id="chatLog" class="chat-log"></div>
+                    <div id="chatTyping" class="typing"></div>
                     <form id="chatForm" class="chat-form" onsubmit="sendChat(event)">
                         <input type="text" id="chatText" class="sy-input" maxlength="280" placeholder="Message the other detectives" autocomplete="off">
                         <label class="chat-mrx" title="Off by default: Mr X will not see this message"><input type="checkbox" id="chatToMrx"> Also tell Mr X</label>
@@ -1042,6 +1044,72 @@
             });
         }
 
+        // ----------------------------------------------------------- typing
+        // "Dad is typing…" under each log. The server relays a typing event to
+        // whoever would read the message; entries fade 3 s after the last one.
+        const TYPING_SEND_MS = 2000, TYPING_SHOW_MS = 3000;
+        const typers = { lobby: {}, game: {} };
+        const typingLineId = { lobby: 'lobbyTyping', game: 'chatTyping' };
+        const lastTypingSent = { lobby: 0, game: 0 };
+
+        function attachTyping(input, chat) {
+            input.addEventListener('input', () => {
+                if (!input.value.trim()) return;
+                const now = Date.now();
+                if (now - lastTypingSent[chat] < TYPING_SEND_MS) return;
+                lastTypingSent[chat] = now;
+                socket.emit('typing', { chat: chat });
+            });
+        }
+
+        function renderTyping(chat) {
+            const line = document.getElementById(typingLineId[chat]);
+            if (!line) return;
+            const names = Object.keys(typers[chat]).sort();
+            line.innerHTML = '';
+            if (!names.length) return;
+            const who = n => {
+                const span = document.createElement('span');
+                span.className = 'who';
+                span.style.color = typers[chat][n].color;
+                span.textContent = n;
+                return span;
+            };
+            if (names.length === 1) {
+                line.appendChild(who(names[0]));
+                line.appendChild(document.createTextNode(' is typing'));
+            } else if (names.length === 2) {
+                line.appendChild(who(names[0]));
+                line.appendChild(document.createTextNode(' and '));
+                line.appendChild(who(names[1]));
+                line.appendChild(document.createTextNode(' are typing'));
+            } else {
+                line.appendChild(document.createTextNode(`${names.length} people are typing`));
+            }
+            const dots = document.createElement('span');
+            dots.className = 'dots';
+            for (let i = 0; i < 3; i++) dots.appendChild(document.createElement('i'));
+            line.appendChild(dots);
+        }
+
+        function noteTyping(data) {
+            if (!typers[data.chat]) return;
+            typers[data.chat][data.name] = { color: data.color, until: Date.now() + TYPING_SHOW_MS };
+            renderTyping(data.chat);
+        }
+
+        function sweepTyping() {
+            const now = Date.now();
+            Object.keys(typers).forEach(chat => {
+                let changed = false;
+                Object.keys(typers[chat]).forEach(n => {
+                    if (typers[chat][n].until <= now) { delete typers[chat][n]; changed = true; }
+                });
+                if (changed) renderTyping(chat);
+            });
+        }
+        setInterval(sweepTyping, 500);
+
         // Something the room says about a player: "Dad joined the lobby".
         function appendSystemLine(log, msg) {
             const row = document.createElement('div');
@@ -1092,6 +1160,7 @@
             if (!text) return;
             socket.emit('lobby_chat', { text: text });
             input.value = '';
+            lastTypingSent.lobby = 0;
         }
 
         function clearChat() {
@@ -1107,6 +1176,7 @@
             if (!text) return;
             socket.emit('chat', { text: text, to_mrx: toMrx.checked });
             input.value = '';
+            lastTypingSent.game = 0;
             toMrx.checked = false;   // every message opts in on its own
         }
 
@@ -1114,6 +1184,8 @@
         document.addEventListener('DOMContentLoaded', function() {
             attachMentions(document.getElementById('lobbyChatText'), lobbyNames);
             attachMentions(document.getElementById('chatText'), gameNames);
+            attachTyping(document.getElementById('lobbyChatText'), 'lobby');
+            attachTyping(document.getElementById('chatText'), 'game');
             buildTray();
             document.addEventListener('click', closePicker);
             optionInputs().forEach(input => input.addEventListener('change', sendOptions));
@@ -1150,6 +1222,7 @@
             });
 
             socket.on('lobby_chat', appendLobbyChat);
+            socket.on('typing', noteTyping);
             // The server moved our colour away from someone else's.
             socket.on('color_adjusted', function(data) {
                 player_color = data.color;
