@@ -74,25 +74,39 @@ Requested by the host after several family games.
   `distinct_color` against the other seated players' colours (offline seats
   count: they may come back). `set_color` returns the colour actually
   stored.
+- Grey picks: if the wanted colour's saturation is below 0.15 the hue walk
+  would be a no-op, so saturation is raised to 0.6 first. A grey pick comes
+  back as a colour; that is accepted.
 - `handle_color_change` and `handle_join_lobby` emit a private
-  `color_adjusted {color}` to the player when the stored colour differs
-  from the requested one. The client applies it to its picker and shows
-  "Your colour was adjusted to stay distinct" via the existing message bar.
+  `color_adjusted {color}` to the player, *after* `broadcast_lobby()`, when
+  the stored colour differs from the requested one. `handle_color_change`
+  also sets the Player's colour from `set_color`'s return value, never the
+  raw request. The client applies the colour to its picker and adds a
+  client-only italic line to the lobby chat, "Your colour was adjusted to
+  stay distinct from the others" (not stored, not broadcast); mid-game it
+  goes in the turn banner hint instead.
 - Both the join picker and the lobby picker therefore work unchanged.
 
 ### System chat lines (server + client)
 
-- `Game.add_system_chat(text)` appends `{n, system: True, text}` to
-  `lobby_chat` (same 100-line cap, same rematch carry-over). Returns the
-  entry.
+- `Game.add_system_chat(name, color, text)` appends
+  `{n, system: True, name, color, text}` to `lobby_chat` (same 100-line
+  cap, same rematch carry-over). `text` is the part after the name, e.g.
+  "joined the lobby". Returns the entry.
 - `app.py` emits it as a `lobby_chat` event (broadcast) from:
-  - `join_lobby`: "*Name* joined the lobby"
-  - `disconnect` (seated, not started): "*Name* went offline"
-  - `rejoin` (not started, was offline): "*Name* is back"
-  - `claim_mrx`: "*Name* is now Mr X" (only if the role actually changed)
-  - `start_game`: "*Host* started the game"
+  - `join_lobby`: "joined the lobby"
+  - `claim_mrx`: "is now Mr X" (only if the role actually changed)
+  - `disconnect` (seated, not started): "went offline", posted by a
+    background task 5 s later only if the seat is still offline, so a page
+    refresh or a phone waking up produces no lines. Mark the entry
+    `offline_announced`.
+  - `rejoin` (not started): "is back" only if `offline_announced` was set;
+    clear it.
+  - No line for starting the game: nobody is looking at the lobby when it
+    happens, and it would only surface as a stale line in the rematch lobby.
 - Client `appendLobbyChat` renders `msg.system` rows as `.msg.system`:
-  italic, muted ink, no author span, text as given.
+  italic, muted ink, no author span; the name in the player's colour
+  followed by the text.
 
 ### Start button readiness colour (client)
 
@@ -145,9 +159,21 @@ Requested by the host after several family games.
   offline / back; `color_adjusted` sent only when changed; typing routed to
   lobby minus sender; game typing reaches detectives, never Mr X, rejected
   from Mr X.
-- `tests/test_board.py` / template test: `node --check` on the inline JS as
-  the existing tests do; the mention tokenizer gets a small JS unit check
-  run under node by extracting the function.
+- New `tests/test_template_js.py`, skipped unless `node` is on PATH:
+  extracts the inline `<script>` body from `templates/index.html`, runs
+  `node --check` on it, and unit-checks `renderChatText`'s tokenizer
+  (longest name wins, case-insensitive, names with spaces, unknown `@word`
+  left plain) by evaluating the extracted function under node.
+
+## Decisions taken during review
+
+- Names are not unique in the lobby today; mentions and typing key on the
+  name, so two "Dad"s would merge. Not enforced here; first match wins.
+  Follow-up: reject duplicate names at join.
+- The host's own Ready box counts toward the green button. One tick, and it
+  matches "until everyone is ready".
+- "Nearest distinct colour" means the first candidate found on the 15° hue
+  walk, not the true nearest in delta-E.
 
 ## Left to the builder
 
