@@ -11,6 +11,7 @@ DEFAULT_OPTIONS = {
     # Mr X's move numbers (1-based, as the travel log shows them) on which he is revealed
     'reveal_moves': [3, 8, 13, 18, 24],
     'rounds': 24,
+    'unlimited_detective_tickets': False,
 }
 MAX_TICKETS = 99
 LOBBY_CHAT_KEEP = 100
@@ -82,6 +83,11 @@ class Game:
         if any(m > rounds for m in reveals):
             return False, f'reveal moves must be within the {rounds} rounds'
         clean['reveal_moves'] = sorted(set(reveals))
+
+        unlimited = opts.get('unlimited_detective_tickets', False)
+        if not isinstance(unlimited, bool):
+            return False, 'unlimited detective tickets must be on or off'
+        clean['unlimited_detective_tickets'] = unlimited
 
         self.options = clean
         return True, ''
@@ -296,6 +302,7 @@ class Game:
         cls = MrX if role == 'mrx' else Detective
         p = cls(name=name, position=position, sid=sid)
         p.tickets.update(self.options['mrx_tickets' if role == 'mrx' else 'detective_tickets'])
+        p.unlimited = role != 'mrx' and self.options['unlimited_detective_tickets']
         p.player_index = len(self.players)
         p.token = token
         p.role = 'Mr. X' if role == 'mrx' else 'Detective'

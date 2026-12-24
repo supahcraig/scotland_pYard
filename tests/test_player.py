@@ -61,3 +61,32 @@ class MoveTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class UnlimitedTicketsTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.G = Game().G
+
+    def test_unlimited_detective_never_spends_a_ticket(self):
+        d = Detective(name='d', position=1, sid='s')
+        d.unlimited = True
+        dest, mode = d.potential_destinations(self.G)[0].values()
+        before = d.tickets[mode]
+        self.assertTrue(d.move(dest, mode, self.G))
+        self.assertEqual(d.tickets[mode], before)
+
+    def test_unlimited_detective_can_still_move_with_zero_tickets(self):
+        d = Detective(name='d', position=1, sid='s')
+        d.unlimited = True
+        d.tickets = {k: 0 for k in d.tickets}
+        modes = {m['mode'] for m in d.potential_destinations(self.G)}
+        self.assertTrue(modes)
+        self.assertTrue(modes <= {'taxi', 'bus', 'underground'})   # never incognito or ferry
+        dest, mode = d.potential_destinations(self.G)[0].values()
+        self.assertTrue(d.move(dest, mode, self.G))
+
+    def test_limited_detective_with_zero_tickets_has_no_moves(self):
+        d = Detective(name='d', position=1, sid='s')
+        d.tickets = {k: 0 for k in d.tickets}
+        self.assertEqual(d.potential_destinations(self.G), [])

@@ -187,6 +187,9 @@
     padding: 3px 0;
 }
 .opt-group label.wide { flex-direction: column; align-items: stretch; gap: 4px; }
+.opt-group label.check { justify-content: flex-start; cursor: pointer; }
+.opt-group label.check input { width: 16px; height: 16px; accent-color: var(--mustard); padding: 0; }
+.opt-group label.check input:disabled { background: transparent; }
 .opt-group input {
     width: 58px;
     padding: 4px 6px;

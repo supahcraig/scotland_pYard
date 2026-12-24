@@ -48,6 +48,7 @@
                             <label>Taxi <input type="number" min="0" max="99" data-opt="detective_tickets.taxi"></label>
                             <label>Bus <input type="number" min="0" max="99" data-opt="detective_tickets.bus"></label>
                             <label>Tube <input type="number" min="0" max="99" data-opt="detective_tickets.underground"></label>
+                            <label class="check"><input type="checkbox" data-opt="unlimited_detective_tickets"> Unlimited</label>
                         </div>
                         <div class="opt-group">
                             <div class="opt-title">Mr X tickets</div>
@@ -186,7 +187,7 @@
         // game options, as the lobby last reported them (the server holds the truth)
         let gameOptions = { detective_tickets: { taxi: 10, bus: 8, underground: 4 },
                             mrx_tickets: { taxi: 25, bus: 25, underground: 25, incognito: 2 },
-                            reveal_moves: [3, 8, 13, 18, 24], rounds: 24 };
+                            reveal_moves: [3, 8, 13, 18, 24], rounds: 24, unlimited_detective_tickets: false };
         let lastLobby = null;
         // 0-based tray slots on which Mr X is revealed
         function revealSlots() { return gameOptions.reveal_moves.map(m => m - 1); }
@@ -228,7 +229,8 @@
                 if (document.activeElement === input) return;   // don't clobber what the host is typing
                 const path = input.dataset.opt.split('.');
                 const value = path.length === 2 ? data.options[path[0]][path[1]] : data.options[path[0]];
-                input.value = Array.isArray(value) ? value.join(', ') : value;
+                if (input.type === 'checkbox') input.checked = !!value;
+                else input.value = Array.isArray(value) ? value.join(', ') : value;
             });
         }
 
@@ -237,7 +239,9 @@
             optionInputs().forEach(input => {
                 const path = input.dataset.opt.split('.');
                 let value;
-                if (input.dataset.opt === 'reveal_moves') {
+                if (input.type === 'checkbox') {
+                    value = input.checked;
+                } else if (input.dataset.opt === 'reveal_moves') {
                     value = input.value.split(/[\s,]+/).filter(Boolean).map(Number);
                 } else {
                     value = input.value.trim() === '' ? NaN : Number(input.value);
@@ -552,6 +556,10 @@
                     if (!shown) {
                         td.textContent = '—';
                         td.classList.add('dash');
+                        return;
+                    }
+                    if (!isMrX && gameOptions.unlimited_detective_tickets) {
+                        td.textContent = '∞';
                         return;
                     }
                     const n = p.tickets[mode];

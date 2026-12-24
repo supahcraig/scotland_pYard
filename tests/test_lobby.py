@@ -414,3 +414,27 @@ class LobbyChatTest(unittest.TestCase):
     def test_rematch_keeps_the_lobby_chat(self):
         self.game.add_lobby_chat('s1', 'again?')
         self.assertEqual([m['text'] for m in self.game.fresh_for_rematch().lobby_chat], ['again?'])
+
+
+class UnlimitedOptionTest(unittest.TestCase):
+    def setUp(self):
+        self.game = Game()
+        self.game.add_to_lobby('Craig', 's1', '#111111')
+        self.game.add_to_lobby('Dana', 's2', '#222222')
+        self.game.set_mrx('s1')
+
+    def test_default_is_limited(self):
+        self.assertFalse(self.game.options['unlimited_detective_tickets'])
+        mrx, det = self.game.create_players_from_lobby()
+        self.assertFalse(det.unlimited)
+
+    def test_option_makes_detectives_unlimited_but_not_mrx(self):
+        ok, reason = self.game.set_options(dict(self.game.options, unlimited_detective_tickets=True))
+        self.assertTrue(ok, reason)
+        mrx, det = self.game.create_players_from_lobby()
+        self.assertTrue(det.unlimited)
+        self.assertFalse(mrx.unlimited)
+
+    def test_option_must_be_a_boolean(self):
+        ok, _ = self.game.set_options(dict(self.game.options, unlimited_detective_tickets='yes'))
+        self.assertFalse(ok)

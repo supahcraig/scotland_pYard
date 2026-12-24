@@ -302,7 +302,7 @@ body.is-mrx .masthead h1::after {
 }
 .chat-form .sy-input { flex: 1 1 100%; }
 .lobby-chat .chat-form .sy-input { flex: 1 1 auto; }
-.lobby-view .lobby-chat { grid-column: 2; }   /* under How to play, beside the roster */
+.lobby-view .lobby-chat { grid-column: 1 / -1; }   /* full width under both panels */
 .lobby-chat .chat-log { max-height: 320px; }
 .chat-mrx {
     display: inline-flex;

@@ -1,5 +1,8 @@
 
 
+UNLIMITED_MODES = ('taxi', 'bus', 'underground')
+
+
 class Player:
     def __init__(self, name, position, sid):
         #self.G = city_graph
@@ -13,7 +16,8 @@ class Player:
         self.position = position  # Initial position of the player
         self.start_position = position  # kept for the end-of-game replay
         self.tickets = {'taxi': 10, 'bus': 8, 'underground': 4, 'ferry': 0, 'incognito': 0, '2xMove': 0}
-        #self.tickets = {'taxi': 25, 'bus': 25, 'underground': 25, 'ferry': 0}
+        # game option: taxi, bus and tube never run out (incognito still does)
+        self.unlimited = False
         self.my_turn = False
         self.move_log = []
 
@@ -45,7 +49,7 @@ class Player:
             if u != self.position or v in blocked:
                 continue
 
-            if self.tickets[data['mode']] > 0:
+            if self.has_ticket(data['mode']):
                 destinations_set.add((v, data['mode']))
 
         destinations = [{'destination': dest, 'mode': mode} for dest, mode in destinations_set]
@@ -54,6 +58,11 @@ class Player:
         sorted_destinations = sorted(destinations, key=lambda x: (mode_sort_order[x['mode']], x['destination']))
 
         return sorted_destinations
+
+    def has_ticket(self, mode):
+        if self.unlimited and mode in UNLIMITED_MODES:
+            return True
+        return self.tickets[mode] > 0
 
     def move(self, new_position, transportation_mode, city_graph):
         # Basic move method, can be overridden
@@ -71,7 +80,7 @@ class Player:
             return False
 
         # Check if player even has a ticket for the requested mode
-        if self.tickets[transportation_mode] <= 0:
+        if not self.has_ticket(transportation_mode):
             print(f'{self.name} has no {transportation_mode} tickets remaining.')
             return False
 
@@ -81,7 +90,8 @@ class Player:
             if u == self.position and v == new_position and attributes['mode'] == transportation_mode:
 
                 self.position = new_position
-                self.tickets[transportation_mode] += -1
+                if not (self.unlimited and transportation_mode in UNLIMITED_MODES):
+                    self.tickets[transportation_mode] += -1
 
                 self.update_move_log(new_position, transportation_mode)
 
