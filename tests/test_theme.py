@@ -50,3 +50,20 @@ class ThemeChoiceTest(unittest.TestCase):
     def test_rematch_keeps_theme(self):
         g = Game(); g.set_theme('psych')
         self.assertEqual(g.fresh_for_rematch().theme_id, 'psych')
+
+
+class ThemeLeakTest(unittest.TestCase):
+    """Nothing outside the theme files may hard-code a setting word."""
+
+    def test_css_content_strings_are_themed(self):
+        import pathlib, re
+        css = ''.join(p.read_text() for p in (pathlib.Path(__file__).resolve().parents[1] / 'static' / 'css').glob('*.css'))
+        bare = [m for m in re.findall(r"content:\s*([^;]+);", css) if 'Mr X' in m and 'var(' not in m]
+        self.assertEqual(bare, [], 'CSS content with a hard-coded role word')
+
+    def test_visions_carry_no_information(self):
+        import re
+        for line in THEMES['psych']['visions']:
+            self.assertIsNone(re.search(r'\b\d{1,3}\b', line), line)
+            for word in ('close', 'north', 'south', 'east', 'west', 'river', 'nearby', 'stop '):
+                self.assertNotIn(word, line.lower(), line)

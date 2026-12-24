@@ -224,6 +224,7 @@
             const root = document.documentElement.style;
             root.setProperty('--chat-empty', JSON.stringify(S.chat_empty));
             root.setProperty('--lobby-chat-empty', JSON.stringify(S.lobby_chat_empty));
+            root.setProperty('--mrx-badge', JSON.stringify(S.mrx_badge));
             if (!gameStarted) document.getElementById('chatTitle').textContent = S.chat_title;
         }
 
@@ -260,14 +261,14 @@
             }
             input.style.display = 'none'; select.style.display = '';
             const free = freeNames('detective', data.lobby);
+            joinBtn.disabled = free.length === 0;
+            if (document.activeElement === select) return;   // mid-pick: leave the list alone
             const keep = select.value;
             select.innerHTML = '';
             free.forEach(n => {
                 const o = document.createElement('option'); o.value = n; o.textContent = n; select.appendChild(o);
             });
             if (free.includes(keep)) select.value = keep;
-            joinBtn.disabled = free.length === 0;
-            if (!free.length && !mySid) showMessage('Every character is taken', true);
         }
         const LEDGER_MODES = ['taxi', 'bus', 'underground', 'incognito'];
 
@@ -353,6 +354,12 @@
             if (Array.isArray(data.lobby_chat)) renderLobbyChat(data.lobby_chat);
             document.getElementById('lobbyChatForm').style.display = (mySid && !data.started) ? 'flex' : 'none';
             const roster = document.getElementById('roster');
+            // Someone mid-pick in their character list keeps that list open:
+            // the roster redraw is skipped and the next lobby update catches up.
+            const pickerOpen = !!document.activeElement
+                && document.activeElement.id === 'renameSelect'
+                && roster.contains(document.activeElement);
+            if (!pickerOpen) {
             roster.innerHTML = '';
 
             if (data.lobby.length === 0) {
@@ -451,6 +458,7 @@
 
                 roster.appendChild(row);
             });
+            }   // end of roster redraw
 
             // join form disappears once we are in, or once the game is under way
             document.getElementById('joinForm').style.display = (mySid || data.started) ? 'none' : 'flex';

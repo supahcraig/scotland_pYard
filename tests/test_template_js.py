@@ -80,3 +80,16 @@ class LocalNotesTest(unittest.TestCase):
     def test_note_whose_message_was_trimmed_comes_first(self):
         out = self.merged([{'n': 50, 'text': 'a'}], [{'after': 7, 'text': 'note'}])
         self.assertEqual([m['text'] for m in out], ['note', 'a'])
+
+
+@unittest.skipUnless(NODE, 'node not installed')
+class PickerGuardTest(unittest.TestCase):
+    """A lobby redraw must not snap shut a character picker someone is using."""
+
+    def test_join_select_and_rename_select_are_guarded(self):
+        src = inline_script()
+        join = extract_function(src, 'renderJoinForm')
+        self.assertIn('document.activeElement', join)
+        roster = re.search(r"function renderLobby\(data\) \{.*?\n        \}\n", src, re.S).group(0)
+        self.assertIn("activeElement", roster)
+        self.assertIn("renameSelect", roster)

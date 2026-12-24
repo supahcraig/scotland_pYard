@@ -98,7 +98,7 @@ body.in-game .game-view { display: grid; }
 body.is-mrx .turn-banner { border-left-color: var(--me, var(--mustard)); }
 body.is-mrx .map-panel { border: 2px dashed var(--me, var(--mustard)); }
 body.is-mrx .masthead h1::after {
-    content: 'Mr X';
+    content: var(--mrx-badge, 'Mr X');
     display: inline-block;
     vertical-align: middle;
     margin-left: 16px;
