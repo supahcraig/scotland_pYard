@@ -33,18 +33,25 @@ class ThemeFilesTest(unittest.TestCase):
 
 
 class ThemeChoiceTest(unittest.TestCase):
-    def test_default_and_switch(self):
+    def test_psych_is_the_default(self):
         g = Game()
-        self.assertEqual(g.theme_id, DEFAULT_THEME)
-        self.assertEqual(g.set_theme('psych'), (True, ''))
+        self.assertEqual(DEFAULT_THEME, 'psych')
+        self.assertEqual(g.theme_id, 'psych')
         self.assertEqual(g.theme['title'], 'psychland yard')
+
+    def test_switch_to_scotland_yard(self):
+        g = Game()
+        self.assertEqual(g.set_theme('scotland_yard'), (True, ''))
+        self.assertEqual(g.theme['title'], 'Scotland Yard')
+        # the merge base stays Scotland Yard whatever the default is
+        self.assertEqual(g.theme['strings']['occupied'], THEMES['scotland_yard']['strings']['occupied'])
 
     def test_unknown_theme_refused(self):
         self.assertEqual(Game().set_theme('wes_anderson')[0], False)
 
     def test_locked_once_anyone_is_seated(self):
-        g = Game(); g.add_to_lobby('Craig', 's1', '#111111')
-        ok, reason = g.set_theme('psych')
+        g = Game(); g.add_to_lobby('Shawn', 's1', '#111111')
+        ok, reason = g.set_theme('scotland_yard')
         self.assertFalse(ok); self.assertIn('lobby', reason)
 
     def test_rematch_keeps_theme(self):

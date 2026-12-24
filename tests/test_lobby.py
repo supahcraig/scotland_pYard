@@ -6,7 +6,7 @@ from player import Detective, MrX
 
 class LobbyTest(unittest.TestCase):
     def setUp(self):
-        self.game = Game()
+        self.game = Game('scotland_yard')
 
     def join(self, name, sid, color='#ff0000'):
         return self.game.add_to_lobby(name, sid, color)
@@ -86,7 +86,7 @@ class LobbyTest(unittest.TestCase):
 
 class CreatePlayersFromLobbyTest(unittest.TestCase):
     def setUp(self):
-        self.game = Game()
+        self.game = Game('scotland_yard')
         self.game.add_to_lobby('Craig', 's1', '#111111')
         self.game.add_to_lobby('Dana', 's2', '#2244cc')
         self.game.add_to_lobby('Dee', 's3', '#22aa33')
@@ -131,7 +131,7 @@ class ReconnectModelTest(unittest.TestCase):
     that a returning browser presents to reclaim its seat."""
 
     def setUp(self):
-        self.game = Game()
+        self.game = Game('scotland_yard')
         self.craig = self.game.add_to_lobby('Craig', 's1', '#ff0000')
         self.dana = self.game.add_to_lobby('Dana', 's2', '#00ff00')
 
@@ -168,7 +168,7 @@ class ReconnectModelTest(unittest.TestCase):
 
 class OfflineLobbyTest(unittest.TestCase):
     def setUp(self):
-        self.game = Game()
+        self.game = Game('scotland_yard')
         self.game.add_to_lobby('Craig', 's1', '#ff0000')
         self.game.add_to_lobby('Dana', 's2', '#00ff00')
         self.game.set_mrx('s2')
@@ -207,7 +207,7 @@ class HistoryTest(unittest.TestCase):
     every player at once, skips included."""
 
     def setUp(self):
-        self.game = Game()
+        self.game = Game('scotland_yard')
         self.game.add_to_lobby('Craig', 's1', '#111111')
         self.game.add_to_lobby('Dana', 's2', '#2244cc')
         self.game.set_mrx('s2')
@@ -263,13 +263,13 @@ class HistoryTest(unittest.TestCase):
 
 class LobbyIpTest(unittest.TestCase):
     def test_entry_carries_the_joiners_ip(self):
-        game = Game()
+        game = Game('scotland_yard')
         e = game.add_to_lobby('Craig', 's1', '#111111', ip='192.168.1.23')
         self.assertEqual(e['ip'], '192.168.1.23')
         self.assertEqual(game.lobby_state()[0]['ip'], '192.168.1.23')
 
     def test_rebind_updates_the_ip(self):
-        game = Game()
+        game = Game('scotland_yard')
         e = game.add_to_lobby('Craig', 's1', '#111111', ip='192.168.1.23')
         game.rebind(e['token'], 's9', ip='192.168.1.50')
         self.assertEqual(e['ip'], '192.168.1.50')
@@ -279,7 +279,7 @@ class OptionsTest(unittest.TestCase):
     """The host tunes the game from the lobby; defaults match the classic rules."""
 
     def setUp(self):
-        self.game = Game()
+        self.game = Game('scotland_yard')
 
     def test_defaults_match_the_classic_game(self):
         self.assertEqual(self.game.options['detective_tickets'], {'taxi': 10, 'bus': 8, 'underground': 4})
@@ -356,7 +356,7 @@ class OptionsTest(unittest.TestCase):
 
 class ReadyTest(unittest.TestCase):
     def setUp(self):
-        self.game = Game()
+        self.game = Game('scotland_yard')
         self.game.add_to_lobby('Craig', 's1', '#111111')
         self.game.add_to_lobby('Dana', 's2', '#2244cc')
 
@@ -378,7 +378,7 @@ class ChatTest(unittest.TestCase):
     """Detectives talk among themselves; Mr X hears only what they choose to share."""
 
     def setUp(self):
-        self.game = Game()
+        self.game = Game('scotland_yard')
         self.game.add_to_lobby('Craig', 's1', '#111111')
         self.game.add_to_lobby('Dana', 's2', '#2244cc')
         self.game.add_to_lobby('Sam', 's3', '#22aa33')
@@ -406,7 +406,7 @@ class LobbyChatTest(unittest.TestCase):
     """Everyone in the lobby talks in one open channel."""
 
     def setUp(self):
-        self.game = Game()
+        self.game = Game('scotland_yard')
         self.game.add_to_lobby('Craig', 's1', '#111111')
 
     def test_messages_carry_the_sender_and_a_number(self):
@@ -427,7 +427,7 @@ class LobbyChatTest(unittest.TestCase):
 
 class UnlimitedOptionTest(unittest.TestCase):
     def setUp(self):
-        self.game = Game()
+        self.game = Game('scotland_yard')
         self.game.add_to_lobby('Craig', 's1', '#111111')
         self.game.add_to_lobby('Dana', 's2', '#2244cc')
         self.game.set_mrx('s1')
@@ -476,13 +476,13 @@ class ColorNudgeTest(unittest.TestCase):
         self.assertEqual(distinct_color('#ABCDEF', []), '#abcdef')
 
     def test_join_with_a_taken_colour_is_nudged(self):
-        g = Game()
+        g = Game('scotland_yard')
         g.add_to_lobby('Craig', 's1', '#e3b23c')
         e = g.add_to_lobby('Dana', 's2', '#e3b23c')
         self.assertGreaterEqual(color_distance(e['color'], '#e3b23c'), TOO_CLOSE)
 
     def test_set_color_returns_the_stored_colour(self):
-        g = Game()
+        g = Game('scotland_yard')
         g.add_to_lobby('Craig', 's1', '#e3b23c')
         g.add_to_lobby('Dana', 's2', '#1144cc')
         got = g.set_color('s2', '#e3b23c')
@@ -490,12 +490,12 @@ class ColorNudgeTest(unittest.TestCase):
         self.assertGreaterEqual(color_distance(got, '#e3b23c'), TOO_CLOSE)
 
     def test_own_colour_does_not_count_as_taken(self):
-        g = Game()
+        g = Game('scotland_yard')
         g.add_to_lobby('Craig', 's1', '#e3b23c')
         self.assertEqual(g.set_color('s1', '#e3b23c'), '#e3b23c')
 
     def test_offline_seats_still_count(self):
-        g = Game()
+        g = Game('scotland_yard')
         g.add_to_lobby('Craig', 's1', '#e3b23c')
         g.set_online('s1', False)
         e = g.add_to_lobby('Dana', 's2', '#e3b23c')
@@ -504,20 +504,20 @@ class ColorNudgeTest(unittest.TestCase):
 
 class SystemChatTest(unittest.TestCase):
     def test_entry_shape(self):
-        g = Game()
+        g = Game('scotland_yard')
         msg = g.add_system_chat('Craig', '#111111', 'joined the lobby')
         self.assertEqual(msg, {'n': 1, 'system': True, 'name': 'Craig', 'color': '#111111', 'text': 'joined the lobby'})
         self.assertEqual(g.lobby_chat, [msg])
 
     def test_system_lines_share_the_cap_and_rematch(self):
-        g = Game()
+        g = Game('scotland_yard')
         g.add_to_lobby('Craig', 's1', '#111111')
         g.add_system_chat('Craig', '#111111', 'joined the lobby')
         g.add_lobby_chat('s1', 'hi')
         self.assertEqual(len(g.fresh_for_rematch().lobby_chat), 2)
 
     def test_set_mrx_reports_whether_anything_changed(self):
-        g = Game()
+        g = Game('scotland_yard')
         g.add_to_lobby('Craig', 's1', '#111111')
         self.assertTrue(g.set_mrx('s1')[0])
         self.assertFalse(g.set_mrx('s1')[0])
@@ -525,7 +525,7 @@ class SystemChatTest(unittest.TestCase):
 
 class ReadySummaryTest(unittest.TestCase):
     def test_offline_seats_are_not_counted(self):
-        g = Game()
+        g = Game('scotland_yard')
         g.add_to_lobby('Craig', 's1', '#111111'); g.add_to_lobby('Dana', 's2', '#2244cc')
         g.set_ready('s1', True); g.set_online('s2', False)
         self.assertEqual(g.ready_summary(), (1, 1))
@@ -554,7 +554,7 @@ class CharacterNamesTest(unittest.TestCase):
         self.assertIsNotNone(self.g.add_to_lobby('Gus', 's4', '#22aa33'))
 
     def test_scotland_yard_still_takes_any_name(self):
-        g = Game()
+        g = Game('scotland_yard')
         self.assertEqual(g.free_names('detective'), [])
         self.assertIsNotNone(g.add_to_lobby('Craig', 's1', '#111111'))
 
@@ -571,7 +571,7 @@ class CharacterNamesTest(unittest.TestCase):
         self.assertEqual(self.g.set_mrx('s1'), (False, []))
 
     def test_scotland_yard_set_mrx_keeps_names(self):
-        g = Game(); g.add_to_lobby('Craig', 's1', '#111111')
+        g = Game('scotland_yard'); g.add_to_lobby('Craig', 's1', '#111111')
         self.assertEqual(g.set_mrx('s1'), (True, []))
 
     def test_rename_rules(self):
@@ -579,4 +579,4 @@ class CharacterNamesTest(unittest.TestCase):
         self.assertEqual(self.g.rename('s1', 'Shawn'), (True, ''))
         self.assertFalse(self.g.rename('s2', 'Shawn')[0])      # taken
         self.assertFalse(self.g.rename('s2', 'Yang')[0])       # wrong role list
-        self.assertFalse(Game().rename('s1', 'Bob')[0])        # free-entry theme: no rename
+        self.assertFalse(Game('scotland_yard').rename('s1', 'Bob')[0])        # free-entry theme: no rename

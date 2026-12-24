@@ -45,7 +45,7 @@ Optional environment variables:
 
 ### Themes
 
-Before anyone joins, the join screen offers a choice of skin: **Scotland Yard** (the default) or **Psychland Yard**. The first join locks it for the game; every connected page re-skins at once. New game and Reset both keep the theme, and because Reset empties the lobby the buttons come back then.
+Before anyone joins, the join screen offers a choice of skin: **Psychland Yard** (the default) or **Scotland Yard**. The first join locks it for the game; every connected page re-skins at once. New game and Reset both keep the theme, and because Reset empties the lobby the buttons come back then.
 
 Every setting word lives in a theme file under `themes/` (`scotland_yard.json` is the base; any key another theme leaves out falls back to it): title and tagline, the role words, the names of the transport modes (long and short forms), the how-to text, chat labels, win and loss lines, and the server's rejection messages. To add a third theme, copy `themes/psych.json`, change what differs, and restart.
 

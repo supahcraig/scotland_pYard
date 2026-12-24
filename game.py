@@ -31,9 +31,11 @@ def copy_options(options):
 # ----------------------------------------------------------------- themes
 # Every setting word (title, role names, transport names, chat labels, win
 # lines) comes from a theme file in themes/. Scotland Yard is the base; any
-# key another theme leaves out falls back to it.
+# key another theme leaves out falls back to it. A fresh game opens in the
+# default theme; the host can switch while the lobby is empty.
 THEME_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'themes')
-DEFAULT_THEME = 'scotland_yard'
+BASE_THEME = 'scotland_yard'
+DEFAULT_THEME = 'psych'
 
 
 def _merge(base, over):
@@ -54,8 +56,8 @@ def load_themes(extra=None):
                 t = json.load(f)
             raw[t['id']] = t
     raw.update(extra or {})
-    base = raw[DEFAULT_THEME]
-    return {tid: (_merge(base, t) if tid != DEFAULT_THEME else t) for tid, t in raw.items()}
+    base = raw[BASE_THEME]
+    return {tid: (_merge(base, t) if tid != BASE_THEME else t) for tid, t in raw.items()}
 
 
 THEMES = load_themes()
@@ -127,10 +129,10 @@ def distinct_color(wanted, taken):
 
 
 class Game:
-    def __init__(self):
+    def __init__(self, theme_id=DEFAULT_THEME):
         self.players = []
         self.options = copy_options(DEFAULT_OPTIONS)
-        self.theme_id = DEFAULT_THEME
+        self.theme_id = theme_id
 
         # initial conditions
         self.starting_locations = [13, 26, 29, 34, 50, 53, 91, 94, 103, 112, 117, 132, 138, 141, 155, 174, 197, 198]

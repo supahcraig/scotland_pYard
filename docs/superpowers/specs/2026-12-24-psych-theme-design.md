@@ -129,7 +129,7 @@ missing from another theme falls back to the Scotland Yard value;
 strings use `roles.mrx` ("You are the suspect"); the badge uses
 `roles.mrx_short` ("Suspect").
 
-`game.py`: `THEMES = load_themes()` (dict id → merged theme), `DEFAULT_THEME = 'scotland_yard'`,
+`game.py`: `THEMES = load_themes()` (dict id → merged theme), `BASE_THEME = 'scotland_yard'` (merge base), `DEFAULT_THEME = 'psych'` (what a fresh game opens in; changed from Scotland Yard at the user's request after seeing it run),
 `Game.theme_id`, `Game.theme` (property → `THEMES[theme_id]`),
 `set_theme(theme_id) -> (ok, reason)`: refused if the lobby is not empty
 or the id is unknown. `fresh_for_rematch` copies `theme_id`.

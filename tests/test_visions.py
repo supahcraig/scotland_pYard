@@ -25,7 +25,7 @@ class VisionTest(unittest.TestCase):
     def test_none_without_shawn_or_with_gift_off_or_in_scotland_yard(self):
         self.assertEqual(psych_game(names=('Gus',)).plan_visions(), [])
         self.assertEqual(psych_game(gift=False).plan_visions(), [])
-        g = Game(); g.add_to_lobby('X', 's0', '#111111'); g.set_mrx('s0'); g.add_to_lobby('Shawn', 's1', '#2244cc')
+        g = Game('scotland_yard'); g.add_to_lobby('X', 's0', '#111111'); g.set_mrx('s0'); g.add_to_lobby('Shawn', 's1', '#2244cc')
         g.create_players_from_lobby(); self.assertEqual(g.plan_visions(), [])
 
     def test_begin_round_fires_once_per_planned_round(self):

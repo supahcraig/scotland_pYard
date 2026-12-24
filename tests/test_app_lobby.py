@@ -11,7 +11,7 @@ def events(received, name):
 
 class LobbySocketTest(unittest.TestCase):
     def setUp(self):
-        appmod.game = Game()
+        appmod.game = Game('scotland_yard')
         self.clients = []
 
     def tearDown(self):
