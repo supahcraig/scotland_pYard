@@ -694,3 +694,35 @@ class SystemChatSocketTest(LobbySocketTest):
         c3 = self.connect(); c3.emit('rejoin', {'token': token})
         appmod.announce_offline_if_still(token)      # the grace timer firing late
         self.assertEqual(self.sys_lines(c1.get_received()), [])
+
+
+class TypingSocketTest(ChatSocketTest):
+    """Typing is relayed to whoever would read the message."""
+
+    def test_lobby_typing_reaches_everyone_but_the_typist(self):
+        c1, c2, c3 = self.connect(), self.connect(), self.connect()
+        self.join(c1, 'Craig'); self.join(c2, 'Dana', '#2244cc')
+        c3.get_received()
+        c2.emit('typing', {'chat': 'lobby'})
+        self.assertEqual(events(c1.get_received(), 'typing'), [{'name': 'Dana', 'color': '#2244cc', 'chat': 'lobby'}])
+        self.assertEqual(events(c2.get_received(), 'typing'), [])
+        self.assertEqual(events(c3.get_received(), 'typing')[0]['name'], 'Dana')   # spectators hear, like lobby chat
+
+    def test_game_typing_reaches_detectives_never_mrx(self):
+        mrx, dana, sam = self.start_three()
+        dana.emit('typing', {'chat': 'game'})
+        self.assertEqual(events(sam.get_received(), 'typing')[0]['chat'], 'game')
+        self.assertEqual(events(mrx.get_received(), 'typing'), [])
+        self.assertEqual(events(dana.get_received(), 'typing'), [])
+
+    def test_mrx_typing_in_game_chat_is_rejected(self):
+        mrx, dana, sam = self.start_three()
+        mrx.emit('typing', {'chat': 'game'})
+        self.assertTrue(events(mrx.get_received(), 'action_rejected'))
+        self.assertEqual(events(dana.get_received(), 'typing'), [])
+
+    def test_unseated_or_wrong_phase_typing_is_ignored(self):
+        c1 = self.connect()
+        c1.emit('typing', {'chat': 'lobby'})
+        self.assertEqual(events(c1.get_received(), 'typing'), [])
+        self.assertEqual(events(c1.get_received(), 'action_rejected'), [])

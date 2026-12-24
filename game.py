@@ -438,6 +438,10 @@ class Game:
     def chat_recipients(self, msg):
         return [p for p in self.players if not p.mrx or msg['to_mrx']]
 
+    def typing_recipients(self, player):
+        """Who sees that this detective is typing: the other detectives."""
+        return [p for p in self.players if not p.mrx and p is not player]
+
     def finish(self, message):
         self.finished = True
         self.result = message

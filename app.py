@@ -583,6 +583,28 @@ def handle_chat(data):
         emit('chat', msg, room=r.sid)
 
 
+@socketio.on('typing')
+def handle_typing(data):
+    """Somebody is mid-sentence. Relayed to whoever would read the message
+    and nobody else: Mr X never learns that the detectives are plotting."""
+    chat = (data or {}).get('chat')
+    if chat == 'lobby':
+        entry = game._lobby_entry(request.sid)
+        if game.started or not entry:
+            return
+        emit('typing', {'name': entry['name'], 'color': entry['color'], 'chat': 'lobby'},
+             broadcast=True, include_self=False)
+    elif chat == 'game':
+        p = game.player_for_sid(request.sid)
+        if not game.started or p is None:
+            return
+        if p.mrx:
+            reject('Mr X does not get to join the detectives\' chat')
+            return
+        for r in game.typing_recipients(p):
+            emit('typing', {'name': p.name, 'color': p.color, 'chat': 'game'}, room=r.sid)
+
+
 
 if __name__ == '__main__':
     log_to_file(LOG_FILE)
