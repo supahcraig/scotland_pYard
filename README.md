@@ -43,6 +43,14 @@ Optional environment variables:
   that too.  Useful inside Docker, where the detected IP is the container's rather than the host's:
   `docker run -d -p 5000:5000 -e GAME_HOST=scotlandyard scotland-pyard`
 
+### Themes
+
+Before anyone joins, the join screen offers a choice of skin: **Scotland Yard** (the default) or **Psychland Yard**. The first join locks it for the game; every connected page re-skins at once. New game and Reset both keep the theme, and because Reset empties the lobby the buttons come back then.
+
+Every setting word lives in a theme file under `themes/` (`scotland_yard.json` is the base; any key another theme leaves out falls back to it): title and tagline, the role words, the names of the transport modes (long and short forms), the how-to text, chat labels, win and loss lines, and the server's rejection messages. To add a third theme, copy `themes/psych.json`, change what differs, and restart.
+
+In **Psychland Yard** the board is Santa Barbara, players pick a character from a list instead of typing a name, and one name can be held by one player at a time: detectives choose from Shawn, Gus, Lassie, Jules, Chief Vick, Henry, Woody, Buzz, Declan, Mary Lightly, Mackintosh and Staley; whoever becomes the suspect gets a suspect name (Yang, Despereaux, Yin, Allison, The Mantis, Ewan, Uncle Jack) and gets their detective name back if demoted. You can change your own character from the dropdown in your roster row. Transport is On Foot, The Blueberry, Lassie's Cruiser and Henry's Fishing Boat; the black ticket is a Pineapple. The title is set in Dateline Bold (the file in `static/fonts/` is served to players) in Psych green. **Shawn's Gift** is a host option, on by default and only shown in this theme: if Shawn is a detective, three times a game a vision from Shawn lands in the SBPD chat. It is 80s pop-culture nonsense and tells the detectives nothing about where the suspect is.
+
 ### Players join the game
 
 Each player enters a name, picks a colour, and presses `Join`.  Everyone lands in the lobby as a detective.
