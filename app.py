@@ -243,6 +243,9 @@ def handle_join_lobby(data):
         return
 
     entry = game.add_to_lobby(data['name'], request.sid, data['color'], ip=client_ip())
+    if entry is None:
+        reject(f"{data['name']} is taken or not on the list")
+        return
     emit('you_joined', {'sid': request.sid, 'is_host': is_host(), 'token': entry['token']}, room=request.sid)
     broadcast_lobby()
     system_line(entry, 'joined the lobby')
@@ -282,10 +285,32 @@ def handle_claim_mrx(data):
         reject('That player is not in the lobby')
         return
 
-    changed = game.set_mrx(target)
+    changed, renames = game.set_mrx(target)
     broadcast_lobby()
+    for old, new in renames:
+        e = game._lobby_entry_by_name(new)
+        system_line({'name': old, 'color': e['color'] if e else ''}, f'is now {new}')
     if changed:
-        system_line(game._lobby_entry(target), 'is now Mr X')
+        system_line(game._lobby_entry(target), theme_string('is_now_mrx'))
+
+
+@socketio.on('rename')
+def handle_rename(data):
+    """Pick another character from the theme's list, lobby only."""
+    if game.started:
+        reject('The game has already started')
+        return
+    entry = game._lobby_entry(request.sid)
+    if not entry:
+        reject('Join the lobby first')
+        return
+    old = entry['name']
+    ok, reason = game.rename(request.sid, str((data or {}).get('name', '')))
+    if not ok:
+        reject(reason)
+        return
+    broadcast_lobby()
+    system_line({'name': old, 'color': entry['color']}, f"is now {entry['name']}")
 
 
 @socketio.on('lobby_chat')

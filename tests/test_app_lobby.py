@@ -766,3 +766,31 @@ class ThemeSocketTest(LobbySocketTest):
         self.assertIn('data-theme="psych"', html)
         self.assertIn('<title>psychland yard</title>', html)
         self.assertIn('Fishing Boat', html)   # THEME json embedded (tojson escapes the apostrophe)
+
+
+class CharacterSocketTest(LobbySocketTest):
+    # The theme is set inside each test: this class inherits the Scotland
+    # Yard tests above, which must keep running under the default theme.
+    def psych(self):
+        appmod.game.set_theme('psych')
+        return self.connect(), self.connect()
+
+    def test_taken_name_is_rejected_with_reason(self):
+        c1, c2 = self.psych()
+        self.join(c1, 'Shawn')
+        c2.emit('join_lobby', {'name': 'Shawn', 'color': '#2244cc'})
+        self.assertIn('taken', events(c2.get_received(), 'action_rejected')[0]['reason'].lower())
+
+    def test_claiming_suspect_renames_and_announces(self):
+        c1, c2 = self.psych()
+        self.join(c1, 'Gus'); self.join(c2, 'Jules')
+        c1.emit('claim_mrx', {})
+        lines = [(m['name'], m['text']) for m in events(c2.get_received(), 'lobby_chat') if m.get('system')]
+        self.assertIn(('Gus', 'is now Yang'), lines)
+        self.assertIn(('Yang', 'is now the suspect'), lines)
+
+    def test_rename_event(self):
+        c1, c2 = self.psych()
+        self.join(c1, 'Gus'); self.join(c2, 'Jules')
+        c1.emit('rename', {'name': 'Shawn'})
+        self.assertEqual(events(c2.get_received(), 'lobby_updated')[-1]['lobby'][0]['name'], 'Shawn')

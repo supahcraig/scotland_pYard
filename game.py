@@ -328,6 +328,8 @@ class Game:
     def add_to_lobby(self, name, sid, color, ip=None):
         # The token is the player's identity across refreshes; the sid is
         # only where they can be reached right now.
+        if self.theme['names'] is not None and name not in self.free_names('detective'):
+            return None
         color = distinct_color(color, [e['color'] for e in self.lobby])
         entry = {'name': name, 'sid': sid, 'color': color, 'role': 'detective',
                  'token': secrets.token_urlsafe(16), 'online': True, 'ip': ip, 'ready': False}
@@ -364,15 +366,63 @@ class Game:
     def remove_from_lobby(self, sid):
         self.lobby = [e for e in self.lobby if e['sid'] != sid]
 
+    def free_names(self, role):
+        """Characters on the theme's list for this role that nobody holds.
+        Empty in a free-entry theme."""
+        names = self.theme['names']
+        if names is None:
+            return []
+        taken = {e['name'] for e in self.lobby}
+        return [n for n in names['detectives' if role == 'detective' else 'mrx'] if n not in taken]
+
     def set_mrx(self, sid):
-        # Claiming Mr X is a replace, so there is never more than one.
-        # Returns whether anybody's role actually changed.
+        """Claiming Mr X is a replace, so there is never more than one.
+        In a theme with character lists the new Mr X takes a villain name and
+        the old one gets their detective name back. Returns (changed, renames)
+        where renames is a list of (old_name, new_name)."""
         changed = False
+        renames = []
+        demoted = []
+        promoted = None
         for e in self.lobby:
             role = 'mrx' if e['sid'] == sid else 'detective'
-            changed = changed or e['role'] != role
+            if e['role'] != role:
+                changed = True
+                (demoted.append(e) if role == 'detective' else None)
+                promoted = e if role == 'mrx' else promoted
             e['role'] = role
-        return changed
+        if self.theme['names'] is None or not changed:
+            return changed, renames
+        # release first, so the names come free before they are handed out
+        if promoted is not None:
+            promoted['was'] = promoted['name']
+            promoted['name'] = None
+        for e in demoted:
+            old = e['name']
+            e['name'] = None
+            free = self.free_names('detective')
+            want = e.pop('was', None)
+            new = want if want in free else (free[0] if free else old)
+            e['name'] = new
+            if new != old:
+                renames.append((old, new))
+        if promoted is not None:
+            old = promoted['was']
+            free = self.free_names('mrx')
+            promoted['name'] = free[0] if free else old
+            if promoted['name'] != old:
+                renames.append((old, promoted['name']))
+        return changed, renames
+
+    def rename(self, sid, name):
+        """A player picks another character from the list for their role."""
+        entry = self._lobby_entry(sid)
+        if entry is None or self.theme['names'] is None:
+            return False, 'Names cannot be changed in this theme'
+        if name not in self.free_names(entry['role']):
+            return False, f'{name} is taken or not on the list'
+        entry['name'] = name
+        return True, ''
 
     def set_ready(self, sid, ready):
         entry = self._lobby_entry(sid)

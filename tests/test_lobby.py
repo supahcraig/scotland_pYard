@@ -510,8 +510,8 @@ class SystemChatTest(unittest.TestCase):
     def test_set_mrx_reports_whether_anything_changed(self):
         g = Game()
         g.add_to_lobby('Craig', 's1', '#111111')
-        self.assertTrue(g.set_mrx('s1'))
-        self.assertFalse(g.set_mrx('s1'))
+        self.assertTrue(g.set_mrx('s1')[0])
+        self.assertFalse(g.set_mrx('s1')[0])
 
 
 class ReadySummaryTest(unittest.TestCase):
@@ -527,3 +527,47 @@ class ThemedStringsTest(unittest.TestCase):
         g = Game(); g.set_theme('psych')
         g.add_to_lobby('Shawn', 's1', '#111111')
         self.assertEqual(g.can_start()[1], 'Nobody has claimed the suspect yet')
+
+
+class CharacterNamesTest(unittest.TestCase):
+    def setUp(self):
+        self.g = Game(); self.g.set_theme('psych')
+
+    def test_free_names_shrink_as_people_join(self):
+        self.g.add_to_lobby('Shawn', 's1', '#111111')
+        self.assertNotIn('Shawn', self.g.free_names('detective'))
+        self.assertEqual(self.g.free_names('mrx')[0], 'Yang')
+
+    def test_join_needs_a_free_listed_name(self):
+        self.g.add_to_lobby('Shawn', 's1', '#111111')
+        self.assertIsNone(self.g.add_to_lobby('Shawn', 's2', '#2244cc'))
+        self.assertIsNone(self.g.add_to_lobby('Craig', 's3', '#2244cc'))
+        self.assertIsNotNone(self.g.add_to_lobby('Gus', 's4', '#22aa33'))
+
+    def test_scotland_yard_still_takes_any_name(self):
+        g = Game()
+        self.assertEqual(g.free_names('detective'), [])
+        self.assertIsNotNone(g.add_to_lobby('Craig', 's1', '#111111'))
+
+    def test_becoming_suspect_takes_a_suspect_name_and_demotion_restores(self):
+        self.g.add_to_lobby('Gus', 's1', '#111111'); self.g.add_to_lobby('Jules', 's2', '#2244cc')
+        changed, renames = self.g.set_mrx('s1')
+        self.assertTrue(changed); self.assertEqual(renames, [('Gus', 'Yang')])
+        changed, renames = self.g.set_mrx('s2')
+        self.assertEqual(sorted(renames), [('Jules', 'Yang'), ('Yang', 'Gus')])
+        self.assertEqual(self.g._lobby_entry('s1')['name'], 'Gus')
+
+    def test_set_mrx_again_changes_nothing(self):
+        self.g.add_to_lobby('Gus', 's1', '#111111'); self.g.set_mrx('s1')
+        self.assertEqual(self.g.set_mrx('s1'), (False, []))
+
+    def test_scotland_yard_set_mrx_keeps_names(self):
+        g = Game(); g.add_to_lobby('Craig', 's1', '#111111')
+        self.assertEqual(g.set_mrx('s1'), (True, []))
+
+    def test_rename_rules(self):
+        self.g.add_to_lobby('Gus', 's1', '#111111'); self.g.add_to_lobby('Jules', 's2', '#2244cc')
+        self.assertEqual(self.g.rename('s1', 'Shawn'), (True, ''))
+        self.assertFalse(self.g.rename('s2', 'Shawn')[0])      # taken
+        self.assertFalse(self.g.rename('s2', 'Yang')[0])       # wrong role list
+        self.assertFalse(Game().rename('s1', 'Bob')[0])        # free-entry theme: no rename
