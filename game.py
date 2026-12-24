@@ -13,6 +13,7 @@ DEFAULT_OPTIONS = {
     'rounds': 24,
 }
 MAX_TICKETS = 99
+LOBBY_CHAT_KEEP = 100
 MAX_ROUNDS = 99
 
 
@@ -47,6 +48,8 @@ class Game:
 
         # Detectives' chat. Mr X only ever sees messages flagged to_mrx.
         self.chat = []
+        # Open chat in the lobby: everyone sees everything. Kept across a rematch.
+        self.lobby_chat = []
 
     def get_game_state(self):
         pass
@@ -327,6 +330,13 @@ class Game:
         self.chat.append(msg)
         return msg
 
+    def add_lobby_chat(self, sid, text):
+        entry = self._lobby_entry(sid)
+        msg = {'n': len(self.lobby_chat) + 1, 'from': entry['name'], 'color': entry['color'], 'text': text}
+        self.lobby_chat.append(msg)
+        del self.lobby_chat[:-LOBBY_CHAT_KEEP]
+        return msg
+
     def chat_for(self, player):
         """The messages this player is allowed to see."""
         if player.mrx:
@@ -354,6 +364,7 @@ class Game:
         fresh = Game()
         fresh.lobby = [dict(e, ready=False) for e in self.lobby]
         fresh.options = copy_options(self.options)
+        fresh.lobby_chat = list(self.lobby_chat)
         return fresh
 
     def check_for_win(self):

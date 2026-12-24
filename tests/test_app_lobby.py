@@ -581,3 +581,44 @@ class ChatSocketTest(LobbySocketTest):
         mrx, dana, sam = self.start_three()
         dana.emit('message', {'text': 'leak'})
         self.assertEqual(events(mrx.get_received(), 'message'), [])
+
+
+class LobbyChatSocketTest(LobbySocketTest):
+    def test_lobby_message_reaches_everyone_including_the_unjoined(self):
+        c1, c2, c3 = self.connect(), self.connect(), self.connect()
+        self.join(c1, 'Craig'); self.join(c2, 'Dana')
+        c3.get_received()
+        c1.emit('lobby_chat', {'text': 'Who wants to be Mr X?'})
+        for c in (c1, c2, c3):
+            msgs = events(c.get_received(), 'lobby_chat')
+            self.assertEqual(msgs[0]['from'], 'Craig')
+            self.assertEqual(msgs[0]['text'], 'Who wants to be Mr X?')
+
+    def test_you_must_be_in_the_lobby_to_post(self):
+        c1 = self.connect()
+        c1.emit('lobby_chat', {'text': 'hello?'})
+        self.assertTrue(events(c1.get_received(), 'action_rejected'))
+        self.assertEqual(appmod.game.lobby_chat, [])
+
+    def test_blank_text_is_rejected(self):
+        c1 = self.connect()
+        self.join(c1, 'Craig')
+        c1.emit('lobby_chat', {'text': '  '})
+        self.assertTrue(events(c1.get_received(), 'action_rejected'))
+
+    def test_lobby_payload_carries_the_history(self):
+        c1 = self.connect()
+        self.join(c1, 'Craig')
+        c1.emit('lobby_chat', {'text': 'first'})
+        c1.get_received()
+        c2 = self.connect()
+        lobby = events(self.join(c2, 'Dana'), 'lobby_updated')[-1]
+        self.assertEqual([m['text'] for m in lobby['lobby_chat']], ['first'])
+
+    def test_lobby_chat_closes_once_the_game_starts(self):
+        c1, c2 = self.connect(), self.connect()
+        self.join(c1, 'Craig'); self.join(c2, 'Dana')
+        c2.emit('claim_mrx', {}); c1.emit('start_game', {})
+        c1.get_received(); c2.get_received()
+        c1.emit('lobby_chat', {'text': 'late'})
+        self.assertTrue(events(c1.get_received(), 'action_rejected'))

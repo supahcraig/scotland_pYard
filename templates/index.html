@@ -91,6 +91,15 @@
                     <p>On your turn, click a highlighted stop on the map to move there, or use the buttons under the banner.</p>
                 </div>
             </div>
+
+            <div class="panel chat lobby-chat">
+                <h2>Lobby chat</h2>
+                <div id="lobbyChatLog" class="chat-log open"></div>
+                <form id="lobbyChatForm" class="chat-form" onsubmit="sendLobbyChat(event)">
+                    <input type="text" id="lobbyChatText" class="sy-input" maxlength="280" placeholder="Say something to everyone" autocomplete="off">
+                    <button class="sy-btn small" type="submit">Send</button>
+                </form>
+            </div>
         </section>
 
         <!-- ============================================================= game -->
@@ -256,6 +265,8 @@
                 gameOptions = data.options;
                 renderOptions(data);
             }
+            if (Array.isArray(data.lobby_chat)) renderLobbyChat(data.lobby_chat);
+            document.getElementById('lobbyChatForm').style.display = (mySid && !data.started) ? 'flex' : 'none';
             const roster = document.getElementById('roster');
             roster.innerHTML = '';
 
@@ -887,6 +898,42 @@
             log.scrollTop = log.scrollHeight;
         }
 
+        // ---- lobby chat: one open channel, everyone sees everything
+        function renderLobbyChat(messages) {
+            const log = document.getElementById('lobbyChatLog');
+            const atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 8;
+            log.innerHTML = '';
+            messages.forEach(appendLobbyChat);
+            if (atBottom) log.scrollTop = log.scrollHeight;
+        }
+
+        function appendLobbyChat(msg) {
+            const log = document.getElementById('lobbyChatLog');
+            const row = document.createElement('div');
+            row.className = 'msg shared';
+            const who = document.createElement('span');
+            who.className = 'who';
+            who.style.color = msg.color;
+            who.textContent = msg.from;
+            const text = document.createElement('span');
+            text.className = 'text';
+            text.textContent = msg.text;
+            row.appendChild(who);
+            row.appendChild(text);
+            log.appendChild(row);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function sendLobbyChat(event) {
+            event.preventDefault();
+            if (!mySid) { showMessage('Join the lobby to chat', true); return; }
+            const input = document.getElementById('lobbyChatText');
+            const text = input.value.trim();
+            if (!text) return;
+            socket.emit('lobby_chat', { text: text });
+            input.value = '';
+        }
+
         function clearChat() {
             document.getElementById('chatLog').innerHTML = '';
             document.getElementById('chatPanel').style.display = 'none';
@@ -940,6 +987,7 @@
                 if (lastLobby) renderOptions(lastLobby);   // put back what the server actually holds
             });
 
+            socket.on('lobby_chat', appendLobbyChat);
             socket.on('chat', appendChat);
             socket.on('chat', showChatPanel);
 

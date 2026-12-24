@@ -161,12 +161,16 @@ def lobby_payload():
             'can_start': ok,
             'reason': reason,
             'ready': list(game.ready_summary()),
+            'lobby_chat': game.lobby_chat,
             'options': game.options,
             'share_urls': share_urls()}
 
 
 def broadcast_lobby():
     emit('lobby_updated', lobby_payload(), broadcast=True)
+
+
+CHAT_MAX = 280
 
 
 def reject(reason):
@@ -238,6 +242,26 @@ def handle_claim_mrx(data):
 
     game.set_mrx(target)
     broadcast_lobby()
+
+
+@socketio.on('lobby_chat')
+def handle_lobby_chat(data):
+    """Open chat while people gather. Anyone seated may post; everyone
+    connected hears it, joined or not."""
+    if game.started:
+        reject('The lobby chat closes once the game starts')
+        return
+    if not game._lobby_entry(request.sid):
+        reject('Join the lobby to chat')
+        return
+    text = str((data or {}).get('text', '')).strip()
+    if not text:
+        reject('Nothing to send')
+        return
+    if len(text) > CHAT_MAX:
+        reject(f'Keep it under {CHAT_MAX} characters')
+        return
+    emit('lobby_chat', game.add_lobby_chat(request.sid, text), broadcast=True)
 
 
 @socketio.on('set_ready')
@@ -495,9 +519,6 @@ def end_game(message):
     game.finish(message)
     send_positions()
     emit('game_over', game.replay_payload(), broadcast=True)
-
-
-CHAT_MAX = 280
 
 
 @socketio.on('chat')

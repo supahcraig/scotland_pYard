@@ -262,6 +262,7 @@ body.is-mrx .masthead h1::after {
     margin-bottom: 10px;
     padding-right: 4px;
 }
+.chat-log.open:empty::before { content: 'Nothing yet. Everyone in the lobby sees this.'; }
 .chat-log:empty::before {
     content: 'Nothing yet. Mr X cannot read this unless you tick the box.';
     color: var(--cream-dim);
@@ -300,6 +301,9 @@ body.is-mrx .masthead h1::after {
     align-items: center;
 }
 .chat-form .sy-input { flex: 1 1 100%; }
+.lobby-chat .chat-form .sy-input { flex: 1 1 auto; }
+.lobby-view .lobby-chat { grid-column: 2; }   /* under How to play, beside the roster */
+.lobby-chat .chat-log { max-height: 320px; }
 .chat-mrx {
     display: inline-flex;
     align-items: center;

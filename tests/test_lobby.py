@@ -391,3 +391,26 @@ class ChatTest(unittest.TestCase):
     def test_rematch_clears_the_chat(self):
         self.game.add_chat(self.dana, 'secret', to_mrx=False)
         self.assertEqual(self.game.fresh_for_rematch().chat, [])
+
+
+class LobbyChatTest(unittest.TestCase):
+    """Everyone in the lobby talks in one open channel."""
+
+    def setUp(self):
+        self.game = Game()
+        self.game.add_to_lobby('Craig', 's1', '#111111')
+
+    def test_messages_carry_the_sender_and_a_number(self):
+        msg = self.game.add_lobby_chat('s1', 'Who wants to be Mr X?')
+        self.assertEqual(msg, {'n': 1, 'from': 'Craig', 'color': '#111111', 'text': 'Who wants to be Mr X?'})
+        self.assertEqual(self.game.lobby_chat, [msg])
+
+    def test_only_the_last_hundred_are_kept(self):
+        for i in range(120):
+            self.game.add_lobby_chat('s1', f'm{i}')
+        self.assertEqual(len(self.game.lobby_chat), 100)
+        self.assertEqual(self.game.lobby_chat[0]['text'], 'm20')
+
+    def test_rematch_keeps_the_lobby_chat(self):
+        self.game.add_lobby_chat('s1', 'again?')
+        self.assertEqual([m['text'] for m in self.game.fresh_for_rematch().lobby_chat], ['again?'])

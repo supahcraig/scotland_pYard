@@ -114,7 +114,7 @@ When the game ends the server stays up and every page replays it: all markers st
 
 Before the game starts the host sets the **game options** in the lobby, which everyone can see: each side's starting tickets (detectives: taxi 10, bus 8, tube 4; Mr X: 25 of each plus 2 incognito), the number of rounds (24), and the Mr X moves on which he is revealed (3, 8, 13, 18, 24). They lock when the game starts and carry over to a New game. Each player can tick **Ready**, and the host's lobby message counts how many are.
 
-During the game the detectives have a **chat** of their own in the sidebar. Mr X cannot read it or post to it. Each message has an *Also tell Mr X* box, off by default, that sends that one message to him as well; messages he has not seen are shaded, and the ones he has are tagged. Mr X gets a read-only panel that appears only once something is sent his way. The chat is replayed to a page that refreshes, filtered the same way.
+The lobby has an open **chat** that everyone sees, for sorting out who plays whom; it stays through a New game and clears on Reset. During the game the detectives have a **chat** of their own in the sidebar. Mr X cannot read it or post to it. Each message has an *Also tell Mr X* box, off by default, that sends that one message to him as well; messages he has not seen are shaded, and the ones he has are tagged. Mr X gets a read-only panel that appears only once something is sent his way. The chat is replayed to a page that refreshes, filtered the same way.
 
 On your turn the legal destinations are ringed on the map, coloured by ticket type, and can be clicked to move; where two ticket types reach the same stop a small picker asks which to use. The move buttons under the turn banner do the same thing.
 
