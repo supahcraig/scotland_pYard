@@ -15,6 +15,8 @@ DEFAULT_OPTIONS = {
     'reveal_moves': [3, 8, 13, 18, 24],
     'rounds': 24,
     'unlimited_detective_tickets': False,
+    # Psych theme only: Shawn's visions in the detectives' chat
+    'shawns_gift': True,
 }
 MAX_TICKETS = 99
 LOBBY_CHAT_KEEP = 100
@@ -151,6 +153,11 @@ class Game:
 
         # Detectives' chat. Mr X only ever sees messages flagged to_mrx.
         self.chat = []
+        # Shawn's Gift: round starts (0 = the start of the game) on which a
+        # vision lands in the detectives' chat, and how many have begun
+        self.vision_rounds = []
+        self.round_starts = 0
+        self._vision_lines = []
         # Open chat in the lobby: everyone sees everything. Kept across a rematch.
         self.lobby_chat = []
 
@@ -190,6 +197,11 @@ class Game:
         if not isinstance(unlimited, bool):
             return False, 'unlimited detective tickets must be on or off'
         clean['unlimited_detective_tickets'] = unlimited
+
+        gift = opts.get('shawns_gift', True)
+        if not isinstance(gift, bool):
+            return False, "Shawn's Gift must be on or off"
+        clean['shawns_gift'] = gift
 
         self.options = clean
         return True, ''
@@ -528,6 +540,41 @@ class Game:
         msg = {'n': len(self.lobby_chat) + 1, 'system': True, 'name': name, 'color': color, 'text': text}
         self.lobby_chat.append(msg)
         del self.lobby_chat[:-LOBBY_CHAT_KEEP]
+        return msg
+
+    # ---------------------------------------------------------- visions
+    def _gifted_player(self):
+        gift = self.theme.get('options', {}).get('shawns_gift')
+        if not gift or not self.theme.get('visions') or not self.options.get('shawns_gift'):
+            return None
+        return next((p for p in self.players if not p.mrx and p.name == gift['player']), None)
+
+    def plan_visions(self):
+        """Pick the round starts on which Shawn has a vision: three distinct
+        ones, never the very first. Empty unless the theme, the option and a
+        detective named Shawn all line up."""
+        self.vision_rounds = []
+        self._vision_lines = []
+        if self._gifted_player() is None:
+            return []
+        candidates = list(range(1, self.options['rounds']))
+        k = min(3, len(candidates))
+        self.vision_rounds = sorted(random.sample(candidates, k))
+        self._vision_lines = random.sample(self.theme['visions'], k)
+        return list(self.vision_rounds)
+
+    def begin_round(self):
+        """Called when Mr X's turn comes up. Returns the vision message to
+        send, if this round start has one, else None."""
+        self.round_starts += 1
+        if (self.round_starts - 1) not in self.vision_rounds or not self._vision_lines:
+            return None
+        shawn = self._gifted_player()
+        if shawn is None:
+            return None
+        self.vision_rounds.remove(self.round_starts - 1)
+        msg = self.add_chat(shawn, self._vision_lines.pop(), to_mrx=False)
+        msg['vision'] = True
         return msg
 
     def chat_for(self, player):

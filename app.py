@@ -444,6 +444,7 @@ def start_game(_=None):
     print('starting game...')
 
     game.create_players_from_lobby()
+    game.plan_visions()
     broadcast_lobby()
 
     for p in game.players:
@@ -525,6 +526,14 @@ def send_game_state(p):
 
 def initiate_turn():
     print('initiating turn...')
+
+    # A round begins whenever Mr X's turn comes up; Shawn may have a vision.
+    # Checked before the skip branch so a skipped Mr X still counts.
+    if game.current_turn_index == 0:
+        vision = game.begin_round()
+        if vision:
+            for r in game.chat_recipients(vision):
+                emit('chat', vision, room=r.sid)
 
     emit('update_map', {'mrx_move_log': game.players[0].move_log }, broadcast=True)
     send_positions()

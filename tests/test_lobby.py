@@ -296,6 +296,15 @@ class OptionsTest(unittest.TestCase):
         self.assertEqual(self.game.options['reveal_moves'], [2, 9, 15])
         self.assertEqual(self.game.options['detective_tickets']['taxi'], 12)
 
+    def test_shawns_gift_is_on_by_default_and_must_be_a_bool(self):
+        self.assertTrue(self.game.options['shawns_gift'])
+        opts = dict(self.game.options); del opts['shawns_gift']
+        self.assertTrue(self.game.set_options(opts)[0])
+        self.assertTrue(self.game.options['shawns_gift'])          # omitted keeps the default
+        self.assertFalse(self.game.set_options(dict(self.game.options, shawns_gift='yes'))[0])
+        self.assertTrue(self.game.set_options(dict(self.game.options, shawns_gift=False))[0])
+        self.assertFalse(self.game.options['shawns_gift'])
+
     def test_reveal_move_past_the_last_round_is_rejected(self):
         ok, reason = self.game.set_options(dict(self.game.options, rounds=10, reveal_moves=[3, 12]))
         self.assertFalse(ok)
