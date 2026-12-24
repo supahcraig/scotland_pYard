@@ -262,9 +262,9 @@ body.is-mrx .masthead h1::after {
     margin-bottom: 10px;
     padding-right: 4px;
 }
-.chat-log.open:empty::before { content: 'Nothing yet. Everyone in the lobby sees this.'; }
+.chat-log.open:empty::before { content: var(--lobby-chat-empty, 'Nothing yet. Everyone in the lobby sees this.'); }
 .chat-log:empty::before {
-    content: 'Nothing yet. Mr X cannot read this unless you tick the box.';
+    content: var(--chat-empty, 'Nothing yet. Mr X cannot read this unless you tick the box.');
     color: var(--cream-dim);
     font-style: italic;
     font-size: 0.85rem;
@@ -382,4 +382,11 @@ body.is-mrx .chat .msg.shared { border-left-color: var(--me, var(--mustard)); }
 @keyframes typing-blink {
     0%, 80%, 100% { opacity: 0.2; }
     40% { opacity: 1; }
+}
+
+/* Shawn's visions in the detectives' chat */
+.msg.vision {
+    font-style: italic;
+    border-left-color: var(--mustard);
+    background: rgba(122, 193, 66, 0.10);
 }

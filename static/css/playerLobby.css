@@ -209,3 +209,10 @@
 #startGameButton:not(:disabled):hover { background: #df4d42; }
 #startGameButton.all-ready:not(:disabled) { background: var(--bus); color: var(--cream); }
 #startGameButton.all-ready:not(:disabled):hover { background: #39a86b; }
+
+/* character picker in my own roster row */
+.roster .name select.rename {
+    padding: 4px 28px 4px 8px;
+    font-size: 0.95rem;
+    margin-right: 4px;
+}

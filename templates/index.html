@@ -29,38 +29,42 @@
             <div id="playerInfoContainer" class="panel">
                 <h2>The Lobby</h2>
 
+                <div id="themeRow" class="theme-row" style="display: none;"></div>
+
                 <div id="joinForm">
-                    <input type="text" id="usernameInput" class="sy-input" placeholder="Your name" maxlength="24"
+                    <input type="text" id="usernameInput" class="sy-input" placeholder="{{ theme.strings.join_placeholder }}" maxlength="24"
                            onkeydown="if (event.key === 'Enter') joinGame()" />
+                    <select id="usernameSelect" class="sy-input" style="display: none;"></select>
                     <input type="color" id="playerColor" class="swatch" value="#e3b23c" title="Your colour">
                     <button class="sy-btn" onclick="joinGame()">Join</button>
                 </div>
 
                 <div id="roster" class="roster">
-                    <div class="roster-empty">Nobody here yet. Enter a name to join.</div>
+                    <div class="roster-empty">{{ theme.strings.roster_empty }}</div>
                 </div>
 
                 <div id="optionsBlock" class="options">
                     <div class="options-head">Game options <span id="optionsNote" class="options-note"></span></div>
                     <div class="options-grid">
                         <div class="opt-group">
-                            <div class="opt-title">Detective tickets</div>
-                            <label>Taxi <input type="number" min="0" max="99" data-opt="detective_tickets.taxi"></label>
-                            <label>Bus <input type="number" min="0" max="99" data-opt="detective_tickets.bus"></label>
-                            <label>Tube <input type="number" min="0" max="99" data-opt="detective_tickets.underground"></label>
+                            <div class="opt-title" id="optTitleDet">{{ theme.strings.detective_tickets }}</div>
+                            <label><span data-mode="taxi">{{ theme.modes.taxi }}</span> <input type="number" min="0" max="99" data-opt="detective_tickets.taxi"></label>
+                            <label><span data-mode="bus">{{ theme.modes.bus }}</span> <input type="number" min="0" max="99" data-opt="detective_tickets.bus"></label>
+                            <label><span data-mode="underground">{{ theme.modes.underground }}</span> <input type="number" min="0" max="99" data-opt="detective_tickets.underground"></label>
                             <label class="check"><input type="checkbox" data-opt="unlimited_detective_tickets"> Unlimited</label>
                         </div>
                         <div class="opt-group">
-                            <div class="opt-title">Mr X tickets</div>
-                            <label>Taxi <input type="number" min="0" max="99" data-opt="mrx_tickets.taxi"></label>
-                            <label>Bus <input type="number" min="0" max="99" data-opt="mrx_tickets.bus"></label>
-                            <label>Tube <input type="number" min="0" max="99" data-opt="mrx_tickets.underground"></label>
-                            <label>Incognito <input type="number" min="0" max="99" data-opt="mrx_tickets.incognito"></label>
+                            <div class="opt-title" id="optTitleMrx">{{ theme.strings.mrx_tickets }}</div>
+                            <label><span data-mode="taxi">{{ theme.modes.taxi }}</span> <input type="number" min="0" max="99" data-opt="mrx_tickets.taxi"></label>
+                            <label><span data-mode="bus">{{ theme.modes.bus }}</span> <input type="number" min="0" max="99" data-opt="mrx_tickets.bus"></label>
+                            <label><span data-mode="underground">{{ theme.modes.underground }}</span> <input type="number" min="0" max="99" data-opt="mrx_tickets.underground"></label>
+                            <label><span data-mode="incognito">{{ theme.modes.incognito }}</span> <input type="number" min="0" max="99" data-opt="mrx_tickets.incognito"></label>
                         </div>
                         <div class="opt-group">
                             <div class="opt-title">Game</div>
                             <label>Rounds <input type="number" min="1" max="99" data-opt="rounds"></label>
-                            <label class="wide">Mr X revealed on moves <input type="text" data-opt="reveal_moves" placeholder="3, 8, 13, 18, 24"></label>
+                            <label class="wide"><span id="revealedOnLabel">{{ theme.strings.revealed_on }}</span> <input type="text" data-opt="reveal_moves" placeholder="3, 8, 13, 18, 24"></label>
+                            <label class="check" id="shawnsGiftRow" style="display: none;"><input type="checkbox" data-opt="shawns_gift"> <span id="shawnsGiftLabel">Shawn's Gift</span></label>
                         </div>
                     </div>
                 </div>
@@ -79,17 +83,8 @@
 
             <div class="panel">
                 <h2>How to play</h2>
-                <div class="howto">
-                    Detectives try to capture Mr X by navigating the map of London using taxis, buses, and the tube.
-                    Mr X is sneaky, and only reveals his location a handful of times during the game.
-                    Detectives have a limited number of transportation tickets of each mode, so plan your moves wisely.
-                    Work together to catch that rapscallion!
-                    <p>Anyone in the lobby can click <em>Play Mr X</em> to take the role; the host can also hand it out.
-                    The host, the first to join, sets the game options and starts the game once there is one Mr X and at
-                    least one detective. Tick <em>Ready</em> so the host knows you are set.</p>
-                    <p>Detectives have a chat of their own during the game. Mr X cannot read it unless a message is
-                    marked for him; messages he has not seen are shaded.</p>
-                    <p>On your turn, click a highlighted stop on the map to move there, or use the buttons under the banner.</p>
+                <div class="howto" id="howTo">{% for para in theme.strings.how_to %}
+                    <p>{{ para|safe }}</p>{% endfor %}
                 </div>
             </div>
 
@@ -131,27 +126,27 @@
                         <colgroup id="ledgerCols"><col class="label"></colgroup>
                         <thead><tr id="ledgerHead"><th></th></tr></thead>
                         <tbody>
-                            <tr id="ledger_row_taxi"><td class="rowlbl"><span class="pip taxi"></span>Taxi</td></tr>
-                            <tr id="ledger_row_bus"><td class="rowlbl"><span class="pip bus"></span>Bus</td></tr>
-                            <tr id="ledger_row_underground"><td class="rowlbl"><span class="pip underground"></span>Tube</td></tr>
-                            <tr id="ledger_row_incognito"><td class="rowlbl"><span class="pip incognito"></span>Incognito</td></tr>
+                            <tr id="ledger_row_taxi"><td class="rowlbl"><span class="pip taxi"></span><span data-mode-short="taxi">{{ theme.modes_short.taxi }}</span></td></tr>
+                            <tr id="ledger_row_bus"><td class="rowlbl"><span class="pip bus"></span><span data-mode-short="bus">{{ theme.modes_short.bus }}</span></td></tr>
+                            <tr id="ledger_row_underground"><td class="rowlbl"><span class="pip underground"></span><span data-mode-short="underground">{{ theme.modes_short.underground }}</span></td></tr>
+                            <tr id="ledger_row_incognito"><td class="rowlbl"><span class="pip incognito"></span><span data-mode-short="incognito">{{ theme.modes_short.incognito }}</span></td></tr>
                         </tbody>
                     </table>
                 </div>
 
 
                 <div class="panel">
-                    <h2>Mr X travel log</h2>
+                    <h2 id="travelLogTitle">{{ theme.strings.travel_log }}</h2>
                     <div id="mrx_move_log" class="tray"></div>
                 </div>
 
                 <div id="chatPanel" class="panel chat" style="display: none;">
-                    <h2 id="chatTitle">Detectives</h2>
+                    <h2 id="chatTitle">{{ theme.strings.chat_title }}</h2>
                     <div id="chatLog" class="chat-log"></div>
                     <div id="chatTyping" class="typing"></div>
                     <form id="chatForm" class="chat-form" onsubmit="sendChat(event)">
-                        <input type="text" id="chatText" class="sy-input" maxlength="280" placeholder="Message the other detectives" autocomplete="off">
-                        <label class="chat-mrx" title="Off by default: Mr X will not see this message"><input type="checkbox" id="chatToMrx"> Also tell Mr X</label>
+                        <input type="text" id="chatText" class="sy-input" maxlength="280" placeholder="{{ theme.strings.chat_placeholder }}" autocomplete="off">
+                        <label class="chat-mrx" id="alsoTellLabel" title="{{ theme.strings.also_tell_title }}"><input type="checkbox" id="chatToMrx"> <span id="alsoTellText">{{ theme.strings.also_tell }}</span></label>
                         <button class="sy-btn small" type="submit">Send</button>
                     </form>
                 </div>
@@ -195,12 +190,92 @@
         // 0-based tray slots on which Mr X is revealed
         function revealSlots() { return gameOptions.reveal_moves.map(m => m - 1); }
         const REVEAL_X = '<svg viewBox="0 0 100 100"><path d="M22 22 L78 78 M78 22 L22 78"/></svg>';
-        const MODE_LABEL = { taxi: 'Taxi', bus: 'Bus', underground: 'Tube', incognito: 'Incognito', ferry: 'Ferry', '2xMove': '2x' };
+        let MODE_LABEL = THEME.modes;          // long names: buttons, rings, picker
+        let MODE_SHORT = THEME.modes_short;    // short names: travel-log chips, ledger rows
+        const THEME_CHOICES = [['scotland_yard', 'Scotland Yard'], ['psych', 'Psychland Yard']];
+
+        // ------------------------------------------------------------- theme
+        // Every setting word comes from the theme. The page is served already
+        // wearing it; this re-applies it when the server's theme changes.
+        function applyTheme(theme) {
+            THEME = theme;
+            MODE_LABEL = theme.modes;
+            MODE_SHORT = theme.modes_short;
+            const S = theme.strings;
+            document.documentElement.dataset.theme = theme.id;
+            document.title = theme.title;
+            document.querySelector('.masthead h1').textContent = theme.title;
+            document.querySelector('.masthead .tagline').textContent = theme.tagline;
+            document.getElementById('gameMap').alt = S.map_alt;
+            document.getElementById('usernameInput').placeholder = S.join_placeholder;
+            document.getElementById('optTitleDet').textContent = S.detective_tickets;
+            document.getElementById('optTitleMrx').textContent = S.mrx_tickets;
+            document.querySelectorAll('[data-mode]').forEach(el => { el.textContent = MODE_LABEL[el.dataset.mode] || el.dataset.mode; });
+            document.querySelectorAll('[data-mode-short]').forEach(el => { el.textContent = MODE_SHORT[el.dataset.modeShort] || el.dataset.modeShort; });
+            document.getElementById('revealedOnLabel').textContent = S.revealed_on;
+            document.getElementById('travelLogTitle').textContent = S.travel_log;
+            document.getElementById('chatText').placeholder = S.chat_placeholder;
+            document.getElementById('alsoTellLabel').title = S.also_tell_title;
+            document.getElementById('alsoTellText').textContent = S.also_tell;
+            document.getElementById('howTo').innerHTML = S.how_to.map(p => `<p>${p}</p>`).join('');
+            const gift = theme.options && theme.options.shawns_gift;
+            document.getElementById('shawnsGiftRow').style.display = gift ? '' : 'none';
+            if (gift) document.getElementById('shawnsGiftLabel').textContent = gift.label;
+            const root = document.documentElement.style;
+            root.setProperty('--chat-empty', JSON.stringify(S.chat_empty));
+            root.setProperty('--lobby-chat-empty', JSON.stringify(S.lobby_chat_empty));
+            if (!gameStarted) document.getElementById('chatTitle').textContent = S.chat_title;
+        }
+
+        // Theme buttons on the join screen, shown only while the lobby is empty.
+        function renderThemeRow(data) {
+            const row = document.getElementById('themeRow');
+            const show = !data.started && data.lobby.length === 0;
+            row.style.display = show ? 'flex' : 'none';
+            if (!show) return;
+            row.innerHTML = '';
+            THEME_CHOICES.forEach(([id, label]) => {
+                const b = document.createElement('button');
+                b.className = 'sy-btn small' + (id === THEME.id ? '' : ' ghost');
+                b.textContent = label;
+                b.onclick = () => socket.emit('set_theme', { theme: id });
+                row.appendChild(b);
+            });
+        }
+
+        // Character names: free ones for a role, as the lobby stands.
+        function freeNames(role, lobby) {
+            if (!THEME.names) return [];
+            const taken = new Set(lobby.map(e => e.name));
+            return THEME.names[role === 'mrx' ? 'mrx' : 'detectives'].filter(n => !taken.has(n));
+        }
+
+        function renderJoinForm(data) {
+            const input = document.getElementById('usernameInput');
+            const select = document.getElementById('usernameSelect');
+            const joinBtn = document.querySelector('#joinForm .sy-btn');
+            if (!THEME.names) {
+                input.style.display = ''; select.style.display = 'none'; joinBtn.disabled = false;
+                return;
+            }
+            input.style.display = 'none'; select.style.display = '';
+            const free = freeNames('detective', data.lobby);
+            const keep = select.value;
+            select.innerHTML = '';
+            free.forEach(n => {
+                const o = document.createElement('option'); o.value = n; o.textContent = n; select.appendChild(o);
+            });
+            if (free.includes(keep)) select.value = keep;
+            joinBtn.disabled = free.length === 0;
+            if (!free.length && !mySid) showMessage('Every character is taken', true);
+        }
         const LEDGER_MODES = ['taxi', 'bus', 'underground', 'incognito'];
 
         // ------------------------------------------------------------ lobby
         function joinGame() {
-            const name = document.getElementById('usernameInput').value.trim();
+            const name = THEME.names
+                ? document.getElementById('usernameSelect').value
+                : document.getElementById('usernameInput').value.trim();
             if (name === '') {
                 showMessage('Please enter a name', true);
                 return;
@@ -268,6 +343,9 @@
             if (mySid) {
                 isHost = data.host_sid === mySid;
             }
+            if (data.theme && data.theme.id !== THEME.id) applyTheme(data.theme);
+            renderThemeRow(data);
+            renderJoinForm(data);
             if (data.options) {
                 gameOptions = data.options;
                 renderOptions(data);
@@ -278,7 +356,7 @@
             roster.innerHTML = '';
 
             if (data.lobby.length === 0) {
-                roster.innerHTML = '<div class="roster-empty">Nobody here yet. Enter a name to join.</div>';
+                roster.innerHTML = `<div class="roster-empty">${THEME.strings.roster_empty}</div>`;
             }
 
             data.lobby.forEach(entry => {
@@ -308,7 +386,22 @@
 
                 const name = document.createElement('div');
                 name.className = 'name';
-                name.textContent = entry.name + (isMe ? ' (you)' : '');
+                if (isMe && THEME.names && !data.started) {
+                    // pick another character from the list for my role
+                    const sel = document.createElement('select');
+                    sel.className = 'sy-input rename';
+                    sel.id = 'renameSelect';
+                    [entry.name].concat(freeNames(entry.role, data.lobby)).forEach(n => {
+                        const o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o);
+                    });
+                    sel.value = entry.name;
+                    sel.title = 'Change your character';
+                    sel.addEventListener('change', () => socket.emit('rename', { name: sel.value }));
+                    name.appendChild(sel);
+                    name.appendChild(document.createTextNode(' (you)'));
+                } else {
+                    name.textContent = entry.name + (isMe ? ' (you)' : '');
+                }
                 if (entry.ip) {
                     const ip = document.createElement('span');
                     ip.className = 'ip';
@@ -323,8 +416,8 @@
                     badges.innerHTML += '<span class="badge host">Host</span>';
                 }
                 badges.innerHTML += entry.role === 'mrx'
-                    ? `<span class="badge mrx">${MRX_ICON}Mr X</span>`
-                    : '<span class="badge detective">Detective</span>';
+                    ? `<span class="badge mrx">${MRX_ICON}${THEME.strings.mrx_badge}</span>`
+                    : `<span class="badge detective">${THEME.strings.detective_badge}</span>`;
                 if (entry.online === false) {
                     badges.innerHTML += '<span class="badge offline">Offline</span>';
                 }
@@ -350,7 +443,7 @@
                 if (mayClaim) {
                     const btn = document.createElement('button');
                     btn.className = 'sy-btn small' + (isMe ? '' : ' ghost');
-                    btn.textContent = isMe ? 'Play Mr X' : 'Make Mr X';
+                    btn.textContent = isMe ? THEME.strings.claim_mrx : THEME.strings.make_mrx;
                     btn.onclick = () => claimMrX(entry.sid);
                     action.appendChild(btn);
                 }
@@ -534,7 +627,7 @@
                 if (p.mrx) {
                     const tag = document.createElement('span');
                     tag.className = 'tag';
-                    tag.textContent = 'Mr X';
+                    tag.textContent = THEME.roles.mrx_short;
                     th.appendChild(tag);
                 }
                 head.appendChild(th);
@@ -609,7 +702,7 @@
                 row.classList.toggle('next', i === log.length);
                 if (i < log.length) {
                     tk.className = `tk ${log[i].mode}`;
-                    tk.textContent = MODE_LABEL[log[i].mode] || log[i].mode;
+                    tk.textContent = MODE_SHORT[log[i].mode] || log[i].mode;
                     // reveal slots show the stop from the previous entry, as the
                     // original log did (see README: reveal round off-by-one)
                     if (slots.includes(i) && log[i - 1]) {
@@ -654,7 +747,7 @@
                 m.title = p.name;
                 if (p.mrx) {
                     m.classList.add('revealed');
-                    m.title = `${p.name} (Mr X) revealed`;
+                    m.title = THEME.strings.marker_revealed.replace('{name}', p.name);
                     m.style.color = revealXColor(p.color);
                     m.innerHTML = REVEAL_X;
                 }
@@ -664,7 +757,7 @@
             if (role === 'mrx' && myPosition !== null) {
                 const m = document.createElement('div');
                 m.className = 'marker mrx' + (currentIndex === 0 ? ' current' : '') + (revealed ? ' revealed' : '');
-                m.title = revealed ? 'You (Mr X), revealed to the detectives' : 'You (Mr X)';
+                m.title = revealed ? THEME.strings.you_revealed : THEME.strings.you_mrx;
                 if (revealed) {
                     m.style.color = revealXColor((players[0] || {}).color || '#000000');
                     m.innerHTML = REVEAL_X;
@@ -835,7 +928,7 @@
                     const m = document.createElement('div');
                     m.className = 'marker replay' + (p.mrx ? ' mrx-trail' : '');
                     m.style.background = p.color;
-                    m.title = p.name + (p.mrx ? ' (Mr X)' : '');
+                    m.title = p.name + (p.mrx ? THEME.strings.mrx_suffix : '');
                     placeAt(m, p.start);
                     markers.appendChild(m);
                     els[p.player_index] = m;
@@ -879,11 +972,11 @@
             const panel = document.getElementById('chatPanel');
             const form = document.getElementById('chatForm');
             if (role === 'mrx') {
-                document.getElementById('chatTitle').textContent = 'From the detectives';
+                document.getElementById('chatTitle').textContent = THEME.strings.chat_title_mrx;
                 form.style.display = 'none';
                 panel.style.display = document.querySelector('#chatLog .msg') ? 'block' : 'none';
             } else {
-                document.getElementById('chatTitle').textContent = 'Detectives';
+                document.getElementById('chatTitle').textContent = THEME.strings.chat_title;
                 form.style.display = 'flex';
                 panel.style.display = 'block';
             }
@@ -902,10 +995,17 @@
             text.appendChild(renderChatText(msg.text, gameNames()));
             row.appendChild(who);
             row.appendChild(text);
+            if (msg.vision) {
+                row.classList.add('vision');
+                const tag = document.createElement('span');
+                tag.className = 'tag';
+                tag.textContent = 'a vision';
+                row.appendChild(tag);
+            }
             if (msg.to_mrx && role !== 'mrx') {
                 const tag = document.createElement('span');
                 tag.className = 'tag';
-                tag.textContent = 'seen by Mr X';
+                tag.textContent = THEME.strings.seen_by;
                 row.appendChild(tag);
             }
             log.appendChild(row);
@@ -1202,6 +1302,7 @@
 
         // ------------------------------------------------------------ socket
         document.addEventListener('DOMContentLoaded', function() {
+            applyTheme(THEME);
             attachMentions(document.getElementById('lobbyChatText'), lobbyNames);
             attachMentions(document.getElementById('chatText'), gameNames);
             attachTyping(document.getElementById('lobbyChatText'), 'lobby');
@@ -1287,7 +1388,7 @@
                 const badge = document.getElementById('youBadge');
                 if (role === 'mrx') {
                     badge.className = 'you mrx';
-                    badge.innerHTML = `${MRX_ICON}<span>You are Mr X</span>`;
+                    badge.innerHTML = `${MRX_ICON}<span>${THEME.strings.you_are_mrx}</span>`;
                 } else {
                     badge.className = 'you detective';
                     badge.innerHTML = `<span class="dot"></span><span>You are ${data.player.name}</span>`;

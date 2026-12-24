@@ -2,6 +2,15 @@
 
 @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&display=swap');
 
+/* Psychland Yard title face; the file is served from static/fonts */
+@font-face {
+    font-family: 'Dateline';
+    src: url('../fonts/Dateline Bold.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}
+
 :root {
     --navy: #141b2d;
     --charcoal: #1f2633;
@@ -156,3 +165,35 @@ input[type="color"].swatch {
     min-height: 1.2em;
 }
 .message.error { color: #f0867d; }
+
+/* ------------------------------------------------------------ themes */
+/* Psychland Yard: Psych green instead of mustard, lowercase Dateline title */
+html[data-theme="psych"] {
+    --mustard: #7ac142;
+    --mustard-dark: #5a9a2e;
+}
+html[data-theme="psych"] .masthead h1 {
+    font-family: 'Dateline', var(--display);
+    font-weight: normal;
+    text-transform: lowercase;
+    letter-spacing: 0.02em;
+    font-size: 3rem;
+}
+html[data-theme="psych"] .masthead .tagline { text-transform: lowercase; }
+html[data-theme="psych"] .sy-btn:hover { background: #8fd454; }
+
+/* theme buttons on the join screen */
+.theme-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+select.sy-input {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 28px;
+    background-image: linear-gradient(45deg, transparent 50%, var(--cream-dim) 50%), linear-gradient(135deg, var(--cream-dim) 50%, transparent 50%);
+    background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+}
