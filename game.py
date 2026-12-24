@@ -1,5 +1,7 @@
 import colorsys
 import csv
+import json
+import os
 import secrets
 import networkx as nx
 import random
@@ -22,6 +24,39 @@ MAX_ROUNDS = 99
 def copy_options(options):
     return {k: (dict(v) if isinstance(v, dict) else list(v) if isinstance(v, list) else v)
             for k, v in options.items()}
+
+
+# ----------------------------------------------------------------- themes
+# Every setting word (title, role names, transport names, chat labels, win
+# lines) comes from a theme file in themes/. Scotland Yard is the base; any
+# key another theme leaves out falls back to it.
+THEME_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'themes')
+DEFAULT_THEME = 'scotland_yard'
+
+
+def _merge(base, over):
+    out = dict(base)
+    for k, v in over.items():
+        if isinstance(v, dict) and isinstance(base.get(k), dict):
+            out[k] = _merge(base[k], v)
+        else:
+            out[k] = v
+    return out
+
+
+def load_themes(extra=None):
+    raw = {}
+    for fn in sorted(os.listdir(THEME_DIR)):
+        if fn.endswith('.json'):
+            with open(os.path.join(THEME_DIR, fn)) as f:
+                t = json.load(f)
+            raw[t['id']] = t
+    raw.update(extra or {})
+    base = raw[DEFAULT_THEME]
+    return {tid: (_merge(base, t) if tid != DEFAULT_THEME else t) for tid, t in raw.items()}
+
+
+THEMES = load_themes()
 
 
 # ---------------------------------------------------------------- colours
@@ -93,6 +128,7 @@ class Game:
     def __init__(self):
         self.players = []
         self.options = copy_options(DEFAULT_OPTIONS)
+        self.theme_id = DEFAULT_THEME
 
         # initial conditions
         self.starting_locations = [13, 26, 29, 34, 50, 53, 91, 94, 103, 112, 117, 132, 138, 141, 155, 174, 197, 198]
@@ -258,6 +294,20 @@ class Game:
     # object yet: each entry is {name, sid, color, role} with role 'detective'
     # or 'mrx'. The first entry is the host. At start the players are built
     # from the lobby with Mr X first, so players[0] is always Mr X.
+
+    @property
+    def theme(self):
+        return THEMES[self.theme_id]
+
+    def set_theme(self, theme_id):
+        """Pick the skin. Only while nobody is seated: names and labels are
+        chosen under it, so it cannot change under people."""
+        if theme_id not in THEMES:
+            return False, f'No such theme: {theme_id}'
+        if self.lobby:
+            return False, 'The theme can only change while the lobby is empty'
+        self.theme_id = theme_id
+        return True, ''
 
     @property
     def host_sid(self):
@@ -461,6 +511,7 @@ class Game:
         fresh.lobby = [dict(e, ready=False) for e in self.lobby]
         fresh.options = copy_options(self.options)
         fresh.lobby_chat = list(self.lobby_chat)
+        fresh.theme_id = self.theme_id
         return fresh
 
     def check_for_win(self):

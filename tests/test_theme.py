@@ -1,0 +1,52 @@
+import unittest
+
+from game import Game, THEMES, DEFAULT_THEME, load_themes
+
+
+class ThemeFilesTest(unittest.TestCase):
+    def test_both_themes_load(self):
+        self.assertEqual(set(load_themes()), {'scotland_yard', 'psych'})
+
+    def test_scotland_yard_reads_as_today(self):
+        t = THEMES['scotland_yard']
+        self.assertEqual(t['title'], 'Scotland Yard')
+        self.assertEqual(t['tagline'], 'The hunt for Mr X across London')
+        self.assertEqual(t['modes'], {'taxi': 'Taxi', 'bus': 'Bus', 'underground': 'Tube',
+                                      'ferry': 'Ferry', 'incognito': 'Incognito', '2xMove': '2x'})
+        self.assertIsNone(t['names'])
+        self.assertEqual(t['strings']['win_caught'], 'Mr. X has been apprehended!')
+
+    def test_psych_fills_every_key_and_adds_visions(self):
+        sy, p = THEMES['scotland_yard'], THEMES['psych']
+        self.assertEqual(set(p['strings']), set(sy['strings']))
+        self.assertEqual(p['modes']['ferry'], "Henry's Fishing Boat")
+        self.assertEqual(p['modes_short']['underground'], 'Cruiser')
+        self.assertEqual(len(p['names']['detectives']), 12)
+        self.assertEqual(len(p['names']['mrx']), 7)
+        self.assertGreaterEqual(len(p['visions']), 12)
+        self.assertEqual(p['options']['shawns_gift']['player'], 'Shawn')
+
+    def test_missing_keys_fall_back_to_scotland_yard(self):
+        merged = load_themes(extra={'tiny': {'id': 'tiny', 'title': 'Tiny'}})['tiny']
+        self.assertEqual(merged['tagline'], THEMES['scotland_yard']['tagline'])
+        self.assertEqual(merged['strings']['occupied'], THEMES['scotland_yard']['strings']['occupied'])
+
+
+class ThemeChoiceTest(unittest.TestCase):
+    def test_default_and_switch(self):
+        g = Game()
+        self.assertEqual(g.theme_id, DEFAULT_THEME)
+        self.assertEqual(g.set_theme('psych'), (True, ''))
+        self.assertEqual(g.theme['title'], 'psychland yard')
+
+    def test_unknown_theme_refused(self):
+        self.assertEqual(Game().set_theme('wes_anderson')[0], False)
+
+    def test_locked_once_anyone_is_seated(self):
+        g = Game(); g.add_to_lobby('Craig', 's1', '#111111')
+        ok, reason = g.set_theme('psych')
+        self.assertFalse(ok); self.assertIn('lobby', reason)
+
+    def test_rematch_keeps_theme(self):
+        g = Game(); g.set_theme('psych')
+        self.assertEqual(g.fresh_for_rematch().theme_id, 'psych')
