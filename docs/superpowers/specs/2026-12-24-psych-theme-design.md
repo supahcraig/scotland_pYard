@@ -20,8 +20,9 @@ for family games; the family are Psych fans.
    exactly as it does today.
 2. **Theme is chosen on the join screen while the lobby is empty**, by
    whoever is looking at it, and locks the moment the first player joins.
-   Every connected page re-skins at once. New game keeps the theme; Reset
-   returns to Scotland Yard.
+   Every connected page re-skins at once. New game and Reset both keep the
+   theme; since Reset empties the lobby, the theme buttons reappear and the
+   theme can be changed then.
 3. **Psych names come from lists.** Detectives: Shawn, Gus, Lassie, Jules,
    Chief Vick, Henry, Woody, Buzz, Declan, Mary Lightly, Mackintosh,
    Staley. Suspects (Mr X): Yang, Despereaux, Yin, Allison, The Mantis,
@@ -31,7 +32,11 @@ for family games; the family are Psych fans.
    the list in the roster.
 4. **Transport renamed** in Psych: taxi → On Foot, bus → The Blueberry,
    tube → Lassie's Cruiser, ferry → Barbara's Coast Guard Cutter,
-   incognito → Pineapple, 2x → Double Shot. (Last two are my call.)
+   incognito → Pineapple, 2x → Double Shot. (Last two are my call.) Short
+   forms for the travel-log chips and ledger rows: Foot, Blueberry,
+   Cruiser, Cutter, Pineapple, 2x. Note: the board has no ferry tickets in
+   play (ferry edges are ridden with incognito tickets), so the Cutter is
+   named only in the how-to text.
 5. **Look**: title in Dateline Bold, all lowercase, Psych green, on the
    existing dark panels; the mustard accent becomes that green.
 6. **Shawn's Gift**: a host option, on by default, shown only in the Psych
@@ -89,6 +94,8 @@ for family games; the family are Psych fans.
   "roles": {"mrx": "the suspect", "mrx_short": "Suspect", "detective": "detective", "detectives": "the SBPD"},
   "modes": {"taxi": "On Foot", "bus": "The Blueberry", "underground": "Lassie's Cruiser",
             "ferry": "Barbara's Coast Guard Cutter", "incognito": "Pineapple", "2xMove": "Double Shot"},
+  "modes_short": {"taxi": "Foot", "bus": "Blueberry", "underground": "Cruiser",
+                  "ferry": "Cutter", "incognito": "Pineapple", "2xMove": "2x"},
   "names": {"detectives": ["Shawn", "Gus", ...], "mrx": ["Yang", "Despereaux", ...]},
   "strings": {
     "join_placeholder": "Pick your character",
@@ -112,10 +119,15 @@ for family games; the family are Psych fans.
 }
 ```
 
-`scotland_yard.json` has the same keys with today's words, `"names": null`
-(free entry), no `visions`, no `options`. Any key missing from a theme
-falls back to the Scotland Yard value, so a theme file need only list
-what differs; `psych.json` is written out in full anyway.
+The `strings` list above is illustrative. The real set is **one key per
+player-visible literal in the template and server** (the builder greps for
+Mr X / London / detective / Taxi / Bus / Tube / Incognito and the ticket
+and chat labels); `scotland_yard.json` lists every key with today's exact
+words, `"names": null` (free entry), no `visions`, no `options`. Any key
+missing from another theme falls back to the Scotland Yard value;
+`psych.json` is written out in full anyway. Casing: sentence-position
+strings use `roles.mrx` ("You are the suspect"); the badge uses
+`roles.mrx_short` ("Suspect").
 
 `game.py`: `THEMES = load_themes()` (dict id → merged theme), `DEFAULT_THEME = 'scotland_yard'`,
 `Game.theme_id`, `Game.theme` (property → `THEMES[theme_id]`),
@@ -131,7 +143,10 @@ or the id is unknown. `fresh_for_rematch` copies `theme_id`.
 - `lobby_payload` carries `theme` (the full merged theme dict). Clients
   apply it in `renderLobby` via `applyTheme(theme)` (below). The page
   therefore re-skins on connect too.
-- `reset_game` builds a fresh `Game()`, which is Scotland Yard.
+- `reset_game` builds a fresh `Game()` and copies `theme_id` onto it.
+- The `/` route also passes the theme to Jinja so the first paint already
+  carries the right title, `data-theme`, fonts and labels; there is no
+  flash of London on load or refresh.
 
 ### Applying a theme on the page
 
@@ -158,10 +173,13 @@ or the id is unknown. `fresh_for_rematch` copies `theme_id`.
 - `add_to_lobby`: in a names theme the name must be in `free_names('detective')`,
   else `(None, reason)`; `handle_join_lobby` rejects with the reason.
 - `set_mrx(sid)`: in a names theme, the new suspect's name becomes the
-  first free suspect name and the previous suspect's name the first free
-  detective name (if any; otherwise unchanged). The system line reads
-  "<new name> is now the suspect" using the *new* name, and a second
-  system line "<old> is now <new>" when a rename happened. Returns changed.
+  first free suspect name (their detective name is released first and
+  remembered on the entry as `was`). The previous suspect gets back the
+  detective name they held before promotion if it is still free, else the
+  first free detective name, else unchanged. The system line reads
+  "<new name> is now the suspect" using the *new* name, and a system line
+  "<old> is now <new>" for every rename that happened. Returns
+  `(changed, renames)` where renames is a list of `(old, new)`.
 - `rename(sid, name) -> (ok, reason)`: lobby only, names theme only; name
   must be free and belong to the player's role list. New event `rename`,
   rejected after start. System line "<old> is now <new>".
@@ -172,29 +190,33 @@ or the id is unknown. `fresh_for_rematch` copies `theme_id`.
 
 ### Look
 
-- `static/fonts/Dateline Bold.ttf` + `@font-face { font-family: 'Dateline'; }`
-  in `theme.css`.
+- `static/fonts/Dateline Bold.ttf` committed to the repo (it ships in the
+  Docker image) + `@font-face { font-family: 'Dateline'; }` in `theme.css`.
 - `body[data-theme="psych"]` overrides: `--mustard: #7ac142`,
   `--mustard-dark: #5a9a2e`, `h1 { font-family: 'Dateline', var(--display);
-  text-transform: lowercase; letter-spacing: 0.02em; }`, tagline
-  lowercase. The reveal X stays red. Everything else inherits.
+  font-weight: normal; text-transform: lowercase; letter-spacing: 0.02em; }`,
+  tagline lowercase. The reveal X stays red; the suspect keeps the bowler
+  hat badge icon (it is a neutral villain mark). Everything else inherits.
 - Scotland Yard: no CSS change.
 
 ### Shawn's Gift
 
-- `DEFAULT_OPTIONS['shawns_gift'] = True`; validated as a bool like
-  `unlimited_detective_tickets`. The options block shows the checkbox only
-  when `theme.options.shawns_gift` exists; label from the theme.
+- `DEFAULT_OPTIONS['shawns_gift'] = True`; validated as a bool,
+  `opts.get('shawns_gift', True)` when absent. The options block shows the
+  checkbox only when `theme.options.shawns_gift` exists; label from the
+  theme.
 - At `start_game`, if the theme has `visions`, the option is on, and a
   detective's name equals `theme.options.shawns_gift.player`: pick 3
-  distinct rounds from `range(1, rounds)` (never round 0) → `game.vision_rounds`.
-  Fewer than 3 if rounds < 4.
-- In `initiate_turn`, when a round begins (turn_index 0) and the round is
-  in `vision_rounds` and not yet fired: `msg = game.add_chat(shawn, random
-  line, to_mrx=False)` with `msg['vision'] = True`, emitted to
-  `chat_recipients` like any detective message, so it lives in the
-  history and survives refresh. Lines are chosen without repetition
-  within a game.
+  distinct *round starts* k from `range(1, rounds)` → `game.vision_rounds`
+  (k = 0 is the start of the game, never chosen). Fewer than 3 if
+  rounds < 4. `game.round_starts` counts how many times a round has begun
+  (the existing `round_number` starts at 1 and is not used for this).
+- In `initiate_turn`, when the suspect's turn comes up (turn_index 0),
+  *before* any skip branch: `round_starts += 1`; if `round_starts - 1` is
+  in `vision_rounds` and not yet fired: `msg = game.add_chat(shawn, line,
+  to_mrx=False)` with `msg['vision'] = True`, emitted to `chat_recipients`
+  like any detective message, so it lives in the history and survives
+  refresh. Lines are chosen without repetition within a game.
 - Client: `.msg.vision` renders italic with a small "vision" tag; author
   shown as Shawn in Shawn's colour.
 - Vision lines (theme file, ~16): e.g. "I'm getting something... a
@@ -231,7 +253,15 @@ or the id is unknown. `fresh_for_rematch` copies `theme_id`.
 - Font served only under the Psych theme; Scotland Yard keeps Oswald.
 - Theme locks on first join rather than on host join: the host *is* the
   first join.
-- Reset returns to Scotland Yard; New game keeps the theme.
+- Reset and New game both keep the theme; the theme buttons come back
+  whenever the lobby is empty.
+- Chips and ledger rows use the short mode names; buttons, options and
+  how-to use the long ones.
+- A player demoted from suspect gets their old detective name back when
+  it is free.
+- The suspect badge keeps the bowler hat.
+- Visions are keyed to round starts counted in `initiate_turn`, not to
+  `round_number`.
 - Visions fire at the start of a round (before the suspect moves), three
   random rounds excluding the first.
 - Visions are detectives-only chat; the suspect does not learn one
