@@ -399,14 +399,15 @@ class Game:
         return [{k: v for k, v in e.items() if k != 'token'} for e in self.lobby]
 
     def can_start(self):
+        words = self.theme['strings']
         mrx = [e for e in self.lobby if e['role'] == 'mrx']
         if len(mrx) != 1:
-            return False, 'Nobody has claimed Mr X yet'
+            return False, words['nobody_mrx']
         if not mrx[0]['online']:
-            return False, f"Mr X ({mrx[0]['name']}) is offline"
+            return False, words['mrx_offline'].format(name=mrx[0]['name'])
         online_detectives = [e for e in self.lobby if e['role'] != 'mrx' and e['online']]
         if not online_detectives:
-            return False, 'Need at least one detective'
+            return False, words['need_detective']
         return True, ''
 
     def create_players_from_lobby(self):

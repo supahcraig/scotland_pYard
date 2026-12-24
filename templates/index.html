@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="{{ theme.id }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Scotland Yard</title>
+    <title>{{ theme.title }}</title>
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/game.css') }}">
@@ -14,8 +14,8 @@
 <body>
     <header class="masthead">
         <div>
-            <h1>Scotland Yard</h1>
-            <div class="tagline">The hunt for Mr X across London</div>
+            <h1>{{ theme.title }}</h1>
+            <div class="tagline">{{ theme.tagline }}</div>
         </div>
         <div id="resetGameContainer" class="host-controls" style="display: none;">
             <button id="newGameButton" class="sy-btn small" onclick="newGame()" style="display: none;">New game</button>
@@ -117,7 +117,7 @@
 
             <div class="map-panel">
                 <div id="mapStage" class="map-stage">
-                    <img id="gameMap" src="{{ url_for('static', filename='images/SY_base_map.svg.png') }}" alt="Map of London">
+                    <img id="gameMap" src="{{ url_for('static', filename='images/SY_base_map.svg.png') }}" alt="{{ theme.strings.map_alt }}">
                     <svg id="trails" class="trails" viewBox="0 0 24 18" preserveAspectRatio="none"></svg>
                     <div id="markers"></div>
                     <div id="dests"></div>
@@ -166,6 +166,7 @@
         // grid position of every stop, keyed by stop number: [x, y]
         const STOPS = {{ stops|tojson }};
         const EDGES = {{ edges|tojson }};
+        let THEME = {{ theme|tojson }};
 
         // ------------------------------------------------------------ state
         let socket;

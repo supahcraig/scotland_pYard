@@ -741,3 +741,28 @@ class TypingSocketTest(ChatSocketTest):
         c1.emit('typing', {'chat': 'lobby'})
         self.assertEqual(events(c1.get_received(), 'typing'), [])
         self.assertEqual(events(c1.get_received(), 'action_rejected'), [])
+
+
+class ThemeSocketTest(LobbySocketTest):
+    def test_theme_in_payload_and_switch_reskins_everyone(self):
+        c1, c2 = self.connect(), self.connect()
+        c1.emit('set_theme', {'theme': 'psych'})
+        self.assertEqual(events(c2.get_received(), 'lobby_updated')[-1]['theme']['id'], 'psych')
+
+    def test_theme_locks_after_first_join(self):
+        c1 = self.connect(); self.join(c1, 'Craig')
+        c1.emit('set_theme', {'theme': 'psych'})
+        self.assertTrue(events(c1.get_received(), 'action_rejected'))
+        self.assertEqual(appmod.game.theme_id, 'scotland_yard')
+
+    def test_reset_keeps_theme(self):
+        c1 = self.connect(); c1.emit('set_theme', {'theme': 'psych'}); self.join(c1, 'Shawn')
+        c1.emit('reset_game', {}); c1.get_received()
+        self.assertEqual(appmod.game.theme_id, 'psych')
+
+    def test_index_is_rendered_in_the_theme(self):
+        appmod.game.set_theme('psych')
+        html = app.test_client().get('/').get_data(as_text=True)
+        self.assertIn('data-theme="psych"', html)
+        self.assertIn('<title>psychland yard</title>', html)
+        self.assertIn('Fishing Boat', html)   # THEME json embedded (tojson escapes the apostrophe)

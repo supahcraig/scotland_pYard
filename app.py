@@ -15,7 +15,7 @@ game = Game()
 
 @app.route('/')
 def socket():
-    return render_template('index.html', stops=game.stop_coords(), edges=game.edge_paths())
+    return render_template('index.html', stops=game.stop_coords(), edges=game.edge_paths(), theme=game.theme)
 
 
 PORT = int(os.environ.get('PORT', 5000))
@@ -163,6 +163,7 @@ def lobby_payload():
             'ready': list(game.ready_summary()),
             'lobby_chat': game.lobby_chat,
             'options': game.options,
+            'theme': game.theme,
             'share_urls': share_urls()}
 
 
@@ -201,6 +202,10 @@ def _delayed_offline(token, sid):
 
 def reject(reason):
     emit('action_rejected', {'reason': reason}, room=request.sid)
+
+
+def theme_string(key, **fmt):
+    return game.theme['strings'][key].format(**fmt)
 
 
 def is_host():
@@ -271,7 +276,7 @@ def handle_claim_mrx(data):
 
     target = (data or {}).get('target_sid') or request.sid
     if target != request.sid and not is_host():
-        reject('Only the host can assign Mr X to someone else')
+        reject(theme_string('only_host_mrx'))
         return
     if not game._lobby_entry(target):
         reject('That player is not in the lobby')
@@ -301,6 +306,16 @@ def handle_lobby_chat(data):
         reject(f'Keep it under {CHAT_MAX} characters')
         return
     emit('lobby_chat', game.add_lobby_chat(request.sid, text), broadcast=True)
+
+
+@socketio.on('set_theme')
+def handle_set_theme(data):
+    """Pick the skin from the join screen; allowed only while the lobby is empty."""
+    ok, reason = game.set_theme((data or {}).get('theme'))
+    if not ok:
+        reject(reason)
+        return
+    broadcast_lobby()
 
 
 @socketio.on('set_ready')
@@ -361,7 +376,9 @@ def reset_game(_=None):
         return
 
     global game
-    game = Game()
+    fresh = Game()
+    fresh.theme_id = game.theme_id     # the skin survives a reset; the lobby does not
+    game = fresh
     emit('game_reset', broadcast=True)
     broadcast_lobby()
 
@@ -519,7 +536,7 @@ def handle_move(move):
         return
 
     if move['destination'] in blocked_for(current_player):
-        emit('move_rejected', {'reason': f"Stop {move['destination']} is occupied by a detective."}, room=request.sid)
+        emit('move_rejected', {'reason': theme_string('occupied', stop=move['destination'])}, room=request.sid)
         return
 
     if not game.move_player(game.current_turn_index, move['destination'], move['mode']):
@@ -535,10 +552,10 @@ def handle_move(move):
     # check for win: the game stays up so everyone can watch the replay
     # until the host starts a new game
     if game.check_for_win():
-        end_game('Mr. X has been apprehended!')
+        end_game(theme_string('win_caught'))
         return
     if game.round_number >= game.options['rounds']:
-        end_game('Mr. X has eluded the authorities!')
+        end_game(theme_string('win_escaped'))
         return
 
     game.increment_turn()
@@ -573,7 +590,7 @@ def handle_chat(data):
         reject('The chat opens once the game starts')
         return
     if p.mrx:
-        reject('Mr X does not get to join the detectives\' chat')
+        reject(theme_string('mrx_no_chat'))
         return
     text = str((data or {}).get('text', '')).strip()
     if not text:
@@ -603,7 +620,7 @@ def handle_typing(data):
         if not game.started or p is None:
             return
         if p.mrx:
-            reject('Mr X does not get to join the detectives\' chat')
+            reject(theme_string('mrx_no_chat'))
             return
         for r in game.typing_recipients(p):
             emit('typing', {'name': p.name, 'color': p.color, 'chat': 'game'}, room=r.sid)

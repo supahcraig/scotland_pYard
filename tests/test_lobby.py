@@ -520,3 +520,10 @@ class ReadySummaryTest(unittest.TestCase):
         g.add_to_lobby('Craig', 's1', '#111111'); g.add_to_lobby('Dana', 's2', '#2244cc')
         g.set_ready('s1', True); g.set_online('s2', False)
         self.assertEqual(g.ready_summary(), (1, 1))
+
+
+class ThemedStringsTest(unittest.TestCase):
+    def test_can_start_reason_uses_theme_words(self):
+        g = Game(); g.set_theme('psych')
+        g.add_to_lobby('Shawn', 's1', '#111111')
+        self.assertEqual(g.can_start()[1], 'Nobody has claimed the suspect yet')
