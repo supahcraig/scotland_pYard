@@ -387,6 +387,9 @@
                 startRow.style.display = 'flex';
                 startBtn.style.display = isHost ? 'inline-block' : 'none';
                 startBtn.disabled = !data.can_start;
+                // red until every online seat is ready, then green
+                startBtn.classList.toggle('all-ready',
+                    !!data.ready && data.ready[1] > 0 && data.ready[0] === data.ready[1]);
                 if (isHost) {
                     const readiness = data.ready ? `${data.ready[0]} of ${data.ready[1]} ready. ` : '';
                     showMessage(readiness + (data.can_start ? 'Start when you like.' : data.reason), false);
@@ -915,8 +918,33 @@
             if (atBottom) log.scrollTop = log.scrollHeight;
         }
 
+        // Something the room says about a player: "Dad joined the lobby".
+        function appendSystemLine(log, msg) {
+            const row = document.createElement('div');
+            row.className = 'msg system';
+            if (msg.name) {
+                const who = document.createElement('span');
+                who.className = 'who';
+                who.style.color = msg.color;
+                who.textContent = msg.name;
+                row.appendChild(who);
+            }
+            const text = document.createElement('span');
+            text.className = 'text';
+            text.textContent = msg.text;
+            row.appendChild(text);
+            log.appendChild(row);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        // A note only this screen sees; it is not part of the shared history.
+        function addLocalSystemLine(text) {
+            appendSystemLine(document.getElementById('lobbyChatLog'), { text: text });
+        }
+
         function appendLobbyChat(msg) {
             const log = document.getElementById('lobbyChatLog');
+            if (msg.system) { appendSystemLine(log, msg); return; }
             const row = document.createElement('div');
             row.className = 'msg shared';
             const who = document.createElement('span');
@@ -996,6 +1024,17 @@
             });
 
             socket.on('lobby_chat', appendLobbyChat);
+            // The server moved our colour away from someone else's.
+            socket.on('color_adjusted', function(data) {
+                player_color = data.color;
+                document.getElementById('playerColor').value = data.color;
+                applyMyColor(data.color);
+                if (document.body.classList.contains('in-game')) {
+                    document.getElementById('moveHint').textContent = 'Your colour was adjusted to stay distinct from the others';
+                } else {
+                    addLocalSystemLine('Your colour was adjusted to stay distinct from the others');
+                }
+            });
             socket.on('chat', appendChat);
             socket.on('chat', showChatPanel);
 

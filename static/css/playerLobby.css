@@ -203,3 +203,9 @@
 .opt-group label.wide input { width: 100%; text-align: left; }
 .opt-group input:disabled { color: var(--cream-dim); border-color: transparent; background: transparent; padding-left: 0; }
 .opt-group input:focus { outline: 2px solid var(--mustard-dark); outline-offset: 1px; }
+
+/* Start: red while someone online is not ready, green once everyone is */
+#startGameButton:not(:disabled) { background: var(--underground); color: var(--cream); }
+#startGameButton:not(:disabled):hover { background: #df4d42; }
+#startGameButton.all-ready:not(:disabled) { background: var(--bus); color: var(--cream); }
+#startGameButton.all-ready:not(:disabled):hover { background: #39a86b; }

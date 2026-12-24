@@ -282,6 +282,16 @@ body.is-mrx .masthead h1::after {
     border-left-color: var(--mustard);
 }
 .msg.shared { background: transparent; }
+/* the room talking: "Dad joined the lobby" */
+.msg.system {
+    background: transparent;
+    border-left-color: transparent;
+    font-style: italic;
+    color: var(--cream-dim);
+    padding-top: 2px;
+    padding-bottom: 2px;
+}
+.msg.system .who { font-weight: 600; margin-right: 6px; }
 .msg .who {
     font-family: var(--display);
     letter-spacing: 0.04em;
