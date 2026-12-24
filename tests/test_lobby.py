@@ -491,3 +491,32 @@ class ColorNudgeTest(unittest.TestCase):
         g.set_online('s1', False)
         e = g.add_to_lobby('Dana', 's2', '#e3b23c')
         self.assertNotEqual(e['color'], '#e3b23c')
+
+
+class SystemChatTest(unittest.TestCase):
+    def test_entry_shape(self):
+        g = Game()
+        msg = g.add_system_chat('Craig', '#111111', 'joined the lobby')
+        self.assertEqual(msg, {'n': 1, 'system': True, 'name': 'Craig', 'color': '#111111', 'text': 'joined the lobby'})
+        self.assertEqual(g.lobby_chat, [msg])
+
+    def test_system_lines_share_the_cap_and_rematch(self):
+        g = Game()
+        g.add_to_lobby('Craig', 's1', '#111111')
+        g.add_system_chat('Craig', '#111111', 'joined the lobby')
+        g.add_lobby_chat('s1', 'hi')
+        self.assertEqual(len(g.fresh_for_rematch().lobby_chat), 2)
+
+    def test_set_mrx_reports_whether_anything_changed(self):
+        g = Game()
+        g.add_to_lobby('Craig', 's1', '#111111')
+        self.assertTrue(g.set_mrx('s1'))
+        self.assertFalse(g.set_mrx('s1'))
+
+
+class ReadySummaryTest(unittest.TestCase):
+    def test_offline_seats_are_not_counted(self):
+        g = Game()
+        g.add_to_lobby('Craig', 's1', '#111111'); g.add_to_lobby('Dana', 's2', '#2244cc')
+        g.set_ready('s1', True); g.set_online('s2', False)
+        self.assertEqual(g.ready_summary(), (1, 1))

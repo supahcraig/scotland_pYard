@@ -613,7 +613,7 @@ class LobbyChatSocketTest(LobbySocketTest):
         c1.get_received()
         c2 = self.connect()
         lobby = events(self.join(c2, 'Dana'), 'lobby_updated')[-1]
-        self.assertEqual([m['text'] for m in lobby['lobby_chat']], ['first'])
+        self.assertEqual([m['text'] for m in lobby['lobby_chat'] if not m.get('system')], ['first'])
 
     def test_lobby_chat_closes_once_the_game_starts(self):
         c1, c2 = self.connect(), self.connect()
@@ -648,3 +648,49 @@ class ColorAdjustSocketTest(LobbySocketTest):
         adj = events(c2.get_received(), 'color_adjusted')[0]['color']
         self.assertEqual(appmod.game.players[1].color, adj)
         self.assertNotEqual(adj, '#e3b23c')
+
+
+class SystemChatSocketTest(LobbySocketTest):
+    """The lobby chat narrates arrivals, Mr X and presence."""
+
+    def setUp(self):
+        super().setUp()
+        appmod.OFFLINE_GRACE = 0
+
+    def tearDown(self):
+        super().tearDown()
+        appmod.OFFLINE_GRACE = 5.0
+
+    def sys_lines(self, received):
+        return [(m['name'], m['text']) for m in events(received, 'lobby_chat') if m.get('system')]
+
+    def test_join_announces(self):
+        c1, c2 = self.connect(), self.connect()
+        self.join(c1, 'Craig')
+        c2.emit('join_lobby', {'name': 'Dana', 'color': '#1144cc'})
+        self.assertIn(('Dana', 'joined the lobby'), self.sys_lines(c1.get_received()))
+
+    def test_claiming_mrx_announces_once(self):
+        c1, c2 = self.connect(), self.connect()
+        self.join(c1, 'Craig'); self.join(c2, 'Dana')
+        c1.emit('claim_mrx', {}); c1.emit('claim_mrx', {})
+        self.assertEqual(self.sys_lines(c2.get_received()), [('Craig', 'is now Mr X')])
+
+    def test_offline_then_back(self):
+        c1, c2 = self.connect(), self.connect()
+        self.join(c1, 'Craig'); rec = self.join(c2, 'Dana')
+        token = events(rec, 'you_joined')[0]['token']
+        c2.disconnect()
+        self.assertIn(('Dana', 'went offline'), self.sys_lines(c1.get_received()))
+        c3 = self.connect(); c3.emit('rejoin', {'token': token})
+        self.assertIn(('Dana', 'is back'), self.sys_lines(c1.get_received()))
+
+    def test_quick_refresh_says_nothing(self):
+        appmod.OFFLINE_GRACE = 5.0
+        c1, c2 = self.connect(), self.connect()
+        self.join(c1, 'Craig'); rec = self.join(c2, 'Dana')
+        token = events(rec, 'you_joined')[0]['token']
+        c2.disconnect()
+        c3 = self.connect(); c3.emit('rejoin', {'token': token})
+        appmod.announce_offline_if_still(token)      # the grace timer firing late
+        self.assertEqual(self.sys_lines(c1.get_received()), [])

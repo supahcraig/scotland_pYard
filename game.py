@@ -316,8 +316,13 @@ class Game:
 
     def set_mrx(self, sid):
         # Claiming Mr X is a replace, so there is never more than one.
+        # Returns whether anybody's role actually changed.
+        changed = False
         for e in self.lobby:
-            e['role'] = 'mrx' if e['sid'] == sid else 'detective'
+            role = 'mrx' if e['sid'] == sid else 'detective'
+            changed = changed or e['role'] != role
+            e['role'] = role
+        return changed
 
     def set_ready(self, sid, ready):
         entry = self._lobby_entry(sid)
@@ -325,8 +330,10 @@ class Game:
             entry['ready'] = bool(ready)
 
     def ready_summary(self):
-        """(how many are ready, how many seats) for the host's benefit."""
-        return sum(1 for e in self.lobby if e.get('ready')), len(self.lobby)
+        """(how many are ready, how many seats) for the host's benefit.
+        Only seats that are online count: the others are dropped at start."""
+        online = [e for e in self.lobby if e['online']]
+        return sum(1 for e in online if e.get('ready')), len(online)
 
     def set_color(self, sid, color):
         """Store the colour, nudged away from everyone else's if need be, and
@@ -411,6 +418,13 @@ class Game:
     def add_lobby_chat(self, sid, text):
         entry = self._lobby_entry(sid)
         msg = {'n': len(self.lobby_chat) + 1, 'from': entry['name'], 'color': entry['color'], 'text': text}
+        self.lobby_chat.append(msg)
+        del self.lobby_chat[:-LOBBY_CHAT_KEEP]
+        return msg
+
+    def add_system_chat(self, name, color, text):
+        """A line the room says about a player, e.g. 'joined the lobby'."""
+        msg = {'n': len(self.lobby_chat) + 1, 'system': True, 'name': name, 'color': color, 'text': text}
         self.lobby_chat.append(msg)
         del self.lobby_chat[:-LOBBY_CHAT_KEEP]
         return msg

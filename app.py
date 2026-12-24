@@ -172,6 +172,28 @@ def broadcast_lobby():
 
 CHAT_MAX = 280
 
+# How long a seat may be offline before the lobby chat says so. A page
+# refresh or a phone waking up reconnects well inside this.
+OFFLINE_GRACE = 5.0
+
+
+def system_line(entry, text):
+    """Narrate something about a seated player to everyone in the lobby chat.
+    Uses socketio.emit so it also works from a background task."""
+    socketio.emit('lobby_chat', game.add_system_chat(entry['name'], entry['color'], text))
+
+
+def announce_offline_if_still(token):
+    e = game.entry_for_token(token)
+    if e and not e['online'] and not game.started and not e.get('offline_announced'):
+        e['offline_announced'] = True
+        system_line(e, 'went offline')
+
+
+def _delayed_offline(token):
+    socketio.sleep(OFFLINE_GRACE)
+    announce_offline_if_still(token)
+
 
 def reject(reason):
     emit('action_rejected', {'reason': reason}, room=request.sid)
@@ -193,10 +215,16 @@ def handle_disconnect():
     # A departing player keeps their seat so a refresh can reclaim it. In the
     # lobby they show as offline and are dropped if the host starts without
     # them; mid-game their Player stays and the game waits for them.
-    if not game._lobby_entry(request.sid):
+    entry = game._lobby_entry(request.sid)
+    if not entry:
         return
     game.set_online(request.sid, False)
     broadcast_lobby()
+    if not game.started:
+        if OFFLINE_GRACE <= 0:
+            announce_offline_if_still(entry['token'])
+        else:
+            socketio.start_background_task(_delayed_offline, entry['token'])
 
 
 @socketio.on('join_lobby')
@@ -208,6 +236,7 @@ def handle_join_lobby(data):
     entry = game.add_to_lobby(data['name'], request.sid, data['color'], ip=client_ip())
     emit('you_joined', {'sid': request.sid, 'is_host': is_host(), 'token': entry['token']}, room=request.sid)
     broadcast_lobby()
+    system_line(entry, 'joined the lobby')
     if entry['color'] != data['color'].lower():
         emit('color_adjusted', {'color': entry['color']}, room=request.sid)
 
@@ -223,6 +252,8 @@ def handle_rejoin(data):
     print(f"{entry['name']} reconnected as {request.sid}")
     emit('you_joined', {'sid': request.sid, 'is_host': is_host(), 'token': entry['token']}, room=request.sid)
     broadcast_lobby()
+    if not game.started and entry.pop('offline_announced', None):
+        system_line(entry, 'is back')
 
     if game.started:
         send_game_state(game.player_for_sid(request.sid))
@@ -242,8 +273,10 @@ def handle_claim_mrx(data):
         reject('That player is not in the lobby')
         return
 
-    game.set_mrx(target)
+    changed = game.set_mrx(target)
     broadcast_lobby()
+    if changed:
+        system_line(game._lobby_entry(target), 'is now Mr X')
 
 
 @socketio.on('lobby_chat')
