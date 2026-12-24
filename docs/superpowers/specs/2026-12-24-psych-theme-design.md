@@ -31,11 +31,11 @@ for family games; the family are Psych fans.
    suspect gets a detective name; a player can change their own name from
    the list in the roster.
 4. **Transport renamed** in Psych: taxi → On Foot, bus → The Blueberry,
-   tube → Lassie's Cruiser, ferry → Barbara's Coast Guard Cutter,
+   tube → Lassie's Cruiser, ferry → Henry's Fishing Boat,
    incognito → Pineapple, 2x → Double Shot. (Last two are my call.) Short
    forms for the travel-log chips and ledger rows: Foot, Blueberry,
-   Cruiser, Cutter, Pineapple, 2x. Note: the board has no ferry tickets in
-   play (ferry edges are ridden with incognito tickets), so the Cutter is
+   Cruiser, Boat, Pineapple, 2x. Note: the board has no ferry tickets in
+   play (ferry edges are ridden with incognito tickets), so the Boat is
    named only in the how-to text.
 5. **Look**: title in Dateline Bold, all lowercase, Psych green, on the
    existing dark panels; the mustard accent becomes that green.
@@ -93,9 +93,9 @@ for family games; the family are Psych fans.
   "city": "Santa Barbara",
   "roles": {"mrx": "the suspect", "mrx_short": "Suspect", "detective": "detective", "detectives": "the SBPD"},
   "modes": {"taxi": "On Foot", "bus": "The Blueberry", "underground": "Lassie's Cruiser",
-            "ferry": "Barbara's Coast Guard Cutter", "incognito": "Pineapple", "2xMove": "Double Shot"},
+            "ferry": "Henry's Fishing Boat", "incognito": "Pineapple", "2xMove": "Double Shot"},
   "modes_short": {"taxi": "Foot", "bus": "Blueberry", "underground": "Cruiser",
-                  "ferry": "Cutter", "incognito": "Pineapple", "2xMove": "2x"},
+                  "ferry": "Boat", "incognito": "Pineapple", "2xMove": "2x"},
   "names": {"detectives": ["Shawn", "Gus", ...], "mrx": ["Yang", "Despereaux", ...]},
   "strings": {
     "join_placeholder": "Pick your character",
