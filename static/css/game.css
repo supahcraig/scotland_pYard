@@ -53,14 +53,14 @@ body.in-game .game-view { display: grid; }
 .turn-banner .round {
     font-family: var(--display);
     letter-spacing: 0.14em;
-    text-transform: uppercase;
+    text-transform: var(--caps);
     font-size: 0.85rem;
     color: var(--cream-dim);
 }
 .turn-banner .who {
     font-family: var(--display);
     letter-spacing: 0.06em;
-    text-transform: uppercase;
+    text-transform: var(--caps);
     font-size: 1.5rem;
     color: var(--mustard);
 }
@@ -76,7 +76,7 @@ body.in-game .game-view { display: grid; }
     gap: 8px;
     font-family: var(--display);
     letter-spacing: 0.12em;
-    text-transform: uppercase;
+    text-transform: var(--caps);
     font-size: 0.8rem;
     padding: 5px 12px;
     border-radius: 2px;
@@ -179,7 +179,7 @@ body.is-mrx .masthead h1::after {
     text-align: left;
     font-size: 0.82rem;
     letter-spacing: 0.1em;
-    text-transform: uppercase;
+    text-transform: var(--caps);
     color: var(--cream-dim);
     padding-left: 0;
     white-space: nowrap;
@@ -229,7 +229,7 @@ body.is-mrx .masthead h1::after {
     padding: 0 6px;
     font-size: 0.7rem;
     letter-spacing: 0.12em;
-    text-transform: uppercase;
+    text-transform: var(--caps);
 }
 .trow .tk.taxi        { background: var(--taxi);        color: var(--ink); }
 .trow .tk.bus         { background: var(--bus);         color: var(--cream); }

@@ -66,7 +66,7 @@
 
 .share-label {
     font-family: var(--display);
-    text-transform: uppercase;
+    text-transform: var(--caps);
     letter-spacing: 0.08em;
     font-size: 0.8rem;
     color: var(--mustard);
@@ -129,7 +129,7 @@
     align-items: center;
     gap: 6px;
     font-family: var(--display);
-    text-transform: uppercase;
+    text-transform: var(--caps);
     letter-spacing: 0.08em;
     font-size: 0.75rem;
     color: var(--cream-dim);
@@ -150,7 +150,7 @@
 }
 .options-head {
     font-family: var(--display);
-    text-transform: uppercase;
+    text-transform: var(--caps);
     letter-spacing: 0.08em;
     font-size: 0.8rem;
     color: var(--mustard);
@@ -173,7 +173,7 @@
 }
 .opt-title {
     font-size: 0.72rem;
-    text-transform: uppercase;
+    text-transform: var(--caps);
     letter-spacing: 0.08em;
     color: var(--cream-dim);
     margin-bottom: 6px;

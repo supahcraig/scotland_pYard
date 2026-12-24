@@ -68,6 +68,16 @@ class ThemeLeakTest(unittest.TestCase):
         bare = [m for m in re.findall(r"content:\s*([^;]+);", css) if 'Mr X' in m and 'var(' not in m]
         self.assertEqual(bare, [], 'CSS content with a hard-coded role word')
 
+    def test_psych_sets_the_whole_display_face(self):
+        # every uppercase rule goes through --caps so Psych can flip them all to lowercase Dateline
+        import pathlib, re
+        css_dir = pathlib.Path(__file__).resolve().parents[1] / 'static' / 'css'
+        css = ''.join(p.read_text() for p in css_dir.glob('*.css'))
+        self.assertNotRegex(css, r'text-transform:\s*uppercase', 'uppercase hard-coded outside --caps')
+        psych = re.search(r'html\[data-theme="psych"\]\s*\{([^}]*)\}', css).group(1)
+        self.assertIn("--display: 'Dateline'", psych)
+        self.assertIn('--caps: lowercase', psych)
+
     def test_visions_carry_no_information(self):
         import re
         for line in THEMES['psych']['visions']:

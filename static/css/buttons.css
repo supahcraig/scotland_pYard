@@ -7,7 +7,7 @@
     border-radius: 3px;
     font-family: var(--display);
     letter-spacing: 0.06em;
-    text-transform: uppercase;
+    text-transform: var(--caps);
     font-size: 0.95rem;
     cursor: pointer;
     transition: filter 0.15s ease;
