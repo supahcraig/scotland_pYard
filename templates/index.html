@@ -896,7 +896,7 @@
             who.textContent = msg.from;
             const text = document.createElement('span');
             text.className = 'text';
-            text.textContent = msg.text;
+            text.appendChild(renderChatText(msg.text, gameNames()));
             row.appendChild(who);
             row.appendChild(text);
             if (msg.to_mrx && role !== 'mrx') {
@@ -916,6 +916,130 @@
             log.innerHTML = '';
             messages.forEach(appendLobbyChat);
             if (atBottom) log.scrollTop = log.scrollHeight;
+        }
+
+        // --------------------------------------------------------- mentions
+        // Chat text travels plain; "@Name" is recognised when drawn. Names may
+        // contain spaces, so each @ is tried against the known names, longest
+        // first, and must be followed by the end, a space or punctuation.
+        function mentionSpans(text, names) {
+            const sorted = names.slice().sort((a, b) => b.name.length - a.name.length);
+            const out = [];
+            let plain = '';
+            let i = 0;
+            while (i < text.length) {
+                if (text[i] === '@') {
+                    const hit = sorted.find(n => {
+                        const cand = text.substr(i + 1, n.name.length);
+                        const after = text[i + 1 + n.name.length];
+                        return cand.toLowerCase() === n.name.toLowerCase()
+                            && (after === undefined || /[\s.,;:!?)]/.test(after));
+                    });
+                    if (hit) {
+                        if (plain) { out.push({ text: plain, color: null }); plain = ''; }
+                        out.push({ text: '@' + hit.name, color: hit.color });
+                        i += 1 + hit.name.length;
+                        continue;
+                    }
+                }
+                plain += text[i];
+                i += 1;
+            }
+            if (plain) out.push({ text: plain, color: null });
+            return out;
+        }
+
+        function renderChatText(text, names) {
+            const frag = document.createDocumentFragment();
+            mentionSpans(text, names || []).forEach(part => {
+                if (part.color === null) {
+                    frag.appendChild(document.createTextNode(part.text));
+                } else {
+                    const span = document.createElement('span');
+                    span.className = 'mention';
+                    span.style.color = part.color;
+                    span.textContent = part.text;
+                    frag.appendChild(span);
+                }
+            });
+            return frag;
+        }
+
+        function lobbyNames() {
+            return lastLobby ? lastLobby.lobby.map(e => ({ name: e.name, color: e.color })) : [];
+        }
+        function gameNames() {
+            return Object.values(players).map(p => ({ name: p.name, color: p.color }));
+        }
+
+        // Typing "@" in a chat box pops a list of names to pick from.
+        function attachMentions(input, namesFn) {
+            let popup = document.getElementById('mentionPopup');
+            if (!popup) {
+                popup = document.createElement('ul');
+                popup.id = 'mentionPopup';
+                document.body.appendChild(popup);
+            }
+            let matches = [];
+            let active = 0;
+            let start = -1;          // index of the @ being completed
+
+            function hide() { popup.style.display = 'none'; matches = []; start = -1; }
+
+            function show() {
+                popup.innerHTML = '';
+                matches.forEach((n, idx) => {
+                    const li = document.createElement('li');
+                    li.className = idx === active ? 'active' : '';
+                    const dot = document.createElement('span');
+                    dot.className = 'dot';
+                    dot.style.background = n.color;
+                    li.appendChild(dot);
+                    li.appendChild(document.createTextNode(n.name));
+                    li.addEventListener('mousedown', ev => { ev.preventDefault(); pick(idx); });
+                    popup.appendChild(li);
+                });
+                const r = input.getBoundingClientRect();
+                popup.style.left = (r.left + window.scrollX) + 'px';
+                popup.style.top = (r.bottom + window.scrollY + 4) + 'px';
+                popup.style.minWidth = Math.min(r.width, 260) + 'px';
+                popup.style.display = 'block';
+            }
+
+            function pick(idx) {
+                const n = matches[idx];
+                if (!n) return;
+                const caret = input.selectionStart;
+                input.value = input.value.slice(0, start) + '@' + n.name + ' ' + input.value.slice(caret);
+                const pos = start + n.name.length + 2;
+                input.setSelectionRange(pos, pos);
+                hide();
+                input.focus();
+            }
+
+            function update() {
+                const caret = input.selectionStart;
+                const before = input.value.slice(0, caret);
+                const m = before.match(/@([^@]*)$/);
+                if (!m) { hide(); return; }
+                const partial = m[1].toLowerCase();
+                matches = namesFn().filter(n => n.name.toLowerCase().startsWith(partial)).slice(0, 8);
+                if (!matches.length) { hide(); return; }
+                start = caret - m[0].length;
+                active = Math.min(active, matches.length - 1);
+                show();
+            }
+
+            input.addEventListener('input', () => { active = 0; update(); });
+            input.addEventListener('click', update);
+            input.addEventListener('blur', () => setTimeout(hide, 120));
+            input.addEventListener('keydown', ev => {
+                if (!matches.length) return;
+                if (ev.key === 'ArrowDown') { ev.preventDefault(); active = (active + 1) % matches.length; show(); }
+                else if (ev.key === 'ArrowUp') { ev.preventDefault(); active = (active + matches.length - 1) % matches.length; show(); }
+                else if (ev.key === 'Enter' || ev.key === 'Tab') { ev.preventDefault(); pick(active); }
+                else if (ev.key === 'Escape') { hide(); }
+            });
         }
 
         // Something the room says about a player: "Dad joined the lobby".
@@ -953,7 +1077,7 @@
             who.textContent = msg.from;
             const text = document.createElement('span');
             text.className = 'text';
-            text.textContent = msg.text;
+            text.appendChild(renderChatText(msg.text, lobbyNames()));
             row.appendChild(who);
             row.appendChild(text);
             log.appendChild(row);
@@ -988,6 +1112,8 @@
 
         // ------------------------------------------------------------ socket
         document.addEventListener('DOMContentLoaded', function() {
+            attachMentions(document.getElementById('lobbyChatText'), lobbyNames);
+            attachMentions(document.getElementById('chatText'), gameNames);
             buildTray();
             document.addEventListener('click', closePicker);
             optionInputs().forEach(input => input.addEventListener('change', sendOptions));
