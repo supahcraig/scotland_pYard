@@ -912,11 +912,28 @@
         }
 
         // ---- lobby chat: one open channel, everyone sees everything
+        // Notes only this screen sees ("your colour was adjusted"). They are
+        // not in the shared history, so when the log is redrawn from it they
+        // are put back after the message they followed.
+        let localNotes = [];
+
+        function mergeLocalNotes(messages, notes) {
+            const out = [];
+            const note = n => ({ system: true, local: true, text: n.text });
+            const firstN = messages.length ? messages[0].n : Infinity;
+            notes.filter(n => n.after < firstN).forEach(n => out.push(note(n)));
+            messages.forEach(m => {
+                out.push(m);
+                notes.filter(n => n.after === m.n).forEach(n => out.push(note(n)));
+            });
+            return out;
+        }
+
         function renderLobbyChat(messages) {
             const log = document.getElementById('lobbyChatLog');
             const atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 8;
             log.innerHTML = '';
-            messages.forEach(appendLobbyChat);
+            mergeLocalNotes(messages, localNotes).forEach(appendLobbyChat);
             if (atBottom) log.scrollTop = log.scrollHeight;
         }
 
@@ -1131,6 +1148,8 @@
 
         // A note only this screen sees; it is not part of the shared history.
         function addLocalSystemLine(text) {
+            const history = lastLobby ? lastLobby.lobby_chat : [];
+            localNotes.push({ after: history.length ? history[history.length - 1].n : 0, text: text });
             appendSystemLine(document.getElementById('lobbyChatLog'), { text: text });
         }
 

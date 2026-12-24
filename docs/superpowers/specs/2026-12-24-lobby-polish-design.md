@@ -13,8 +13,9 @@ Requested by the host after several family games.
 ## Goals
 
 1. **System lines in the lobby chat**, italic, with no author, for: a player
-   joining, a player going offline / coming back, someone becoming Mr X, and
-   the host starting the game.
+   joining, a player going offline / coming back, and someone becoming Mr X.
+   (No line for the host starting the game: nobody is looking at the lobby
+   then; see Design.)
 2. **Start button colour**: red while anyone seated and online is not ready,
    green once every online seat is ready. Clickability is unchanged (Mr X
    claimed, a detective online); red never blocks the host.
@@ -155,7 +156,7 @@ Requested by the host after several family games.
   distinct colour unchanged; result ≥ TOO_CLOSE from all taken; join and
   set_color both nudge; offline seats count), `SystemChatTest` (entry shape,
   cap, rematch carry-over), `ReadySummaryTest` (offline not counted).
-- `tests/test_app_lobby.py`: system lines emitted on join / Mr X / start /
+- `tests/test_app_lobby.py`: system lines emitted on join / Mr X /
   offline / back; `color_adjusted` sent only when changed; typing routed to
   lobby minus sender; game typing reaches detectives, never Mr X, rejected
   from Mr X.

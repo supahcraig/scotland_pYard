@@ -53,3 +53,30 @@ class TemplateJsTest(unittest.TestCase):
     def test_prefix_of_a_longer_name_is_not_a_match(self):
         # "@Carlx" is nobody, even though Carl is a prefix of it
         self.assertEqual(self.tokens('@Carlx')[0]['color'], None)
+
+
+@unittest.skipUnless(NODE, 'node not installed')
+class LocalNotesTest(unittest.TestCase):
+    """Notes only this screen sees ("your colour was adjusted") must survive
+    the lobby chat being redrawn from the shared history."""
+
+    def merged(self, messages, notes):
+        js = (extract_function(inline_script(), 'mergeLocalNotes')
+              + f"\nconsole.log(JSON.stringify(mergeLocalNotes({json.dumps(messages)}, {json.dumps(notes)})));")
+        r = subprocess.run([NODE, '-e', js], text=True, capture_output=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout)
+
+    def test_note_lands_after_the_message_it_followed(self):
+        msgs = [{'n': 1, 'text': 'a'}, {'n': 2, 'text': 'b'}, {'n': 3, 'text': 'c'}]
+        out = self.merged(msgs, [{'after': 2, 'text': 'note'}])
+        self.assertEqual([m['text'] for m in out], ['a', 'b', 'note', 'c'])
+        self.assertTrue(out[2]['system'] and out[2]['local'])
+
+    def test_note_with_no_history_comes_first(self):
+        out = self.merged([{'n': 1, 'text': 'a'}], [{'after': 0, 'text': 'note'}])
+        self.assertEqual([m['text'] for m in out], ['note', 'a'])
+
+    def test_note_whose_message_was_trimmed_comes_first(self):
+        out = self.merged([{'n': 50, 'text': 'a'}], [{'after': 7, 'text': 'note'}])
+        self.assertEqual([m['text'] for m in out], ['note', 'a'])

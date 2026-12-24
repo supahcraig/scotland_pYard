@@ -690,9 +690,24 @@ class SystemChatSocketTest(LobbySocketTest):
         c1, c2 = self.connect(), self.connect()
         self.join(c1, 'Craig'); rec = self.join(c2, 'Dana')
         token = events(rec, 'you_joined')[0]['token']
+        old_sid = appmod.game.entry_for_token(token)['sid']
         c2.disconnect()
         c3 = self.connect(); c3.emit('rejoin', {'token': token})
-        appmod.announce_offline_if_still(token)      # the grace timer firing late
+        appmod.announce_offline_if_still(token, old_sid)      # the grace timer firing late
+        self.assertEqual(self.sys_lines(c1.get_received()), [])
+
+    def test_a_stale_timer_does_not_announce_a_later_disconnect(self):
+        # refresh, come back, refresh again: the first timer fires while the
+        # second disconnect is still inside its own grace period
+        appmod.OFFLINE_GRACE = 5.0
+        c1, c2 = self.connect(), self.connect()
+        self.join(c1, 'Craig'); rec = self.join(c2, 'Dana')
+        token = events(rec, 'you_joined')[0]['token']
+        first_sid = appmod.game.entry_for_token(token)['sid']
+        c2.disconnect()
+        c3 = self.connect(); c3.emit('rejoin', {'token': token})
+        c3.disconnect()
+        appmod.announce_offline_if_still(token, first_sid)   # the first timer
         self.assertEqual(self.sys_lines(c1.get_received()), [])
 
 

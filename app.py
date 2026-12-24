@@ -183,16 +183,20 @@ def system_line(entry, text):
     socketio.emit('lobby_chat', game.add_system_chat(entry['name'], entry['color'], text))
 
 
-def announce_offline_if_still(token):
+def announce_offline_if_still(token, sid):
+    """The grace timer firing. It speaks only for the disconnect that started
+    it: a rejoin gives the seat a new sid, so a timer left over from an
+    earlier refresh can never announce a later one."""
     e = game.entry_for_token(token)
-    if e and not e['online'] and not game.started and not e.get('offline_announced'):
+    if (e and e['sid'] == sid and not e['online'] and not game.started
+            and not e.get('offline_announced')):
         e['offline_announced'] = True
         system_line(e, 'went offline')
 
 
-def _delayed_offline(token):
+def _delayed_offline(token, sid):
     socketio.sleep(OFFLINE_GRACE)
-    announce_offline_if_still(token)
+    announce_offline_if_still(token, sid)
 
 
 def reject(reason):
@@ -222,9 +226,9 @@ def handle_disconnect():
     broadcast_lobby()
     if not game.started:
         if OFFLINE_GRACE <= 0:
-            announce_offline_if_still(entry['token'])
+            announce_offline_if_still(entry['token'], request.sid)
         else:
-            socketio.start_background_task(_delayed_offline, entry['token'])
+            socketio.start_background_task(_delayed_offline, entry['token'], request.sid)
 
 
 @socketio.on('join_lobby')
