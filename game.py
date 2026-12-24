@@ -278,6 +278,7 @@ class Game:
     def add_to_lobby(self, name, sid, color, ip=None):
         # The token is the player's identity across refreshes; the sid is
         # only where they can be reached right now.
+        color = distinct_color(color, [e['color'] for e in self.lobby])
         entry = {'name': name, 'sid': sid, 'color': color, 'role': 'detective',
                  'token': secrets.token_urlsafe(16), 'online': True, 'ip': ip, 'ready': False}
         self.lobby.append(entry)
@@ -328,9 +329,13 @@ class Game:
         return sum(1 for e in self.lobby if e.get('ready')), len(self.lobby)
 
     def set_color(self, sid, color):
+        """Store the colour, nudged away from everyone else's if need be, and
+        return what was stored."""
         entry = self._lobby_entry(sid)
-        if entry:
-            entry['color'] = color
+        if not entry:
+            return color
+        entry['color'] = distinct_color(color, [e['color'] for e in self.lobby if e is not entry])
+        return entry['color']
 
     def lobby_state(self):
         # Tokens are secrets: never broadcast them.

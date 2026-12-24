@@ -208,6 +208,8 @@ def handle_join_lobby(data):
     entry = game.add_to_lobby(data['name'], request.sid, data['color'], ip=client_ip())
     emit('you_joined', {'sid': request.sid, 'is_host': is_host(), 'token': entry['token']}, room=request.sid)
     broadcast_lobby()
+    if entry['color'] != data['color'].lower():
+        emit('color_adjusted', {'color': entry['color']}, room=request.sid)
 
 
 @socketio.on('rejoin')
@@ -291,11 +293,15 @@ def handle_set_options(data):
 
 @socketio.on('color_change')
 def handle_color_change(data):
-    game.set_color(request.sid, data['color'])
+    # The server may nudge the colour away from someone else's; the player
+    # is told when what they got differs from what they asked for.
+    stored = game.set_color(request.sid, data['color'])
     p = game.player_for_sid(request.sid)
     if p:
-        p.color = data['color']
+        p.color = stored
     broadcast_lobby()
+    if stored != data['color'].lower():
+        emit('color_adjusted', {'color': stored}, room=request.sid)
 
 
 @socketio.on('new_game')

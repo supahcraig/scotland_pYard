@@ -88,8 +88,8 @@ class CreatePlayersFromLobbyTest(unittest.TestCase):
     def setUp(self):
         self.game = Game()
         self.game.add_to_lobby('Craig', 's1', '#111111')
-        self.game.add_to_lobby('Dana', 's2', '#222222')
-        self.game.add_to_lobby('Dee', 's3', '#333333')
+        self.game.add_to_lobby('Dana', 's2', '#2244cc')
+        self.game.add_to_lobby('Dee', 's3', '#22aa33')
         self.game.set_mrx('s2')
         self.players = self.game.create_players_from_lobby()
 
@@ -103,7 +103,7 @@ class CreatePlayersFromLobbyTest(unittest.TestCase):
 
     def test_colours_sids_and_indexes_carry_over(self):
         self.assertEqual([p.sid for p in self.players], ['s2', 's1', 's3'])
-        self.assertEqual([p.color for p in self.players], ['#222222', '#111111', '#333333'])
+        self.assertEqual([p.color for p in self.players], ['#2244cc', '#111111', '#22aa33'])
         self.assertEqual([p.player_index for p in self.players], [0, 1, 2])
 
     def test_players_have_distinct_starting_positions(self):
@@ -209,7 +209,7 @@ class HistoryTest(unittest.TestCase):
     def setUp(self):
         self.game = Game()
         self.game.add_to_lobby('Craig', 's1', '#111111')
-        self.game.add_to_lobby('Dana', 's2', '#222222')
+        self.game.add_to_lobby('Dana', 's2', '#2244cc')
         self.game.set_mrx('s2')
         self.players = self.game.create_players_from_lobby()
 
@@ -318,7 +318,7 @@ class OptionsTest(unittest.TestCase):
                                    detective_tickets={'taxi': 5, 'bus': 4, 'underground': 3},
                                    mrx_tickets={'taxi': 9, 'bus': 9, 'underground': 9, 'incognito': 4}))
         self.game.add_to_lobby('Craig', 's1', '#111111')
-        self.game.add_to_lobby('Dana', 's2', '#222222')
+        self.game.add_to_lobby('Dana', 's2', '#2244cc')
         self.game.set_mrx('s1')
         mrx, det = self.game.create_players_from_lobby()
         self.assertEqual((mrx.tickets['taxi'], mrx.tickets['incognito']), (9, 4))
@@ -349,7 +349,7 @@ class ReadyTest(unittest.TestCase):
     def setUp(self):
         self.game = Game()
         self.game.add_to_lobby('Craig', 's1', '#111111')
-        self.game.add_to_lobby('Dana', 's2', '#222222')
+        self.game.add_to_lobby('Dana', 's2', '#2244cc')
 
     def test_new_entries_are_not_ready(self):
         self.assertFalse(self.game.lobby[0]['ready'])
@@ -371,14 +371,14 @@ class ChatTest(unittest.TestCase):
     def setUp(self):
         self.game = Game()
         self.game.add_to_lobby('Craig', 's1', '#111111')
-        self.game.add_to_lobby('Dana', 's2', '#222222')
-        self.game.add_to_lobby('Sam', 's3', '#333333')
+        self.game.add_to_lobby('Dana', 's2', '#2244cc')
+        self.game.add_to_lobby('Sam', 's3', '#22aa33')
         self.game.set_mrx('s1')
         self.mrx, self.dana, self.sam = self.game.create_players_from_lobby()
 
     def test_messages_are_numbered_and_carry_the_sender(self):
         msg = self.game.add_chat(self.dana, 'Cover 89?', to_mrx=False)
-        self.assertEqual(msg, {'n': 1, 'from': 'Dana', 'player_index': 1, 'color': '#222222',
+        self.assertEqual(msg, {'n': 1, 'from': 'Dana', 'player_index': 1, 'color': '#2244cc',
                                'text': 'Cover 89?', 'to_mrx': False})
         self.assertEqual(self.game.add_chat(self.sam, 'On it', to_mrx=True)['n'], 2)
 
@@ -420,7 +420,7 @@ class UnlimitedOptionTest(unittest.TestCase):
     def setUp(self):
         self.game = Game()
         self.game.add_to_lobby('Craig', 's1', '#111111')
-        self.game.add_to_lobby('Dana', 's2', '#222222')
+        self.game.add_to_lobby('Dana', 's2', '#2244cc')
         self.game.set_mrx('s1')
 
     def test_default_is_limited(self):
@@ -465,3 +465,29 @@ class ColorNudgeTest(unittest.TestCase):
 
     def test_empty_taken_list(self):
         self.assertEqual(distinct_color('#ABCDEF', []), '#abcdef')
+
+    def test_join_with_a_taken_colour_is_nudged(self):
+        g = Game()
+        g.add_to_lobby('Craig', 's1', '#e3b23c')
+        e = g.add_to_lobby('Dana', 's2', '#e3b23c')
+        self.assertGreaterEqual(color_distance(e['color'], '#e3b23c'), TOO_CLOSE)
+
+    def test_set_color_returns_the_stored_colour(self):
+        g = Game()
+        g.add_to_lobby('Craig', 's1', '#e3b23c')
+        g.add_to_lobby('Dana', 's2', '#1144cc')
+        got = g.set_color('s2', '#e3b23c')
+        self.assertEqual(got, g._lobby_entry('s2')['color'])
+        self.assertGreaterEqual(color_distance(got, '#e3b23c'), TOO_CLOSE)
+
+    def test_own_colour_does_not_count_as_taken(self):
+        g = Game()
+        g.add_to_lobby('Craig', 's1', '#e3b23c')
+        self.assertEqual(g.set_color('s1', '#e3b23c'), '#e3b23c')
+
+    def test_offline_seats_still_count(self):
+        g = Game()
+        g.add_to_lobby('Craig', 's1', '#e3b23c')
+        g.set_online('s1', False)
+        e = g.add_to_lobby('Dana', 's2', '#e3b23c')
+        self.assertNotEqual(e['color'], '#e3b23c')

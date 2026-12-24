@@ -622,3 +622,29 @@ class LobbyChatSocketTest(LobbySocketTest):
         c1.get_received(); c2.get_received()
         c1.emit('lobby_chat', {'text': 'late'})
         self.assertTrue(events(c1.get_received(), 'action_rejected'))
+
+
+class ColorAdjustSocketTest(LobbySocketTest):
+    def test_colliding_join_gets_color_adjusted_after_lobby(self):
+        c1, c2 = self.connect(), self.connect()
+        self.join(c1, 'Craig', '#e3b23c')
+        c2.emit('join_lobby', {'name': 'Dana', 'color': '#e3b23c'})
+        names = [e['name'] for e in c2.get_received()]
+        self.assertIn('color_adjusted', names)
+        self.assertLess(names.index('lobby_updated'), names.index('color_adjusted'))
+
+    def test_distinct_join_gets_no_adjustment(self):
+        c1, c2 = self.connect(), self.connect()
+        self.join(c1, 'Craig', '#e3b23c')
+        c2.emit('join_lobby', {'name': 'Dana', 'color': '#1144cc'})
+        self.assertEqual(events(c2.get_received(), 'color_adjusted'), [])
+
+    def test_color_change_mid_game_updates_the_player_with_the_stored_colour(self):
+        c1, c2 = self.connect(), self.connect()
+        self.join(c1, 'Craig', '#e3b23c'); self.join(c2, 'Dana', '#1144cc')
+        c1.emit('claim_mrx', {}); c1.emit('start_game', {})
+        c1.get_received(); c2.get_received()
+        c2.emit('color_change', {'color': '#e3b23c'})
+        adj = events(c2.get_received(), 'color_adjusted')[0]['color']
+        self.assertEqual(appmod.game.players[1].color, adj)
+        self.assertNotEqual(adj, '#e3b23c')
