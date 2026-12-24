@@ -1,6 +1,6 @@
 import unittest
 
-from game import Game
+from game import Game, color_distance, distinct_color, TOO_CLOSE
 from player import Detective, MrX
 
 
@@ -438,3 +438,30 @@ class UnlimitedOptionTest(unittest.TestCase):
     def test_option_must_be_a_boolean(self):
         ok, _ = self.game.set_options(dict(self.game.options, unlimited_detective_tickets='yes'))
         self.assertFalse(ok)
+
+
+class ColorNudgeTest(unittest.TestCase):
+    def test_distance_matches_the_page(self):
+        self.assertAlmostEqual(color_distance('#000000', '#ffffff'), 100.0, places=0)
+        self.assertEqual(color_distance('#e3b23c', '#e3b23c'), 0.0)
+
+    def test_distinct_colour_is_left_alone(self):
+        self.assertEqual(distinct_color('#e3b23c', ['#1144cc']), '#e3b23c')
+
+    def test_identical_colour_is_moved_far_enough(self):
+        got = distinct_color('#e3b23c', ['#e3b23c'])
+        self.assertNotEqual(got, '#e3b23c')
+        self.assertGreaterEqual(color_distance(got, '#e3b23c'), TOO_CLOSE)
+
+    def test_result_clears_every_taken_colour(self):
+        taken = ['#e3b23c', '#ff0000', '#00aa00', '#0000ff', '#ff00ff']
+        got = distinct_color('#ff2200', taken)
+        for t in taken:
+            self.assertGreaterEqual(color_distance(got, t), TOO_CLOSE)
+
+    def test_grey_pick_becomes_a_colour(self):
+        got = distinct_color('#808080', ['#808080'])
+        self.assertGreaterEqual(color_distance(got, '#808080'), TOO_CLOSE)
+
+    def test_empty_taken_list(self):
+        self.assertEqual(distinct_color('#ABCDEF', []), '#abcdef')

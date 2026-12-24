@@ -1,3 +1,4 @@
+import colorsys
 import csv
 import secrets
 import networkx as nx
@@ -21,6 +22,71 @@ MAX_ROUNDS = 99
 def copy_options(options):
     return {k: (dict(v) if isinstance(v, dict) else list(v) if isinstance(v, list) else v)
             for k, v in options.items()}
+
+
+# ---------------------------------------------------------------- colours
+# Two players must never look alike on the map. Colours are compared with
+# the CIE76 colour difference (delta E) in CIE Lab, the same measure the
+# page uses for the reveal X; under TOO_CLOSE they read as the same colour.
+TOO_CLOSE = 45.0
+
+
+def _rgb(hex_color):
+    h = hex_color.lstrip('#')
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+def _hex(r, g, b):
+    return '#%02x%02x%02x' % tuple(max(0, min(255, round(v * 255))) for v in (r, g, b))
+
+
+def _lab(hex_color):
+    def lin(v):
+        return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+    r, g, b = (lin(v) for v in _rgb(hex_color))
+    x = (r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.95047
+    y = (r * 0.2126 + g * 0.7152 + b * 0.0722)
+    z = (r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883
+
+    def f(v):
+        return v ** (1 / 3) if v > 0.008856 else 7.787 * v + 16 / 116
+    x, y, z = f(x), f(y), f(z)
+    return 116 * y - 16, 500 * (x - y), 200 * (y - z)
+
+
+def color_distance(a, b):
+    l1, a1, b1 = _lab(a)
+    l2, a2, b2 = _lab(b)
+    return ((l1 - l2) ** 2 + (a1 - a2) ** 2 + (b1 - b2) ** 2) ** 0.5
+
+
+def distinct_color(wanted, taken):
+    """The wanted colour if it is far enough from every taken colour, else the
+    first colour on a walk round the hue wheel (15 degree steps, alternating
+    either side) that is. Greys have no hue to walk, so they get saturation
+    first; if a whole circle fails, lightness is moved before trying again."""
+    wanted = wanted.lower()
+    if all(color_distance(wanted, t) >= TOO_CLOSE for t in taken):
+        return wanted
+
+    h, l, s = colorsys.rgb_to_hls(*_rgb(wanted))
+    if s < 0.15:
+        s = 0.6
+    candidates = []
+    for light in (l, 0.35, 0.65):
+        for k in range(0, 13):
+            for sign in ((1,) if k == 0 else (1, -1)):
+                hue = (h + sign * k * 15 / 360) % 1.0
+                candidates.append(_hex(*colorsys.hls_to_rgb(hue, light, s)))
+
+    best, best_gap = wanted, -1.0
+    for c in candidates:
+        gap = min(color_distance(c, t) for t in taken)
+        if gap >= TOO_CLOSE:
+            return c
+        if gap > best_gap:
+            best, best_gap = c, gap
+    return best
 
 
 class Game:
