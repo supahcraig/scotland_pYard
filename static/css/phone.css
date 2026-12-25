@@ -176,6 +176,25 @@ body.phone[data-tab="tickets"] #ledgerPanel { display: block; }
 body.phone[data-tab="log"] #logPanel { display: block; }
 body.phone[data-tab="chat"] #chatPanel { display: flex !important; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 
+/* the tickets, log and chat tabs */
+body.phone .side > .panel h2 { font-size: 0.8rem; }
+body.phone .ledger { font-size: 0.85rem; }
+body.phone .ledger col.label { width: 70px; }
+body.phone .tray {
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(var(--tray-rows, 12), auto);
+    gap: 5px;
+}
+body.phone .trow { min-height: 34px; grid-template-columns: 24px 1fr 36px; }
+body.phone[data-tab="chat"] #chatPanel .chat-log {
+    flex: 1 1 auto;
+    max-height: none;
+    min-height: 0;
+}
+body.phone[data-tab="chat"] #chatPanel .chat-form { flex: 0 0 auto; padding-bottom: 4px; }
+body.phone .chat-form .sy-input { font-size: 16px; }    /* under 16px iOS zooms the page when the box is focused */
+body.phone.typing-chat.in-game .side { bottom: 0; }
+
 /* the board in its viewport: the stage is transformed, the pieces on it are
    counter-scaled by --inv so a ring is always 40px under a finger */
 body.phone.in-game .map-viewport {

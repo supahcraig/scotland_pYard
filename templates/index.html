@@ -1099,6 +1099,8 @@
             players = {};
             clearMoveControls();
             clearChat();
+            unread = 0; renderChatBadge(); mrxLogLength = 0;
+            document.body.classList.remove('has-chat');
             document.getElementById('markers').innerHTML = '';
             buildTray();
             buildLedger([]);
@@ -1221,6 +1223,7 @@
             const tray = document.getElementById('mrx_move_log');
             const slots = revealSlots();
             tray.innerHTML = '';
+            tray.style.setProperty('--tray-rows', String(Math.ceil(gameOptions.rounds / 2)));
             for (let i = 0; i < gameOptions.rounds; i++) {
                 const row = document.createElement('div');
                 row.id = `mrx_move_${i}`;
@@ -1507,12 +1510,41 @@
         // -------------------------------------------------------------- chat
         // Detectives talk here. Mr X has no panel until a message is sent his
         // way; then he gets a read-only one. Messages he has not seen are shaded.
-        // Opening the chat tab: the badge goes, the log scrolls to the end.
-        function openChat() {
+        // ------------------------------------------------------ unread chat
+        // Messages that land while another tab is up count on the chat tab's
+        // badge; opening the tab clears it.
+        let unread = 0;
+        function renderChatBadge() {
             const badge = document.getElementById('chatBadge');
-            if (badge) badge.textContent = '';
+            if (badge) badge.textContent = unread ? String(unread) : '';
+        }
+        function noteIncoming(active) {
+            if (active === 'chat') return;
+            unread += 1;
+            renderChatBadge();
+        }
+        function openChat() {
+            unread = 0;
+            renderChatBadge();
             const log = document.getElementById('chatLog');
             if (log) log.scrollTop = log.scrollHeight;
+        }
+        function unreadCount() { return unread; }
+
+        // --------------------------------------------- the suspect's countdown
+        // How many moves the suspect can still make before one puts him on the
+        // board: 0 means the move about to be made is the reveal, null means no
+        // reveal is left in the game.
+        function movesUntilReveal(logLength, reveals) {
+            const next = reveals.filter(m => m >= logLength + 1).sort((a, b) => a - b)[0];
+            if (next === undefined) return null;
+            return next === logLength + 1 ? 0 : next - 1 - logLength;
+        }
+        let mrxLogLength = 0;
+        function suspectHint() {
+            const n = movesUntilReveal(mrxLogLength, gameOptions.reveal_moves);
+            if (n === null) return '';
+            return n === 0 ? THEME.strings.reveal_now : THEME.strings.reveal_in.replace('{n}', n);
         }
 
         function showChatPanel() {
@@ -1521,7 +1553,9 @@
             if (role === 'mrx') {
                 document.getElementById('chatTitle').textContent = THEME.strings.chat_title_mrx;
                 form.style.display = 'none';
-                panel.style.display = document.querySelector('#chatLog .msg') ? 'block' : 'none';
+                const any = !!document.querySelector('#chatLog .msg');
+                panel.style.display = any ? 'block' : 'none';
+                document.body.classList.toggle('has-chat', any);
             } else {
                 document.getElementById('chatTitle').textContent = THEME.strings.chat_title;
                 form.style.display = 'flex';
@@ -1532,6 +1566,7 @@
         function appendChat(msg) {
             const log = document.getElementById('chatLog');
             if (msg.system) { appendSystemLine(log, msg); return; }   // the room talking: everyone sees it
+            noteIncoming(activeTab());
             const row = document.createElement('div');
             row.className = 'msg ' + (msg.to_mrx ? 'shared' : 'internal');
             const who = document.createElement('span');
@@ -1877,6 +1912,9 @@
             });
 
             socket.on('lobby_updated', renderLobby);
+            const chatText = document.getElementById('chatText');
+            chatText.addEventListener('focus', () => { document.body.classList.add('typing-chat'); layoutPhone(); });
+            chatText.addEventListener('blur', () => { document.body.classList.remove('typing-chat'); layoutPhone(); });
             setupViewportGestures();
             applyPhoneMode();
 
@@ -1983,7 +2021,7 @@
                 legalMoves = [];
                 clearMoveControls();
                 const who = players[currentIndex] || { name: data.waiting_on, color: '' };
-                setBanner(data.round, `${who.name} to move`, who.color, '');
+                setBanner(data.round, `${who.name} to move`, who.color, role === 'mrx' && phoneMode() ? suspectHint() : '');
                 markTurnColumn();
                 renderMarkers();
                 refitMove();
@@ -1994,7 +2032,8 @@
                 currentIndex = data.current;
                 legalMoves = data.potentialMovesList;
                 setBanner(data.round, 'Your turn', (players[player_index] || {}).color || player_color,
-                          role === 'mrx' ? 'Hover the map to see your position and moves.' : 'Click a highlighted stop, or pick a move below.');
+                          role === 'mrx' ? (phoneMode() ? suspectHint() : 'Hover the map to see your position and moves.')
+                                         : (phoneMode() ? 'Tap a ringed stop.' : 'Click a highlighted stop, or pick a move below.'));
                 markTurnColumn();
                 renderMarkers();
                 renderDestinations();
@@ -2017,6 +2056,8 @@
 
             socket.on('update_map', function(data) {
                 updateTray(data.mrx_move_log);
+                mrxLogLength = data.mrx_move_log.length;
+                if (role === 'mrx' && phoneMode() && !gameFinished) document.getElementById('moveHint').textContent = suspectHint();
             });
 
             socket.on('game_over', function(data) {

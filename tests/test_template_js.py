@@ -306,3 +306,49 @@ class MapViewportTest(unittest.TestCase):
         self.assertIn('navigator.vibrate', turn)
         self.assertIn("setTab('move')", turn)
         self.assertIn('userPanned', extract_function(src, 'refitMove'))
+
+
+@unittest.skipUnless(NODE, 'node not installed')
+class PhoneTabsTest(unittest.TestCase):
+    """The suspect's countdown to the next reveal, and the chat tab's unread badge."""
+
+    def node(self, js):
+        r = subprocess.run([NODE, '-e', js], text=True, capture_output=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout)
+
+    def until(self, log_len, reveals):
+        src = inline_script()
+        return self.node(extract_function(src, 'movesUntilReveal')
+                         + f"\nconsole.log(JSON.stringify(movesUntilReveal({log_len}, {json.dumps(reveals)})));")
+
+    def test_moves_until_reveal(self):
+        self.assertEqual(self.until(2, [3, 8]), 0)       # the move about to be made is the reveal
+        self.assertEqual(self.until(1, [3, 8]), 1)
+        self.assertEqual(self.until(3, [3, 8]), 4)
+        self.assertIsNone(self.until(8, [3, 8]))         # no reveal left
+        self.assertEqual(self.until(0, [3]), 2)
+
+    def test_unread_counts_only_off_the_chat_tab(self):
+        src = inline_script()
+        stub = "const document = { getElementById: () => ({ textContent: '', scrollTop: 0, scrollHeight: 0 }) };\n"
+        self.assertIn('let unread = 0;', src)
+        js = (stub + 'let unread = 0;' + ''.join(extract_function(src, n) for n in ('renderChatBadge', 'noteIncoming', 'openChat', 'unreadCount'))
+              + """
+const out = [];
+noteIncoming('move'); noteIncoming('log'); noteIncoming('move'); out.push(unreadCount());
+openChat(); out.push(unreadCount());
+noteIncoming('chat'); out.push(unreadCount());
+console.log(JSON.stringify(out));""")
+        self.assertEqual(self.node(js), [3, 0, 0])
+
+    def test_phone_tab_wiring(self):
+        src = inline_script()
+        self.assertIn("noteIncoming(activeTab())", extract_function(src, 'appendChat'))
+        self.assertIn("'has-chat'", extract_function(src, 'showChatPanel'))
+        self.assertIn("'--tray-rows'", extract_function(src, 'buildTray'))
+        self.assertIn('movesUntilReveal', extract_function(src, 'suspectHint'))
+        self.assertIn("'typing-chat'", src)
+        css = (ROOT / 'static' / 'css' / 'phone.css').read_text()
+        self.assertIn('repeat(2, 1fr)', css)
+        self.assertIn('var(--tray-rows', css)
