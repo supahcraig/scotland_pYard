@@ -20,6 +20,18 @@ The family plays from phones around a TV (piece 3). The desktop page shows every
 9. **Home screen install**: a web app manifest and the iOS meta tags so "Add to Home Screen" gives a full-screen page without the URL bar; a one-line nudge in the lobby on phones that are not yet installed.
 10. **Addresses that last**: the QR code and the install nudge prefer the Mac's `<hostname>.local` address when it resolves, so a changed IP does not break home-screen icons; the README tells the host to reserve the Mac's IP on the router as the belt to that brace.
 
+## Builder-check answers (the builder's calls)
+
+1. **Host controls on a phone.** The masthead is hidden in the phone game view, so the host gets a **host button** at the right end of the banner (the ★ glyph, shown to the host, and to anyone while "Take the controls" is available). It opens `#hostSheet`, a panel above the tab bar with: Skip turn, Take the controls, New game (once the game is over), Reset, and one row per player with Remove and Make host. Every button calls the handler the desktop already has (`hostSkip`, `hostKick`, `hand_host`, `newGame`, `resetGame`). The game-over hint on phones says "Open the host menu to start a new game".
+2. **What is a phone.** `matchMedia('(max-width: 700px), ((max-height: 500px) and (pointer: coarse))')`: a phone in landscape stays in the tab layout; a tablet or laptop never matches.
+3. **Countdown semantics.** The suspect stands revealed at the start of his m-th turn, after making m − 1 moves. With L moves in his log and reveal moves `R`: let `m` be the smallest reveal ≥ L + 1. If `m == L + 1` the result is 0 and the banner shows `reveal_now` ("this move you're on the board"); otherwise it is `m − 1 − L` ("N moves until you're revealed"); `null` when no reveal remains (the hint is blank). `L` is the length of the move log from `update_map`, the same on his own page.
+4. **Messages addressed to the suspect.** His phone has no chat tab until a message ticked "also tell the suspect" arrives (`showChatPanel` adds `has-chat` to the body); then the chat tab appears with its badge, read-only as on the desktop (no form).
+5. **Which phones.** Both. iOS Safari has no `vibrate`, so the buzz is Android-only and the banner's green glow is the cue on every phone. Android Chrome gives a full-screen home-screen app only over https; over plain http on the LAN the shortcut keeps its address bar. The README's Phones section says so; https is out of scope.
+6. **The nudge and the address.** The install nudge appears on phones that are not installed. If the lobby offers a `.local` URL and the page was not loaded from it, the nudge says "open <that address> on this phone first, then add it to your Home Screen" with the address as a link (the seat is reclaimed by name on the new origin: the presence rules cover it). Otherwise it says "add this page to your Home Screen for a full-screen game".
+7. **Visual check.** Manual: the session's headless-Chrome driver (scratchpad, not committed) at 390 × 844 takes the seven screenshots and the builder looks at them; nothing in the suite depends on Chrome. The "≥ 40 px" ring size is pinned by the pure `fitStops` test (the ring size on screen is a constant), not by a screenshot.
+8. **The suspect's hover-hide.** Dropped on phones: there is no hover, and his phone is in his hand. `body.phone .map-stage.mrx-screen .marker.mrx` etc. are always visible.
+9. **The host's phone and the join address.** The share block stays on the host's phone, with a 160 px QR code and the URLs as text; the TV, if there is one, shows them large.
+
 ## Non-goals
 
 - A native app, push notifications, or anything beyond the browser.
@@ -50,10 +62,10 @@ The family plays from phones around a TV (piece 3). The desktop page shows every
 
 ### Phone mode
 
-- `body.phone` is set by `matchMedia('(max-width: 700px)')` at load and on change, so CSS and JS agree. `static/css/phone.css` holds every phone rule, all scoped to `body.phone`.
-- Lobby on a phone: one column (roster, options, start row, lobby chat); the QR block hidden (the phone *is* the joiner); the install nudge (`#installNudge`) under the masthead when `body.phone` and not `navigator.standalone` and not `display-mode: standalone`; dismiss stores a flag in `localStorage` (`scotlandYardNudge`).
+- `body.phone` is set by the media query of answer 2 at load and on change, so CSS and JS agree. `static/css/phone.css` holds every phone rule, all scoped to `body.phone`.
+- Lobby on a phone: one column (roster, options, start row, lobby chat); the share block stays for the host, small (answer 9); the install nudge (`#installNudge`) under the masthead when `body.phone` and not `navigator.standalone` and not `display-mode: standalone`; dismiss stores a flag in `localStorage` (`scotlandYardNudge`).
 - Game on a phone: `.turn-banner` fixed at the top, compact (round · who · hint on one line, `.you` badge as the avatar only); a `#tabBar` fixed at the bottom (`env(safe-area-inset-bottom)` padding) with five buttons (`data-tab="move|map|tickets|log|chat"`), labels from the theme (`tab_move` … `tab_chat`), icons as inline SVG; `#chatBadge` on the chat tab. The main area between them is `100dvh` minus both, `overflow: hidden`; the active tab's panel fills it; `body.phone` + `data-tab` on `<body>` chooses which of `.map-panel`, `#ledgerPanel`, `#logPanel`, `#chatPanel` is shown (the panels get ids where they lack them).
-- The suspect's phone hides the chat tab (`body.is-mrx #tabChat { display: none }`) and shows the four remaining.
+- The suspect's phone hides the chat tab until a message addressed to him arrives (`body.is-mrx:not(.has-chat) #tabChat { display: none }`, answer 4).
 
 ### The map viewport
 
@@ -73,7 +85,7 @@ The family plays from phones around a TV (piece 3). The desktop page shows every
 
 ### Suspect countdown
 
-- `movesUntilReveal(logLength, revealMoves)` (pure, tested): the smallest `m` in `revealMoves` with `m > logLength`, minus `logLength`; `null` when none remain. The banner hint on the suspect's phone reads the theme string `reveal_in` ("{n} moves until you're revealed" / Psych "{n} moves until the sbpd sees you"), or `reveal_now` on the move that reveals ("this move reveals you"), replacing the desktop hover hint. Desktop keeps its hint.
+- `movesUntilReveal(logLength, revealMoves)` (pure, tested) per answer 3. The banner hint on the suspect's phone reads the theme string `reveal_in` ("{n} moves until you're revealed" / Psych "{n} moves until the sbpd sees you"), or `reveal_now` ("this move you're on the board" / "this move the sbpd sees you"), replacing the desktop hover hint. Desktop keeps its hint.
 
 ### Install
 
@@ -88,13 +100,13 @@ The family plays from phones around a TV (piece 3). The desktop page shows every
 
 ### Strings (both themes)
 
-`tab_move`, `tab_map`, `tab_tickets`, `tab_log`, `tab_chat`, `reveal_in`, `reveal_now`, `install_nudge`.
+`tab_move`, `tab_map`, `tab_tickets`, `tab_log`, `tab_chat`, `reveal_in`, `reveal_now`, `install_nudge`, `install_nudge_local` ("Open {url} on this phone first, then add it to your Home Screen"), `host_menu` ("Host"), `game_over_phone_hint` ("Open the host menu to start a new game").
 
 ### Tests
 
 - Node (pure functions extracted from the inline script): `fitStops` (taxi-only neighbourhood zooms tighter than a tube spread; the single-stop case; clamping), `movesUntilReveal` (before, on, after the last reveal), the unread counter helper.
-- Template: tab bar markup with five `data-tab` buttons; manifest and meta tags present; `phone.css` linked; `matchMedia('(max-width: 700px)')` in the script; `vibrate` guarded by `'vibrate' in navigator`.
-- Theme: the eight strings in both themes.
+- Template: tab bar markup with five `data-tab` buttons and the host button/sheet; manifest and meta tags present; `phone.css` linked; the answer-2 media query string in the script; `vibrate` guarded by `'vibrate' in navigator`.
+- Theme: the eleven strings in both themes.
 - `share_urls`: `.local` first when mDNS works.
 - Visual: headless Chrome at 390 × 844, `body.phone` forced by viewport: lobby, move tab on your turn (rings visible and ≥ 40 px), waiting, map, tickets, log, chat.
 
