@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="{{ theme.id }}">
+<html lang="en"{% if table %} class="table"{% endif %} data-theme="{{ theme.id }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/buttons.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/playerLobby.css') }}">
 </head>
-<body>
+<body{% if table %} class="table"{% endif %}>
     <header class="masthead">
         <div>
             <h1>{{ theme.title }}</h1>
@@ -355,6 +355,8 @@
         }
 
         const TOKEN_KEY = 'scotlandYardToken';
+        // The TV page: a spectator with no seat, no controls and no token.
+        const TABLE = {{ 'true' if table else 'false' }};
 
         // While the host's phone is dark the lobby payload carries how long for;
         // a slow tick re-renders so the "take the controls" button appears on time.

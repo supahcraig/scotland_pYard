@@ -15,7 +15,18 @@ game = Game()
 
 @app.route('/')
 def socket():
-    return render_template('index.html', stops=game.stop_coords(), edges=game.edge_paths(), theme=game.theme)
+    return render_page(table=False)
+
+
+@app.route('/table')
+def table():
+    """The TV: the same page as a spectator, with no seat and no controls."""
+    return render_page(table=True)
+
+
+def render_page(table):
+    return render_template('index.html', stops=game.stop_coords(), edges=game.edge_paths(),
+                           theme=game.theme, table=table)
 
 
 PORT = int(os.environ.get('PORT', 5000))
@@ -320,6 +331,22 @@ def handle_rejoin(data):
     if game.started:
         send_game_state(game.player_for_sid(request.sid))
         send_positions()        # everyone else stops waiting on them
+
+
+@socketio.on('watch_table')
+def handle_watch_table(_=None):
+    """A TV asks for the public state of a game under way: the ledger, the
+    tickets, the public move log and the positions, plus the replay once the
+    game is over. Nothing a seat would get (turns, chat), and no seat."""
+    if not game.started:
+        return
+    sid = request.sid
+    initialize_ticket_grid(room=sid)
+    update_tickets(room=sid)
+    emit('update_map', {'mrx_move_log': game.public_move_log()}, room=sid)
+    send_positions(room=sid)
+    if game.finished:
+        emit('game_over', game.replay_payload(), room=sid)
 
 
 @socketio.on('take_host')

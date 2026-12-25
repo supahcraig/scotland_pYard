@@ -1087,3 +1087,61 @@ class HostToolsSocketTest(LobbySocketTest):
         appmod.game.finish('done')
         c1.emit('host_skip', {})
         self.assertTrue(events(c1.get_received(), 'action_rejected'))
+
+
+class TableRouteTest(unittest.TestCase):
+    def test_table_route_marks_the_page(self):
+        appmod.game = Game('scotland_yard')
+        html = app.test_client().get('/table').get_data(as_text=True)
+        self.assertIn('<html lang="en" class="table"', html)
+        self.assertIn('const TABLE = true;', html)
+
+    def test_index_is_not_a_table(self):
+        appmod.game = Game('scotland_yard')
+        html = app.test_client().get('/').get_data(as_text=True)
+        self.assertNotIn('class="table"', html)
+        self.assertIn('const TABLE = false;', html)
+
+
+class TableSocketTest(LobbySocketTest):
+    """A TV watches: it gets the public state and nothing private, and holds no seat."""
+
+    def start_three(self):
+        c1, c2, c3 = self.connect(), self.connect(), self.connect()
+        self.join(c1, 'Craig'); self.join(c2, 'Dana'); self.join(c3, 'Sam')
+        c2.emit('claim_mrx', {})
+        for c in (c1, c2, c3):
+            c.get_received()
+        c1.emit('start_game', {})
+        for c in (c1, c2, c3):
+            c.get_received()
+        return c1, c2, c3
+
+    def test_watcher_gets_the_public_state_mid_game(self):
+        c1, c2, c3 = self.start_three()
+        tv = self.connect()
+        tv.emit('watch_table', {})
+        rec = tv.get_received()
+        for name in ('initialize_ticket_grid', 'update_tickets', 'update_map', 'positions'):
+            self.assertTrue(events(rec, name), name)
+        for name in ('your_turn', 'waiting', 'chat', 'chat_history', 'initialize', 'game_over'):
+            self.assertEqual(events(rec, name), [], name)
+        self.assertNotIn('Dana', [p['name'] for p in events(rec, 'positions')[0]['players']])
+        self.assertEqual(len(appmod.game.lobby), 3)
+        self.assertIsNone(appmod.game.player_for_sid(tv.eio_sid))
+
+    def test_watcher_gets_the_replay_when_finished(self):
+        c1, c2, c3 = self.start_three()
+        appmod.game.finish('done')
+        tv = self.connect()
+        tv.emit('watch_table', {})
+        self.assertTrue(events(tv.get_received(), 'game_over'))
+
+    def test_watch_before_start_is_quiet(self):
+        c1, c2 = self.connect(), self.connect()
+        self.join(c1, 'Craig')
+        tv = self.connect()
+        tv.emit('watch_table', {})
+        rec = tv.get_received()
+        self.assertEqual([e['name'] for e in rec], [])
+        self.assertEqual(len(appmod.game.lobby), 1)
