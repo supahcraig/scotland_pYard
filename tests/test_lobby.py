@@ -825,3 +825,23 @@ class CharacterNamesTest(unittest.TestCase):
         self.assertFalse(self.g.rename('s2', 'Shawn')[0])      # taken
         self.assertFalse(self.g.rename('s2', 'Yang')[0])       # wrong role list
         self.assertFalse(Game('scotland_yard').rename('s1', 'Bob')[0])        # free-entry theme: no rename
+
+
+class PublicMoveLogTest(unittest.TestCase):
+    """The move log everyone receives keeps a destination only where the travel log shows it."""
+    def setUp(self):
+        self.g = Game('scotland_yard')
+        self.g.add_to_lobby('Craig', 's1', '#111111'); self.g.add_to_lobby('Dana', 's2', '#2244cc')
+        self.g.set_mrx('s2'); self.g.create_players_from_lobby()
+        self.g.options['reveal_moves'] = [3, 8]
+        for i, (dest, mode) in enumerate([(10, 'taxi'), (20, 'bus'), (30, 'taxi'), (40, 'underground'), (50, 'taxi')]):
+            self.g.players[0].update_move_log(dest, mode)
+
+    def test_only_the_shown_stops_keep_a_destination(self):
+        log = self.g.public_move_log()
+        self.assertEqual([e['destination'] for e in log], [None, 20, None, None, None])
+        self.assertEqual([e['mode'] for e in log], ['taxi', 'bus', 'taxi', 'underground', 'taxi'])
+
+    def test_original_log_is_untouched(self):
+        self.g.public_move_log()
+        self.assertEqual(self.g.players[0].move_log[0]['destination'], 10)

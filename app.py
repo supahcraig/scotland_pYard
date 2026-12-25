@@ -587,7 +587,7 @@ def send_game_state(p):
     emit('initialize', {'player': p.get_current_state()}, room=p.sid)
     initialize_ticket_grid(room=p.sid)
     update_tickets(room=p.sid)
-    emit('update_map', {'mrx_move_log': game.players[0].move_log}, room=p.sid)
+    emit('update_map', {'mrx_move_log': game.public_move_log()}, room=p.sid)
     send_positions(room=p.sid)
     emit('chat_history', {'messages': game.chat_for(p)}, room=p.sid)
     if game.finished:
@@ -607,7 +607,7 @@ def initiate_turn():
             for r in game.chat_recipients(vision):
                 emit('chat', vision, room=r.sid)
 
-    emit('update_map', {'mrx_move_log': game.players[0].move_log }, broadcast=True)
+    emit('update_map', {'mrx_move_log': game.public_move_log()}, broadcast=True)
     send_positions()
 
     current = game.players[game.current_turn_index]
@@ -731,7 +731,7 @@ def handle_move(move):
     update_tickets()
 
     # fire the event to tell the page to reload the new image
-    emit('update_map', {'mrx_move_log': game.players[0].move_log }, broadcast=True)
+    emit('update_map', {'mrx_move_log': game.public_move_log()}, broadcast=True)
 
     # check for win: the game stays up so everyone can watch the replay
     # until the host starts a new game

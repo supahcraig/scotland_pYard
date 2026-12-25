@@ -365,6 +365,16 @@ class PositionsSocketTest(LobbySocketTest):
         self.assertEqual(pos[-1]['current'], 1)
         self.assertTrue(events(c3.get_received(), 'positions'))
 
+    def test_move_log_broadcast_hides_unrevealed_stops(self):
+        c1, c2, c3 = self.start_three_player_game()
+        turn = events(c2.get_received(), 'your_turn')[0]
+        c1.get_received(); c3.get_received()
+        c2.emit('player_move', turn['potentialMovesList'][0])
+        log = events(c1.get_received(), 'update_map')[-1]['mrx_move_log']
+        self.assertEqual(len(log), 1)
+        self.assertIsNone(log[0]['destination'])          # move 1 is never a reveal slot
+        self.assertEqual(log[0]['mode'], turn['potentialMovesList'][0]['mode'])
+
     def test_rejoin_replays_positions(self):
         c1, c2, c3 = self.start_three_player_game()
         tok = appmod.game.players[1].token

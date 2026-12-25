@@ -618,6 +618,15 @@ class Game:
         return moved
 
     # ---------------------------------------------------------------- history
+    def public_move_log(self):
+        """The suspect's move log as everyone may see it: the mode of every
+        move, but a destination only where the travel log shows one. The
+        page shows entry j in reveal slot j + 1, so entry m - 2 is public for
+        each reveal move m; every other stop goes out as None."""
+        shown = {m - 2 for m in self.options['reveal_moves']}
+        return [{'destination': e['destination'] if i in shown else None, 'mode': e['mode']}
+                for i, e in enumerate(self.players[0].move_log)]
+
     def record_move(self, p, frm, to, mode):
         self.history.append({'turn': self.turn_number, 'player_index': p.player_index,
                              'from': frm, 'to': to, 'mode': mode})
