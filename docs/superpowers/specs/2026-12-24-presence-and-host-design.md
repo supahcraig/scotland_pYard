@@ -1,6 +1,6 @@
 # Presence and the host: design
 
-Date: 2026-12-24. Status: draft for the user's approval.
+Date: 2026-12-24. Status: approved 2026-12-24 (open reclaim confirmed by the user).
 
 First of four pieces on the way to phones and a TV (see "Context"). This one
 is rules, not screens: what happens when a phone goes dark, who holds the
@@ -125,6 +125,11 @@ player and this spec only makes that stickier.
   offline, titled `strings.reclaim_title`, listing just those seats.
 - Reclaim is refused for an online seat: `strings.seat_taken`
   `"{name} is still connected"`.
+- **Reclaim is open: no host confirmation.** User's decision (2026-12-24):
+  anyone on the LAN can take an offline seat, Mr X's included. It is a family
+  living room; the chat line and the displaced device's notice make a
+  takeover visible, and the host can kick a hijacker. If this ever bites, the
+  gate to add is a host confirm on `reclaim`, nothing else changes.
 - A reclaimed seat is a reconnect, not a join: no `joined` system line; the
   chat gets `strings.back_new_phone` `"{name} is back on a new phone"`.
 - Reclaiming the host's seat carries `host_token` with it.
