@@ -603,6 +603,32 @@ class Game:
         self.history.append({'turn': self.turn_number, 'player_index': p.player_index,
                              'from': p.position, 'to': p.position, 'mode': 'skip'})
 
+    def kick(self, player_index):
+        """The host removes a player from the game. The piece stays where it
+        stood (it still blocks the stop); the seat leaves the lobby so no
+        device can come back into it. Returns 'mrx' if Mr X was removed,
+        'no_detectives' if no active detective remains, else ''."""
+        p = self.players[player_index]
+        p.active = False
+        p.my_turn = False
+        self.lobby = [e for e in self.lobby if e['token'] != p.token]
+        if self.host_token == p.token:
+            self.host_token = self.lobby[0]['token'] if self.lobby else None
+        if p.mrx:
+            return 'mrx'
+        if not any(x.active for x in self.players if not x.mrx):
+            return 'no_detectives'
+        if player_index == self.current_turn_index:
+            self.increment_turn()
+        return ''
+
+    def kick_lobby(self, sid):
+        """Before the start: the seat simply goes, and its name and colour are free again."""
+        entry = self._lobby_entry(sid)
+        if entry is not None:
+            self.remove_from_lobby(sid)
+        return entry
+
     def skip_current(self):
         """The host passes over whoever is to move. Returns the skipped player."""
         p = self.players[self.current_turn_index]
@@ -681,7 +707,7 @@ class Game:
         return list(self.chat)
 
     def chat_recipients(self, msg):
-        return [p for p in self.players if not p.mrx or msg['to_mrx']]
+        return [p for p in self.players if p.active and (not p.mrx or msg['to_mrx'])]
 
     def typing_recipients(self, player):
         """Who sees that this detective is typing: the other detectives."""
@@ -735,8 +761,18 @@ class Game:
         # Sets the "old" current player to NOT MY TURN
         # Then increments the turn index
         # And sets the "new" current player to MY TURN
+        if not any(p.active for p in self.players):
+            self.turn_number -= 1
+            return
         self.players[self.current_turn_index].my_turn = False
-        self.current_turn_index = (self.current_turn_index + 1) % len(self.players)
+        idx = (self.current_turn_index + 1) % len(self.players)
+        # a removed player's turns pass as recorded skips, so the round
+        # arithmetic below and the replay's round grouping stay aligned
+        while not self.players[idx].active:
+            self.record_skip(self.players[idx])
+            self.turn_number += 1
+            idx = (idx + 1) % len(self.players)
+        self.current_turn_index = idx
         self.players[self.current_turn_index].my_turn = True
 
 

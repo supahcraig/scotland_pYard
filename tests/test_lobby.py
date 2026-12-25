@@ -677,6 +677,70 @@ class HostSkipTest(unittest.TestCase):
         self.assertTrue(g.players[1].my_turn)
 
 
+class KickTest(unittest.TestCase):
+    """The host removes a player. A detective's piece stays where it stood."""
+    def setUp(self):
+        self.g = Game('scotland_yard')
+        self.g.add_to_lobby('Craig', 's1', '#111111'); self.g.add_to_lobby('Dana', 's2', '#2244cc')
+        self.g.add_to_lobby('Dee', 's3', '#22aa33')
+        self.g.set_mrx('s2'); self.g.create_players_from_lobby()      # Dana 0, Craig 1, Dee 2
+        self.dee_token = self.g.players[2].token
+
+    def test_kick_freezes_the_piece(self):
+        where = self.g.players[2].position
+        self.assertEqual(self.g.kick(2), '')
+        p = self.g.players[2]
+        self.assertFalse(p.active)
+        self.assertEqual(p.position, where)
+        self.assertIsNone(self.g._lobby_entry('s3'))
+        self.assertIsNone(self.g.rebind(self.dee_token, 'x'))
+        self.assertEqual(len(self.g.players), 3)                       # indexes do not shift
+
+    def test_increment_skips_inactive(self):
+        self.g.kick(2)
+        self.g.current_turn_index = 1; self.g.players[1].my_turn = True
+        self.g.increment_turn()
+        self.assertEqual(self.g.current_turn_index, 0)
+
+    def test_kick_current_advances_now(self):
+        self.g.increment_turn()                                        # Craig (1) to move
+        self.assertEqual(self.g.kick(1), '')
+        self.assertEqual(self.g.current_turn_index, 2)
+        self.assertTrue(self.g.players[2].my_turn)
+
+    def test_kick_mrx_returns_mrx(self):
+        self.assertEqual(self.g.kick(0), 'mrx')
+
+    def test_kick_last_detective_returns_no_detectives(self):
+        self.assertEqual(self.g.kick(1), '')
+        self.assertEqual(self.g.kick(2), 'no_detectives')
+
+    def test_increment_with_nobody_active_does_nothing(self):
+        self.g.kick(1); self.g.kick(2); self.g.players[0].active = False
+        idx = self.g.current_turn_index
+        self.g.increment_turn()
+        self.assertEqual(self.g.current_turn_index, idx)
+
+    def test_kicked_stop_still_blocks(self):
+        from app import blocked_for
+        import app as appmod
+        appmod.game = self.g
+        self.g.kick(2)
+        self.assertIn(self.g.players[2].position, blocked_for(self.g.players[0]))
+
+    def test_kick_lobby_removes_seat(self):
+        g = Game('psych'); g.add_to_lobby('Shawn', 's1', '#111111'); g.add_to_lobby('Gus', 's2', '#2244cc')
+        self.assertEqual(g.kick_lobby('s2')['name'], 'Gus')
+        self.assertEqual([e['name'] for e in g.lobby], ['Shawn'])
+        self.assertIn('Gus', g.free_names('detective'))
+        self.assertIsNone(g.kick_lobby('nope'))
+
+    def test_kick_lobby_only_mrx_leaves_can_start_false(self):
+        g = Game('scotland_yard'); g.add_to_lobby('Craig', 's1', '#111111'); g.add_to_lobby('Dana', 's2', '#2244cc')
+        g.set_mrx('s2'); g.kick_lobby('s2')
+        self.assertFalse(g.can_start()[0])
+
+
 class ReadySummaryTest(unittest.TestCase):
     def test_offline_seats_still_count(self):
         # nobody is dropped at the start any more, so every seat is a seat

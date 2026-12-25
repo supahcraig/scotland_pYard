@@ -63,7 +63,12 @@
     "host_still_here": "The host is still here",
     "not_seated": "That player is not in the game",
     "target_offline": "{name} is offline",
-    "skipped_by_host": "was skipped by {host}"
+    "skipped_by_host": "was skipped by {host}",
+    "kicked_by_host": "was removed from the game by {host}",
+    "kicked_tag": "out",
+    "win_kicked_mrx": "{name} left the game. The SBPD win by default.",
+    "win_no_detectives": "Nobody is left to chase. The suspect walks.",
+    "cannot_kick_self": "You can't remove yourself"
   },
   "visions": [
     "I'm getting something... a DeLorean... no, a Trans Am. Gus, write this down: the flux capacitor is fluxing.",

@@ -480,6 +480,13 @@
                     btn.onclick = () => claimMrX(entry.sid);
                     action.appendChild(btn);
                 }
+                if (isHost && !isMe && !data.started) {
+                    const btn = document.createElement('button');
+                    btn.className = 'sy-btn small ghost';
+                    btn.textContent = 'Remove';
+                    btn.onclick = () => hostKickLobby(entry.sid, entry.name);
+                    action.appendChild(btn);
+                }
                 // the controls change hands only by a person's click:
                 // the host hands them over, or someone takes them from a host long gone
                 if (isHost && !isMe && entry.online !== false) {
@@ -653,6 +660,14 @@
         // The player to move has gone dark: say so on every banner, and put
         // the ordinary hint back when they return.
         let waitingHintShown = false;
+        // host only: remove a player. Mid-game the piece stays where it stood.
+        function hostKick(index, name) {
+            if (confirm('Remove ' + name + ' from the game? Their piece stays where it is.')) socket.emit('host_kick', { player_index: index });
+        }
+        function hostKickLobby(sid, name) {
+            if (confirm('Remove ' + name + ' from the lobby?')) socket.emit('host_kick', { sid: sid });
+        }
+
         // host only: pass over whoever is to move (a dark phone, a bathroom break)
         function hostSkip() {
             if (confirm('Skip the current turn?')) socket.emit('host_skip', {});
@@ -687,10 +702,12 @@
             });
 
             list.forEach(p => {
-                players[p.index] = { name: p.name, color: p.color, mrx: p.mrx };
+                const out = p.active === false;          // removed by the host; the piece stays on the board
+                players[p.index] = { name: p.name, color: p.color, mrx: p.mrx, active: !out };
 
                 const th = document.createElement('th');
                 th.id = `ledger_head_${p.index}`;
+                if (out) th.classList.add('out');
                 const dot = document.createElement('span');
                 dot.className = 'dot';
                 dot.style.background = p.color;
@@ -706,13 +723,26 @@
                     tag.textContent = THEME.roles.mrx_short;
                     th.appendChild(tag);
                 }
+                if (out) {
+                    const tag = document.createElement('span');
+                    tag.className = 'tag';
+                    tag.textContent = THEME.strings.kicked_tag;
+                    th.appendChild(tag);
+                } else if (isHost && gameStarted && !gameFinished && p.index !== player_index) {
+                    const btn = document.createElement('button');
+                    btn.className = 'kick';
+                    btn.title = 'Remove ' + p.name + ' from the game';
+                    btn.textContent = '×';
+                    btn.onclick = () => hostKick(p.index, p.name);
+                    th.appendChild(btn);
+                }
                 head.appendChild(th);
 
                 LEDGER_MODES.forEach(mode => {
                     const td = document.createElement('td');
                     td.id = `tk_${p.index}_${mode}`;
                     td.textContent = '—';
-                    td.className = 'dash';
+                    td.className = 'dash' + (out ? ' out' : '');
                     document.getElementById(`ledger_row_${mode}`).appendChild(td);
                 });
             });
@@ -819,6 +849,7 @@
                 if (role === 'mrx' && p.mrx) return;   // we draw ourselves below
                 const m = document.createElement('div');
                 m.className = 'marker' + (p.player_index === currentIndex ? ' current' : '');
+                if (p.active === false) m.classList.add('inactive');
                 m.style.background = p.color;
                 m.title = p.name;
                 if (p.mrx) {

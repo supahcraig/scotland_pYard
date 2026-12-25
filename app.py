@@ -490,7 +490,7 @@ def initialize_board():
 def initialize_ticket_grid(room=None):
     print(f'Initializing the ticket grid for all players....')
 
-    players = [{'name': p.name, 'index': p.player_index, 'color': p.color, 'mrx': p.mrx}
+    players = [{'name': p.name, 'index': p.player_index, 'color': p.color, 'mrx': p.mrx, 'active': p.active}
                for p in game.players]
 
     if room is None:
@@ -546,7 +546,7 @@ def positions_payload():
     """Where everyone the public may see is standing. Mr X appears only on
     his reveal turns; otherwise he learns his own spot from his turn event."""
     players = [{'name': p.name, 'color': p.color, 'position': p.position,
-                'mrx': p.mrx, 'player_index': p.player_index}
+                'mrx': p.mrx, 'player_index': p.player_index, 'active': p.active}
                for p in game.players if not p.mrx or p.visible_location]
     return {'players': players,
             'current': game.current_turn_index,
@@ -640,6 +640,62 @@ def handle_host_skip(_=None):
     entry = game.entry_for_token(skipped.token) or {'name': skipped.name, 'color': skipped.color}
     system_line(entry, theme_string('skipped_by_host', host=host_name()))
     initiate_turn()
+
+
+@socketio.on('host_kick')
+def handle_host_kick(data):
+    """The host removes a player. Before the start the seat just goes; in
+    the game the piece freezes where it stands and the seat can't be
+    reclaimed. Removing Mr X, or the last detective, ends the game."""
+    if not is_host():
+        reject(theme_string('only_host'))
+        return
+    if game.finished:
+        reject('The game is over')
+        return
+    data = data or {}
+    text = theme_string('kicked_by_host', host=host_name())
+
+    if not game.started:
+        sid = data.get('sid')
+        if sid == request.sid:
+            reject(theme_string('cannot_kick_self'))
+            return
+        entry = game.kick_lobby(sid)
+        if entry is None:
+            reject(theme_string('not_seated'))
+            return
+        emit('rejoin_failed', {'reason': ''}, room=sid)
+        broadcast_lobby()
+        system_line(entry, text)
+        return
+
+    idx = data.get('player_index')
+    if not isinstance(idx, int) or not 0 <= idx < len(game.players) or not game.players[idx].active:
+        reject(theme_string('not_seated'))
+        return
+    p = game.players[idx]
+    if p.sid == request.sid:
+        reject(theme_string('cannot_kick_self'))
+        return
+    was_current = idx == game.current_turn_index
+    old_sid = p.sid
+    outcome = game.kick(idx)
+    emit('rejoin_failed', {'reason': ''}, room=old_sid)
+    broadcast_lobby()
+    system_line({'name': p.name, 'color': p.color}, text)
+    if outcome == 'mrx':
+        end_game(theme_string('win_kicked_mrx', name=p.name))
+        return
+    if outcome == 'no_detectives':
+        end_game(theme_string('win_no_detectives'))
+        return
+    initialize_ticket_grid()
+    update_tickets()
+    if was_current:
+        initiate_turn()
+    else:
+        send_positions()
 
 
 @socketio.on('player_move')

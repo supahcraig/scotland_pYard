@@ -38,6 +38,13 @@ class TemplateJsTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
 
+    def test_host_kick_is_confirmed_and_kicked_players_are_dimmed(self):
+        src = inline_script()
+        self.assertIn("'host_kick'", src)
+        kick = src[:src.index("'host_kick'")]
+        self.assertIn('confirm(', kick[-600:])
+        self.assertIn('active === false', src)
+
     def test_host_can_skip_from_the_banner(self):
         self.assertIn("'host_skip'", inline_script())
 

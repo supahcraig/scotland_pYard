@@ -34,6 +34,9 @@
 .marker.current { animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0.15; } }
 
+/* removed by the host: the piece stays, greyed, and still blocks its stop */
+.marker.inactive { opacity: 0.45; filter: grayscale(0.8); animation: none; }
+
 /* a revealed Mr X: bigger, with a bold X in a contrasting colour (set inline) */
 .marker.revealed {
     width: 4.6%;

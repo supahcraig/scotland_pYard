@@ -167,6 +167,23 @@ body.is-mrx .masthead h1::after {
     font-size: 1.4rem;
     border-bottom: 1px solid var(--panel-edge);
 }
+/* a removed player's column stays, greyed, tagged "out" */
+.ledger th.out, .ledger td.out { opacity: 0.45; }
+.ledger th .kick {
+    display: block;
+    margin: 3px auto 0;
+    padding: 0 6px;
+    line-height: 1.2;
+    font: inherit;
+    font-size: 0.8rem;
+    color: var(--cream-dim);
+    background: transparent;
+    border: 1px solid var(--panel-edge);
+    border-radius: 2px;
+    cursor: pointer;
+}
+.ledger th .kick:hover { color: var(--cream); border-color: var(--underground); }
+
 /* six or more players: tighten up so seven columns fit the sidebar */
 .ledger.many th { font-size: 0.8rem; padding: 4px 2px 6px; letter-spacing: 0.03em; }
 .ledger.many th .dot { width: 11px; height: 11px; }

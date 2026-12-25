@@ -19,6 +19,7 @@ class Player:
         # game option: taxi, bus and tube never run out (incognito still does)
         self.unlimited = False
         self.my_turn = False
+        self.active = True      # False once the host has removed this player; the piece stays put
         self.move_log = []
 
         print(f'Player {self.name} ({self.player_index=}) created at starting location {self.position}')

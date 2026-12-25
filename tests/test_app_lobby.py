@@ -975,6 +975,56 @@ class HostToolsSocketTest(LobbySocketTest):
         self.assertIn('host', events(c3.get_received(), 'action_rejected')[0]['reason'].lower())
         self.assertEqual(appmod.game.current_turn_index, 0)
 
+    def test_host_kick_announces_and_dims(self):
+        c1, c2, c3 = self.start_three()
+        c1.emit('host_kick', {'player_index': 2})
+        rec1 = c1.get_received()
+        pos = events(rec1, 'positions')[-1]
+        sam = next(p for p in pos['players'] if p['name'] == 'Sam')
+        self.assertFalse(sam['active'])
+        self.assertEqual(sam['position'], appmod.game.players[2].position)
+        line = [m for m in events(rec1, 'chat') if m.get('system')][0]
+        self.assertEqual((line['name'], line['text']), ('Sam', 'was removed from the game by Craig'))
+        self.assertTrue(events(c3.get_received(), 'rejoin_failed'))
+        grid = events(rec1, 'initialize_ticket_grid')[-1]
+        self.assertFalse(next(p for p in grid['players'] if p['name'] == 'Sam')['active'])
+
+    def test_kick_mrx_ends_the_game(self):
+        c1, c2, c3 = self.start_three()
+        c1.emit('host_kick', {'player_index': 0})
+        over = events(c1.get_received(), 'game_over')[0]
+        self.assertEqual(over['result'], 'Dana left the game. The detectives win by default.')
+        self.assertTrue(appmod.game.finished)
+
+    def test_kick_last_detective_ends_the_game(self):
+        c1, c2, c3 = self.start_three()
+        c1.emit('host_kick', {'player_index': 2}); c1.get_received()
+        appmod.game.hand_host(appmod.game.players[1].sid, appmod.game.players[0].sid)   # Mr X hosts, kicks Craig
+        c2.emit('host_kick', {'player_index': 1})
+        over = events(c2.get_received(), 'game_over')[0]
+        self.assertEqual(over['result'], 'Nobody is left to chase. Mr X escapes.')
+
+    def test_host_cannot_kick_self(self):
+        c1, c2, c3 = self.start_three()
+        c1.emit('host_kick', {'player_index': 1})
+        self.assertIn("can't remove yourself", events(c1.get_received(), 'action_rejected')[0]['reason'])
+
+    def test_non_host_cannot_kick(self):
+        c1, c2, c3 = self.start_three()
+        c3.emit('host_kick', {'player_index': 1})
+        self.assertTrue(events(c3.get_received(), 'action_rejected'))
+        self.assertTrue(appmod.game.players[1].active)
+
+    def test_lobby_kick_frees_the_character(self):
+        c1, c2 = self.connect(), self.connect()
+        c1.emit('set_theme', {'theme': 'psych'}); c1.get_received()
+        self.join(c1, 'Shawn'); self.join(c2, 'Gus')
+        c1.emit('host_kick', {'sid': appmod.game._lobby_entry_by_name('Gus')['sid']})
+        lobby = events(c1.get_received(), 'lobby_updated')[-1]
+        self.assertEqual([e['name'] for e in lobby['lobby']], ['Shawn'])
+        self.assertTrue(events(c2.get_received(), 'rejoin_failed'))
+        self.assertIn('Gus', appmod.game.free_names('detective'))
+
     def test_skip_refused_when_finished(self):
         c1, c2, c3 = self.start_three()
         appmod.game.finish('done')
