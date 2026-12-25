@@ -4,6 +4,7 @@
    The banner and tab bar heights are measured into --banner-h / --tabbar-h. */
 
 #tabBar, .host-btn, .host-sheet, .install-nudge { display: none; }
+body:not(.phone) #mapStage { transform: none !important; }
 
 /* ---------------------------------------------------------------- lobby */
 body.phone .masthead { padding: 10px 14px 8px; }

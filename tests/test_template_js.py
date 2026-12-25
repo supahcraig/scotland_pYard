@@ -161,7 +161,7 @@ console.log(JSON.stringify({
     def test_phone_mode_markup_and_query(self):
         html = (ROOT / 'templates' / 'index.html').read_text()
         src = inline_script()
-        self.assertIn("const PHONE_QUERY = '(max-width: 700px), ((max-height: 500px) and (pointer: coarse))'", src)
+        self.assertIn("const PHONE_QUERY = '(max-width: 700px), (max-height: 500px) and (pointer: coarse)'", src)
         for tab in ('move', 'map', 'tickets', 'log', 'chat'):
             self.assertIn(f'id="tab{tab.capitalize()}" data-tab="{tab}"', html)
         for needle in ('id="hostSheet"', 'id="hostBtn"', 'id="installNudge"', 'id="chatBadge"', 'css/phone.css',
@@ -386,3 +386,39 @@ console.log(JSON.stringify(out));""")
         self.assertIn('body.phone.in-game .install-nudge { display: none !important; }', css)
         # "1 move", not "1 moves"
         self.assertIn('reveal_in_one', extract_function(src, 'suspectHint'))
+
+
+@unittest.skipUnless(NODE, 'node not installed')
+class PhoneReviewFixesTest(unittest.TestCase):
+    """What the branch review found: fixes pinned here."""
+
+    def test_replayed_chat_history_does_not_count_as_unread(self):
+        src = inline_script()
+        handler = re.search(r"socket\.on\('chat_history'.*?\n            \}\);", src, re.S).group(0)
+        self.assertIn('replayingChat = true', handler)
+        self.assertIn('replayingChat = false', handler)
+        append = extract_function(src, 'appendChat')
+        self.assertIn('!replayingChat && phoneMode()', append)
+
+    def test_slow_drag_counts_total_travel_from_the_touch_down(self):
+        src = inline_script()
+        gestures = extract_function(src, 'setupViewportGestures')
+        self.assertIn('const DRAG_PX = 10;', src)
+        self.assertIn('Math.hypot(cur.x - prev.sx, cur.y - prev.sy) > DRAG_PX', gestures)
+
+    def test_leaving_phone_mode_resets_the_board_and_the_sheet(self):
+        src = inline_script()
+        apply = extract_function(src, 'applyPhoneMode')
+        self.assertIn('resetView()', apply)
+        self.assertIn('toggleHostSheet(false)', apply)
+        css = (ROOT / 'static' / 'css' / 'phone.css').read_text()
+        self.assertIn('body:not(.phone) #mapStage { transform: none !important; }', css)
+
+    def test_old_safari_media_query_listener(self):
+        src = inline_script()
+        self.assertIn("phoneMedia.addListener(applyPhoneMode)", src)
+
+    def test_a_tap_on_a_ring_or_picker_is_not_half_a_double_tap(self):
+        src = inline_script()
+        gestures = extract_function(src, 'setupViewportGestures')
+        self.assertIn("closest('.dest, .picker')", gestures)

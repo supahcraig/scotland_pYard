@@ -399,15 +399,19 @@
         // ------------------------------------------------------------- phone
         // A phone (portrait, or landscape with a touch screen) gets the tab
         // layout; tablets and laptops never match. CSS and JS share the class.
-        const PHONE_QUERY = '(max-width: 700px), ((max-height: 500px) and (pointer: coarse))';
+        const PHONE_QUERY = '(max-width: 700px), (max-height: 500px) and (pointer: coarse)';
         const phoneMedia = window.matchMedia(PHONE_QUERY);
         function phoneMode() { return document.body.classList.contains('phone'); }
         function applyPhoneMode() {
-            document.body.classList.toggle('phone', phoneMedia.matches && !TABLE);
+            const on = phoneMedia.matches && !TABLE;
+            document.body.classList.toggle('phone', on);
+            if (!on) { resetView(); toggleHostSheet(false); }   // a window widened back out keeps nothing of the phone's
             renderInstallNudge();
             layoutPhone();
         }
-        phoneMedia.addEventListener('change', applyPhoneMode);
+        // Safari before 14 has addListener only
+        if (phoneMedia.addEventListener) phoneMedia.addEventListener('change', applyPhoneMode);
+        else phoneMedia.addListener(applyPhoneMode);
 
         // The banner and the tab bar are fixed; the panels fill what is left.
         function layoutPhone() {
@@ -531,12 +535,13 @@
         // No pointer capture, so a tap still reaches the ring under it; a
         // drag swallows the click that would follow it.
         const pointers = new Map();
+        const DRAG_PX = 10;
         let pinchStart = null, dragged = false, lastTap = 0;
         function setupViewportGestures() {
             const el = document.getElementById('mapViewport');
             el.addEventListener('pointerdown', ev => {
                 if (!phoneMode()) return;
-                pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+                pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, sx: ev.clientX, sy: ev.clientY });
                 dragged = false;
                 if (pointers.size === 2) {
                     const [a, b] = [...pointers.values()];
@@ -547,7 +552,7 @@
             el.addEventListener('pointermove', ev => {
                 if (!phoneMode() || !pointers.has(ev.pointerId)) return;
                 const prev = pointers.get(ev.pointerId);
-                const cur = { x: ev.clientX, y: ev.clientY };
+                const cur = { x: ev.clientX, y: ev.clientY, sx: prev.sx, sy: prev.sy };
                 pointers.set(ev.pointerId, cur);
                 const vw = viewportSize(), st = stageSize();
                 if (pointers.size === 2 && pinchStart) {
@@ -564,7 +569,7 @@
                     dragged = true; userPanned = true;
                 } else if (pointers.size === 1) {
                     const dx = cur.x - prev.x, dy = cur.y - prev.y;
-                    if (dragged || Math.hypot(dx, dy) > 4) {
+                    if (dragged || Math.hypot(cur.x - prev.sx, cur.y - prev.sy) > DRAG_PX) {
                         dragged = true; userPanned = true;
                         applyView(clampView({ scale: view.scale, x: view.x + dx, y: view.y + dy }, vw, st));
                     }
@@ -575,6 +580,7 @@
                 pointers.delete(ev.pointerId);
                 if (pointers.size < 2) pinchStart = null;
                 if (ev.type === 'pointerup' && !dragged && pointers.size === 0) {
+                    if (ev.target.closest && ev.target.closest('.dest, .picker')) { lastTap = 0; return; }   // a move, not a zoom
                     const now = Date.now();
                     if (now - lastTap < 300) { doubleTap(ev); lastTap = 0; } else lastTap = now;
                 }
@@ -1524,6 +1530,7 @@
         // Messages that land while another tab is up count on the chat tab's
         // badge; opening the tab clears it.
         let unread = 0;
+        let replayingChat = false;   // a reconnect replays the whole chat: none of it is new
         function renderChatBadge() {
             const badge = document.getElementById('chatBadge');
             if (badge) badge.textContent = unread ? String(unread) : '';
@@ -1577,7 +1584,7 @@
         function appendChat(msg) {
             const log = document.getElementById('chatLog');
             if (msg.system) { appendSystemLine(log, msg); return; }   // the room talking: everyone sees it
-            noteIncoming(activeTab());
+            if (!replayingChat && phoneMode()) noteIncoming(activeTab());
             const row = document.createElement('div');
             row.className = 'msg ' + (msg.to_mrx ? 'shared' : 'internal');
             const who = document.createElement('span');
@@ -1969,7 +1976,9 @@
 
             socket.on('chat_history', function(data) {
                 document.getElementById('chatLog').innerHTML = '';
+                replayingChat = true;
                 data.messages.forEach(appendChat);
+                replayingChat = false;
                 showChatPanel();
             });
 
