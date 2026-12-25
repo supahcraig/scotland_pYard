@@ -122,4 +122,4 @@ class HeadshotTest(unittest.TestCase):
 
     def test_shipped_themes_carry_an_empty_map(self):
         self.assertEqual(THEMES['scotland_yard']['headshots'], {})
-        self.assertEqual(THEMES['psych']['headshots'], {})
+        self.assertEqual(set(THEMES["psych"]["headshots"]), {"Lassie", "Jules", "Chief Vick", "Henry", "Woody", "Despereaux", "Uncle Jack"})

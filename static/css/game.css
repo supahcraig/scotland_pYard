@@ -196,7 +196,7 @@ body.is-mrx .masthead h1::after {
 
 /* six or more players: tighten up so seven columns fit the sidebar */
 .ledger.many th { font-size: 0.8rem; padding: 4px 2px 6px; letter-spacing: 0.03em; }
-.ledger.many th .avatar { width: 11px; height: 11px; }
+.ledger.many th .avatar { width: 16px; height: 16px; }
 .ledger.many th .tag { font-size: 0.55rem; padding: 1px 4px; letter-spacing: 0.08em; }
 .ledger.many td { font-size: 1.15rem; padding: 6px 1px; }
 .ledger.many td.rowlbl { font-size: 0.72rem; letter-spacing: 0.06em; }

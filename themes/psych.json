@@ -12,6 +12,15 @@
     "detectives": ["Shawn", "Gus", "Lassie", "Jules", "Chief Vick", "Henry", "Woody", "Buzz", "Declan", "Mary Lightly", "Mackintosh", "Staley"],
     "mrx": ["Yang", "Despereaux", "Yin", "Allison", "The Mantis", "Ewan", "Uncle Jack"]
   },
+  "headshots": {
+    "Lassie": "lassie.jpg",
+    "Jules": "juliet.jpeg",
+    "Chief Vick": "vick.jpeg",
+    "Henry": "henry.jpeg",
+    "Woody": "woody.jpg",
+    "Despereaux": "despereaux.jpeg",
+    "Uncle Jack": "uncle_jack.jpeg"
+  },
   "strings": {
     "join_placeholder": "Pick your character",
     "roster_empty": "Nobody here yet. Pick a character to join.",
