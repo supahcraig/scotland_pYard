@@ -135,6 +135,7 @@ class Game:
         self.options = copy_options(DEFAULT_OPTIONS)
         self.theme_id = theme_id
         self.host_token = None      # the host is a person: the token of their seat
+        self.retired = {}           # tokens no device may use again -> the theme string that says why
 
         # initial conditions
         self.starting_locations = [13, 26, 29, 34, 50, 53, 91, 94, 103, 112, 117, 132, 138, 141, 155, 174, 197, 198]
@@ -418,10 +419,12 @@ class Game:
         if entry['online']:
             return None, 'seat_taken'
         old_sid, old_token = entry['sid'], entry['token']
+        self.retired[old_token] = 'seat_moved'
         entry['token'] = secrets.token_urlsafe(16)
         entry['sid'] = sid
         entry['online'] = True
         entry.pop('offline_announced', None)
+        entry.pop('offline_since', None)        # a fresh device starts with a clean record
         if ip:
             entry['ip'] = ip
         p = self.player_for_token(old_token)
@@ -430,6 +433,11 @@ class Game:
         if self.host_token == old_token:
             self.host_token = entry['token']
         return entry, old_sid
+
+    def retired_reason(self, token):
+        """Why a device presenting this token gets no seat back: the key of a
+        theme string, or None for a token this game never issued."""
+        return self.retired.get(token)
 
     def set_online(self, sid, online):
         entry = self._lobby_entry(sid)
@@ -611,6 +619,8 @@ class Game:
         p = self.players[player_index]
         p.active = False
         p.my_turn = False
+        p.sid = None                               # no event reaches the removed device again
+        self.retired[p.token] = 'removed_notice'
         self.lobby = [e for e in self.lobby if e['token'] != p.token]
         if self.host_token == p.token:
             self.host_token = self.lobby[0]['token'] if self.lobby else None
@@ -626,6 +636,7 @@ class Game:
         """Before the start: the seat simply goes, and its name and colour are free again."""
         entry = self._lobby_entry(sid)
         if entry is not None:
+            self.retired[entry['token']] = 'removed_notice'
             self.remove_from_lobby(sid)
         return entry
 
@@ -711,7 +722,7 @@ class Game:
 
     def typing_recipients(self, player):
         """Who sees that this detective is typing: the other detectives."""
-        return [p for p in self.players if not p.mrx and p is not player]
+        return [p for p in self.players if p.active and not p.mrx and p is not player]
 
     def finish(self, message):
         self.finished = True

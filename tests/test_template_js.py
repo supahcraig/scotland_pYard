@@ -59,6 +59,20 @@ class TemplateJsTest(unittest.TestCase):
         self.assertIn("'take_host'", src)
         self.assertIn("'hand_host'", src)
 
+    def test_game_view_has_host_handover_controls(self):
+        html = (ROOT / 'templates' / 'index.html').read_text()
+        self.assertIn('id="takeHostBtn"', html)
+        src = inline_script()
+        self.assertIn("'hand_host'", extract_function(src, 'renderLedgerHostTools'))
+        self.assertIn('takeHostBtn', extract_function(src, 'showHostTools'))
+        self.assertIn('showHostTools()', extract_function(src, 'renderLobby'))
+
+    def test_rejoin_failed_leaves_the_game_view(self):
+        src = inline_script()
+        handler = re.search(r"socket\.on\('rejoin_failed'.*?\n            \}\);", src, re.S).group(0)
+        self.assertIn('leaveGameView()', handler)
+        self.assertIn("classList.remove('in-game'", extract_function(src, 'leaveGameView'))
+
     def test_join_form_offers_offline_seats_after_start(self):
         src = inline_script()
         body = src[src.index('function renderJoinForm('):]

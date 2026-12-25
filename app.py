@@ -304,9 +304,11 @@ def handle_join_lobby(data):
 @socketio.on('rejoin')
 def handle_rejoin(data):
     """A page that refreshed presents its token to get its seat back."""
-    entry = game.rebind((data or {}).get('token'), request.sid, ip=client_ip())
+    token = (data or {}).get('token')
+    entry = game.rebind(token, request.sid, ip=client_ip())
     if entry is None:
-        emit('rejoin_failed', {}, room=request.sid)
+        why = game.retired_reason(token)        # moved to another phone, or removed by the host
+        emit('rejoin_failed', {'reason': theme_string(why) if why else ''}, room=request.sid)
         return
 
     print(f"{entry['name']} reconnected as {request.sid}")
@@ -618,7 +620,8 @@ def initiate_turn():
         return
 
     for p in game.players:
-        send_turn_state(p)
+        if p.active:                      # a removed seat has no device to tell
+            send_turn_state(p)
 
 
 def host_name():
@@ -665,7 +668,7 @@ def handle_host_kick(data):
         if entry is None:
             reject(theme_string('not_seated'))
             return
-        emit('rejoin_failed', {'reason': ''}, room=sid)
+        emit('rejoin_failed', {'reason': theme_string('removed_notice')}, room=sid)
         broadcast_lobby()
         system_line(entry, text)
         return
@@ -681,7 +684,7 @@ def handle_host_kick(data):
     was_current = idx == game.current_turn_index
     old_sid = p.sid
     outcome = game.kick(idx)
-    emit('rejoin_failed', {'reason': ''}, room=old_sid)
+    emit('rejoin_failed', {'reason': theme_string('removed_notice')}, room=old_sid)
     broadcast_lobby()
     system_line({'name': p.name, 'color': p.color}, text)
     if outcome == 'mrx':
@@ -767,7 +770,7 @@ def handle_chat(data):
     """A detective talks to the other detectives, and to Mr X only if they
     tick the box for this message."""
     p = game.player_for_sid(request.sid)
-    if not game.started or p is None:
+    if not game.started or p is None or not p.active:
         reject('The chat opens once the game starts')
         return
     if p.mrx:
@@ -798,7 +801,7 @@ def handle_typing(data):
              broadcast=True, include_self=False)
     elif chat == 'game':
         p = game.player_for_sid(request.sid)
-        if not game.started or p is None:
+        if not game.started or p is None or not p.active:
             return
         if p.mrx:
             reject(theme_string('mrx_no_chat'))

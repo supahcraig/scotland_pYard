@@ -600,6 +600,19 @@ class ReclaimTest(unittest.TestCase):
     def test_reclaim_unknown_name(self):
         self.assertEqual(self.g.reclaim('Nobody', 's9'), (None, 'unknown'))
 
+    def test_reclaim_clears_the_offline_age(self):
+        import time
+        self.g._lobby_entry('s2')['offline_since'] = time.time() - 3600
+        entry, _ = self.g.reclaim('Dana', 's9')
+        self.assertNotIn('offline_since', entry)
+        self.g.set_online('s9', False)
+        self.assertLess(time.time() - entry['offline_since'], 5)
+
+    def test_reclaim_remembers_why_the_old_token_is_gone(self):
+        self.g.reclaim('Dana', 's9')
+        self.assertEqual(self.g.retired_reason(self.old_token), 'seat_moved')
+        self.assertIsNone(self.g.retired_reason('never-issued'))
+
     def test_reclaim_mid_game_follows_the_player(self):
         self.g.set_mrx('s1'); self.g.create_players_from_lobby()
         entry, old = self.g.reclaim('Dana', 's9')
@@ -695,6 +708,19 @@ class KickTest(unittest.TestCase):
         self.assertIsNone(self.g._lobby_entry('s3'))
         self.assertIsNone(self.g.rebind(self.dee_token, 'x'))
         self.assertEqual(len(self.g.players), 3)                       # indexes do not shift
+
+    def test_kick_detaches_the_device(self):
+        self.g.kick(2)
+        self.assertIsNone(self.g.players[2].sid)
+        self.assertIsNone(self.g.player_for_sid('s3'))
+        self.assertEqual(self.g.retired_reason(self.dee_token), 'removed_notice')
+
+    def test_kick_lobby_remembers_why(self):
+        g = Game('scotland_yard')
+        g.add_to_lobby('Craig', 's1', '#111111'); g.add_to_lobby('Dee', 's3', '#22aa33')
+        tok = g._lobby_entry('s3')['token']
+        g.kick_lobby('s3')
+        self.assertEqual(g.retired_reason(tok), 'removed_notice')
 
     def test_increment_skips_inactive(self):
         self.g.kick(2)

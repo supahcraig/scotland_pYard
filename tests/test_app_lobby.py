@@ -1025,6 +1025,53 @@ class HostToolsSocketTest(LobbySocketTest):
         self.assertTrue(events(c2.get_received(), 'rejoin_failed'))
         self.assertIn('Gus', appmod.game.free_names('detective'))
 
+    def test_kicked_device_is_told_why(self):
+        c1, c2, c3 = self.start_three()
+        c1.emit('host_kick', {'player_index': 2}); c1.get_received()
+        gone = events(c3.get_received(), 'rejoin_failed')[0]
+        self.assertEqual(gone['reason'], 'The host removed you from the game')
+
+    def test_lobby_kick_is_told_why(self):
+        c1, c2 = self.connect(), self.connect()
+        self.join(c1, 'Craig'); self.join(c2, 'Dana')
+        c1.emit('host_kick', {'sid': appmod.game._lobby_entry_by_name('Dana')['sid']}); c1.get_received()
+        gone = events(c2.get_received(), 'rejoin_failed')[0]
+        self.assertEqual(gone['reason'], 'The host removed you from the game')
+
+    def test_kicked_device_cannot_chat_or_type(self):
+        c1, c2, c3 = self.start_three()
+        c1.emit('host_kick', {'player_index': 2})
+        for c in (c1, c2, c3):
+            c.get_received()
+        c3.emit('chat', {'text': 'still here'})
+        c3.emit('typing', {'chat': 'game'})
+        self.assertTrue(events(c3.get_received(), 'action_rejected'))
+        rec1 = c1.get_received()
+        self.assertEqual([m for m in events(rec1, 'chat') if not m.get('system')], [])
+        self.assertEqual(events(rec1, 'typing'), [])
+
+    def test_turn_state_is_not_sent_for_a_kicked_player(self):
+        c1, c2, c3 = self.start_three()
+        c1.emit('host_kick', {'player_index': 2})
+        for c in (c1, c2, c3):
+            c.get_received()
+        c1.emit('host_skip', {})                  # Dana skipped; Craig to move
+        rec1 = c1.get_received()
+        self.assertTrue(events(rec1, 'your_turn'))
+        self.assertEqual(events(rec1, 'waiting'), [])   # Sam's dead seat must not leak its 'waiting' to the host
+
+    def test_woken_displaced_device_is_told_its_seat_moved(self):
+        c1, c2 = self.connect(), self.connect()
+        self.join(c1, 'Craig')
+        tok = events(self.join(c2, 'Dana'), 'you_joined')[0]['token']
+        c2.disconnect(); c1.get_received()
+        c9 = self.connect()
+        self.join(c9, 'Dana')                      # reclaims the seat
+        c2b = self.connect()
+        c2b.emit('rejoin', {'token': tok})         # the old phone wakes up
+        failed = events(c2b.get_received(), 'rejoin_failed')[0]
+        self.assertEqual(failed['reason'], 'Your seat moved to another phone')
+
     def test_skip_refused_when_finished(self):
         c1, c2, c3 = self.start_three()
         appmod.game.finish('done')

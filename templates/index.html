@@ -108,6 +108,7 @@
                 <span class="hint" id="moveHint"></span>
                 <span class="reconnecting" id="reconnecting" style="display: none;">{{ theme.strings.reconnecting }}</span>
                 <button id="hostSkipBtn" class="sy-btn small ghost" style="display: none;" onclick="hostSkip()" title="Pass over the player to move">Skip turn</button>
+                <button id="takeHostBtn" class="sy-btn small" style="display: none;" onclick="socket.emit('take_host', {})">{{ theme.strings.take_host }}</button>
                 <span class="you" id="youBadge"></span>
             </div>
 
@@ -559,6 +560,7 @@
 
             document.getElementById('resetGameContainer').style.display = isHost ? 'flex' : 'none';
             document.getElementById('newGameButton').style.display = (isHost && data.started) ? 'inline-block' : 'none';
+            showHostTools();
         }
 
         // A QR code for an address, as an inline SVG that scales with its box.
@@ -673,8 +675,53 @@
         function hostSkip() {
             if (confirm('Skip the current turn?')) socket.emit('host_skip', {});
         }
+        function hostGoneLongEnough() {
+            const age = lastLobby ? lastLobby.host_offline_since : null;
+            return age !== null && age !== undefined && age + hostAgeDrift(lastLobby) >= HOST_GRACE_SECONDS;
+        }
         function showHostTools() {
-            document.getElementById('hostSkipBtn').style.display = (isHost && gameStarted && !gameFinished) ? '' : 'none';
+            const inPlay = gameStarted && !gameFinished;
+            document.getElementById('hostSkipBtn').style.display = (isHost && inPlay) ? '' : 'none';
+            document.getElementById('takeHostBtn').style.display = (mySid && !isHost && inPlay && hostGoneLongEnough()) ? '' : 'none';
+            renderLedgerHostTools();
+        }
+
+        // The host's column-header tools: remove a player, or hand them the
+        // controls. Redrawn on every lobby update, so they follow the host.
+        function renderLedgerHostTools() {
+            const lobby = lastLobby ? lastLobby.lobby : [];
+            Object.keys(players).forEach(i => {
+                const th = document.getElementById(`ledger_head_${i}`);
+                if (!th) return;
+                th.querySelectorAll('.kick, .hand-host').forEach(b => b.remove());
+                const p = players[i];
+                if (!p.active || !isHost || !gameStarted || gameFinished || Number(i) === player_index) return;
+                const kick = document.createElement('button');
+                kick.className = 'kick';
+                kick.title = 'Remove ' + p.name + ' from the game';
+                kick.textContent = '×';
+                kick.onclick = () => hostKick(Number(i), p.name);
+                th.appendChild(kick);
+                const entry = lobby.find(e => e.name === p.name);
+                if (entry && entry.online !== false) {
+                    const hand = document.createElement('button');
+                    hand.className = 'hand-host';
+                    hand.title = THEME.strings.make_host;
+                    hand.textContent = '★';
+                    hand.onclick = () => { if (confirm(THEME.strings.make_host + ': ' + p.name + '?')) socket.emit('hand_host', { target_sid: entry.sid }); };
+                    th.appendChild(hand);
+                }
+            });
+        }
+
+        // Our seat is gone (removed by the host, moved to another phone, or the
+        // game was reset): back to the lobby view with the join form.
+        function leaveGameView() {
+            document.body.classList.remove('in-game', 'is-mrx');
+            document.getElementById('mapStage').classList.remove('mrx-screen');
+            player_index = undefined;
+            role = '';
+            if (lastLobby) renderLobby(lastLobby);
         }
 
         function showWaitingFor(name) {
@@ -729,13 +776,6 @@
                     tag.className = 'tag';
                     tag.textContent = THEME.strings.kicked_tag;
                     th.appendChild(tag);
-                } else if (isHost && gameStarted && !gameFinished && p.index !== player_index) {
-                    const btn = document.createElement('button');
-                    btn.className = 'kick';
-                    btn.title = 'Remove ' + p.name + ' from the game';
-                    btn.textContent = '×';
-                    btn.onclick = () => hostKick(p.index, p.name);
-                    th.appendChild(btn);
                 }
                 head.appendChild(th);
 
@@ -748,6 +788,7 @@
                 });
             });
             markTurnColumn();
+            renderLedgerHostTools();
         }
 
         function updateLedger(data) {
@@ -1454,10 +1495,8 @@
                 // our seat was taken over from another phone
                 localStorage.removeItem(TOKEN_KEY);
                 mySid = null;
-                if (data && data.reason) {
-                    showMessage(data.reason, true);
-                    if (lastLobby) renderLobby(lastLobby);
-                }
+                if (data && data.reason) showMessage(data.reason, true);
+                leaveGameView();
             });
 
             socket.on('action_rejected', function(data) {

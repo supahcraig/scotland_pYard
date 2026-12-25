@@ -65,6 +65,7 @@
     "target_offline": "{name} is offline",
     "skipped_by_host": "was skipped by {host}",
     "kicked_by_host": "was removed from the game by {host}",
+    "removed_notice": "you've been taken off the case",
     "kicked_tag": "out",
     "win_kicked_mrx": "{name} left the game. The SBPD win by default.",
     "win_no_detectives": "Nobody is left to chase. The suspect walks.",
