@@ -118,7 +118,7 @@ At various points during the game, Mr. X will reveal his location on the map, wh
 ### End Game
 If a detective moves to the same spot as Mr. X, the detectives win and the game is over.
 
-If Mr. X gets through 24 rounds without being caught, Mr. X wins and the game is over.
+If Mr. X gets through 24 rounds without being caught, Mr. X wins and the game is over. If Mr. X cannot move at all, because every stop next to him is held by a detective (or he has no ticket for any line out), he is caught, as in the printed rules: the game ends there and the banner says which stop he was boxed in at. A detective who cannot move is simply passed over.
 
 ---
 

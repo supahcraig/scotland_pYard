@@ -641,6 +641,12 @@ def initiate_turn():
 
     current = game.players[game.current_turn_index]
     if not current.potential_destinations(game.G, blocked=blocked_for(current)):
+        if current.mrx:
+            # Ravensburger: a Mr X who cannot move is caught. The game ends
+            # and the board reveals him, so saying where gives nothing away.
+            print(f'{current.name} is boxed in at {current.position}: the detectives win')
+            end_game(theme_string('win_boxed_in', stop=current.position))
+            return
         print(f'No moves available for {current.name}, skipping their turn')
         game.record_skip(current)
         # watch out, this is recursive

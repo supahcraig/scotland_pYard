@@ -432,6 +432,47 @@ class GameOverSocketTest(LobbySocketTest):
         self.assertTrue(events(rec2, 'game_over'))
         self.assertTrue(appmod.game.finished)
 
+    def test_boxed_in_mrx_loses_the_game(self):
+        # Ravensburger: a Mr X who cannot move is caught. Stop 192 has two
+        # exits, 191 and 194; a detective on each and the game is over.
+        c1, c2, c3 = self.connect(), self.connect(), self.connect()
+        self.join(c1, 'Craig'); self.join(c2, 'Dana'); self.join(c3, 'Sam')
+        c2.emit('claim_mrx', {})
+        for c in (c1, c2, c3): c.get_received()
+        c1.emit('start_game', {})
+        for c in (c1, c2, c3): c.get_received()
+        g = appmod.game
+        mrx, craig, sam = g.players
+        self.assertTrue(mrx.mrx)
+        mrx.position, craig.position, sam.position = 192, 191, 195
+        g.increment_turn(); g.increment_turn()           # Sam to move, Mr X after him
+        c3.emit('player_move', {'destination': 194, 'mode': 'taxi'})
+        over = events(c3.get_received(), 'game_over')
+        self.assertTrue(over)
+        self.assertEqual(over[0]['result'], 'Mr. X is boxed in at stop 192 with no way out. The detectives win!')
+        self.assertTrue(events(c2.get_received(), 'game_over'))   # the suspect hears it too
+        self.assertTrue(g.finished)
+        self.assertEqual(g.players[0].position, 192)               # he never moved
+
+    def test_boxed_in_detective_just_passes(self):
+        c1, c2, c3 = self.connect(), self.connect(), self.connect()
+        self.join(c1, 'Craig'); self.join(c2, 'Dana'); self.join(c3, 'Sam')
+        c2.emit('claim_mrx', {})
+        for c in (c1, c2, c3): c.get_received()
+        c1.emit('start_game', {})
+        for c in (c1, c2, c3): c.get_received()
+        g = appmod.game
+        mrx, craig, sam = g.players
+        mrx.position, craig.position, sam.position = 100, 192, 191   # Craig on 192, Sam on one exit...
+        for mode in craig.tickets: craig.tickets[mode] = 0           # ...and no tickets anyway
+        mrx.tickets['taxi'] = 25
+        dest = next(v for u, v, d in g.G.edges(100, data=True) if d['mode'] == 'taxi' and v not in (191, 192))
+        c2.emit('player_move', {'destination': dest, 'mode': 'taxi'})
+        rec = c3.get_received()
+        self.assertEqual(events(rec, 'game_over'), [])
+        self.assertTrue(events(rec, 'your_turn'))                  # Craig was passed over; Sam is up
+        self.assertFalse(g.finished)
+
     def test_moves_after_the_end_are_rejected(self):
         c1, c2 = self.start()
         appmod.game.finish('done')
