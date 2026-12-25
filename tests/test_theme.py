@@ -11,7 +11,7 @@ class ThemeFilesTest(unittest.TestCase):
         keys = ['waiting_for', 'seat_taken', 'seat_moved', 'back_new_phone', 'reclaim_title', 'only_host',
                 'take_host', 'make_host', 'host_still_here', 'not_seated', 'target_offline', 'skipped_by_host',
                 'kicked_by_host', 'kicked_tag', 'win_kicked_mrx', 'win_no_detectives', 'cannot_kick_self',
-                'reconnecting', 'removed_notice']
+                'reconnecting', 'removed_notice', 'table_scan', 'table_waiting']
         for tid in ('scotland_yard', 'psych'):
             missing = [k for k in keys if k not in THEMES[tid]['strings']]
             self.assertEqual(missing, [], tid)

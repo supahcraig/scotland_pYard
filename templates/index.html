@@ -357,6 +357,20 @@
         const TOKEN_KEY = 'scotlandYardToken';
         // The TV page: a spectator with no seat, no controls and no token.
         const TABLE = {{ 'true' if table else 'false' }};
+        // Every token access goes through these, so a TV open in the same
+        // browser as a phone can never take or clear that phone's seat.
+        function readToken() {
+            if (TABLE) return null;
+            return localStorage.getItem(TOKEN_KEY);
+        }
+        function saveToken(token) {
+            if (TABLE) return;
+            localStorage.setItem(TOKEN_KEY, token);
+        }
+        function clearToken() {
+            if (TABLE) return;
+            localStorage.removeItem(TOKEN_KEY);
+        }
 
         // While the host's phone is dark the lobby payload carries how long for;
         // a slow tick re-renders so the "take the controls" button appears on time.
@@ -518,7 +532,8 @@
 
             // the host sees how others can reach this game on the home network
             const shareInfo = document.getElementById('shareInfo');
-            if (isHost && Array.isArray(data.share_urls) && data.share_urls.length) {
+            if ((TABLE || isHost) && Array.isArray(data.share_urls) && data.share_urls.length) {
+                if (TABLE) document.querySelector('#shareInfo .share-label').textContent = THEME.strings.table_scan;
                 const list = document.getElementById('shareUrls');
                 list.innerHTML = '';
                 data.share_urls.forEach(url => {
@@ -553,7 +568,7 @@
                 } else if (mySid) {
                     showMessage('Waiting for the host to start the game.', false);
                 } else {
-                    showMessage('', false);
+                    showMessage(TABLE ? THEME.strings.table_waiting : '', false);
                 }
             }
 
@@ -742,6 +757,16 @@
             player_index = undefined;
             role = '';
             if (lastLobby) renderLobby(lastLobby);
+        }
+
+        // The TV never receives a seat's turn events: it enters the game view
+        // and sets the banner from the public positions payload instead.
+        function enterTableGame(data) {
+            if (!TABLE || !lastLobby || !lastLobby.started) return;
+            document.body.classList.add('in-game');
+            currentIndex = data.current;
+            const who = players[currentIndex];
+            if (who && !gameFinished) setBanner(data.round, `${who.name} to move`, who.color, '');
         }
 
         function showWaitingFor(name) {
@@ -1488,10 +1513,11 @@
                 console.log('connected');
                 document.getElementById('reconnecting').style.display = 'none';
                 // a refreshed (or briefly disconnected) page reclaims its seat
-                const token = localStorage.getItem(TOKEN_KEY);
+                const token = readToken();
                 if (token) {
                     socket.emit('rejoin', { token: token });
                 }
+                if (TABLE) socket.emit('watch_table', {});
             });
 
             socket.on('lobby_updated', renderLobby);
@@ -1500,14 +1526,14 @@
                 mySid = data.sid;
                 isHost = data.is_host;
                 if (data.token) {
-                    localStorage.setItem(TOKEN_KEY, data.token);
+                    saveToken(data.token);
                 }
             });
 
             socket.on('rejoin_failed', function(data) {
                 // the game was reset or restarted since we were last here, or
                 // our seat was taken over from another phone
-                localStorage.removeItem(TOKEN_KEY);
+                clearToken();
                 mySid = null;
                 if (data && data.reason) showMessage(data.reason, true);
                 leaveGameView();
@@ -1542,7 +1568,7 @@
 
             socket.on('game_reset', function() {
                 // simplest honest reset: forget who we were, reload, rejoin from a clean lobby
-                localStorage.removeItem(TOKEN_KEY);
+                clearToken();
                 window.location.reload();
             });
 
@@ -1586,6 +1612,7 @@
             socket.on('positions', function(data) {
                 lastPositions = data;
                 currentIndex = data.current;
+                enterTableGame(data);
                 markTurnColumn();
                 if (!gameFinished) renderMarkers();
                 showWaitingFor(data.waiting_for);

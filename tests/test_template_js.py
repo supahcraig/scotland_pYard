@@ -114,6 +114,24 @@ console.log(JSON.stringify({
         self.assertNotIn('innerHTML = REVEAL_X', fn)       # would delete the headshot img
         self.assertIn("insertAdjacentHTML('beforeend', REVEAL_X)", fn)
 
+    def test_table_mode_never_touches_the_token(self):
+        src = inline_script()
+        helpers = ''.join(extract_function(src, n) for n in ('readToken', 'saveToken', 'clearToken'))
+        self.assertEqual(src.count('localStorage'), helpers.count('localStorage'))
+        self.assertEqual(helpers.count('if (TABLE) return'), 3)
+
+    def test_table_mode_watches_on_connect(self):
+        src = inline_script()
+        handler = re.search(r"socket\.on\('connect'.*?\n            \}\);", src, re.S).group(0)
+        self.assertIn("if (TABLE) socket.emit('watch_table', {})", handler)
+
+    def test_table_shows_the_share_block_and_enters_the_game(self):
+        src = inline_script()
+        self.assertIn('(TABLE || isHost)', extract_function(src, 'renderLobby'))
+        handler = re.search(r"socket\.on\('positions'.*?\n            \}\);", src, re.S).group(0)
+        self.assertIn('enterTableGame(data)', handler)
+        self.assertIn("classList.add('in-game')", extract_function(src, 'enterTableGame'))
+
     def test_join_form_offers_offline_seats_after_start(self):
         src = inline_script()
         body = src[src.index('function renderJoinForm('):]
