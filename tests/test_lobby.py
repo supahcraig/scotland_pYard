@@ -664,6 +664,19 @@ class StickyHostTest(unittest.TestCase):
         self.assertEqual(self.g.host_sid, 's2')
 
 
+class HostSkipTest(unittest.TestCase):
+    def test_skip_current_records_and_advances(self):
+        g = Game('scotland_yard')
+        g.add_to_lobby('Craig', 's1', '#111111'); g.add_to_lobby('Dana', 's2', '#2244cc')
+        g.set_mrx('s1'); g.create_players_from_lobby()
+        skipped = g.skip_current()
+        self.assertIs(skipped, g.players[0])
+        self.assertEqual(g.history[-1]['mode'], 'skip')
+        self.assertEqual(g.history[-1]['player_index'], 0)
+        self.assertEqual(g.current_turn_index, 1)
+        self.assertTrue(g.players[1].my_turn)
+
+
 class ReadySummaryTest(unittest.TestCase):
     def test_offline_seats_still_count(self):
         # nobody is dropped at the start any more, so every seat is a seat

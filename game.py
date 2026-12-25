@@ -603,6 +603,13 @@ class Game:
         self.history.append({'turn': self.turn_number, 'player_index': p.player_index,
                              'from': p.position, 'to': p.position, 'mode': 'skip'})
 
+    def skip_current(self):
+        """The host passes over whoever is to move. Returns the skipped player."""
+        p = self.players[self.current_turn_index]
+        self.record_skip(p)
+        self.increment_turn()
+        return p
+
     # ------------------------------------------------------------------- chat
     def add_chat(self, player, text, to_mrx):
         msg = {'n': len(self.chat) + 1, 'from': player.name, 'player_index': player.player_index,

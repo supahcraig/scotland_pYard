@@ -621,6 +621,27 @@ def initiate_turn():
         send_turn_state(p)
 
 
+def host_name():
+    e = game._host_entry()
+    return e['name'] if e else ''
+
+
+@socketio.on('host_skip')
+def handle_host_skip(_=None):
+    """The host passes over the player to move. The game never does this on
+    its own; a person decides the room has waited long enough."""
+    if not is_host():
+        reject(theme_string('only_host'))
+        return
+    if not game.started or game.finished:
+        reject('There is no turn to skip')
+        return
+    skipped = game.skip_current()
+    entry = game.entry_for_token(skipped.token) or {'name': skipped.name, 'color': skipped.color}
+    system_line(entry, theme_string('skipped_by_host', host=host_name()))
+    initiate_turn()
+
+
 @socketio.on('player_move')
 def handle_move(move):
     print('player move requested:', move['destination'], move['mode'])

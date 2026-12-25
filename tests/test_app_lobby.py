@@ -943,3 +943,40 @@ class StickyHostSocketTest(LobbySocketTest):
     def test_default_host_grace_is_a_minute(self):
         appmod.HOST_GRACE = 60.0
         self.assertEqual(appmod.HOST_GRACE, 60.0)
+
+
+class HostToolsSocketTest(LobbySocketTest):
+    """Only a person passes over or removes a player, and that person is the host."""
+
+    def start_three(self):
+        c1, c2, c3 = self.connect(), self.connect(), self.connect()
+        self.join(c1, 'Craig'); self.join(c2, 'Dana'); self.join(c3, 'Sam')
+        c2.emit('claim_mrx', {})                  # Dana is Mr X, index 0; Craig 1 (host); Sam 2
+        for c in (c1, c2, c3):
+            c.get_received()
+        c1.emit('start_game', {})
+        for c in (c1, c2, c3):
+            c.get_received()
+        return c1, c2, c3
+
+    def test_host_skip_advances_and_announces(self):
+        c1, c2, c3 = self.start_three()
+        c1.emit('host_skip', {})
+        rec1 = c1.get_received()
+        self.assertTrue(events(rec1, 'your_turn'))           # Craig moves next
+        line = [m for m in events(rec1, 'chat') if m.get('system')][0]
+        self.assertEqual((line['name'], line['text']), ('Dana', 'was skipped by Craig'))
+        self.assertTrue([m for m in events(c2.get_received(), 'chat') if m.get('system')])   # Mr X hears it too
+        self.assertEqual(appmod.game.current_turn_index, 1)
+
+    def test_non_host_cannot_skip(self):
+        c1, c2, c3 = self.start_three()
+        c3.emit('host_skip', {})
+        self.assertIn('host', events(c3.get_received(), 'action_rejected')[0]['reason'].lower())
+        self.assertEqual(appmod.game.current_turn_index, 0)
+
+    def test_skip_refused_when_finished(self):
+        c1, c2, c3 = self.start_three()
+        appmod.game.finish('done')
+        c1.emit('host_skip', {})
+        self.assertTrue(events(c1.get_received(), 'action_rejected'))

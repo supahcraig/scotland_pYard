@@ -106,6 +106,7 @@
                 <span class="round" id="roundLabel">Round 1</span>
                 <span class="who" id="currentTurnPlayer">Starting&hellip;</span>
                 <span class="hint" id="moveHint"></span>
+                <button id="hostSkipBtn" class="sy-btn small ghost" style="display: none;" onclick="hostSkip()" title="Pass over the player to move">Skip turn</button>
                 <span class="you" id="youBadge"></span>
             </div>
 
@@ -652,6 +653,14 @@
         // The player to move has gone dark: say so on every banner, and put
         // the ordinary hint back when they return.
         let waitingHintShown = false;
+        // host only: pass over whoever is to move (a dark phone, a bathroom break)
+        function hostSkip() {
+            if (confirm('Skip the current turn?')) socket.emit('host_skip', {});
+        }
+        function showHostTools() {
+            document.getElementById('hostSkipBtn').style.display = (isHost && gameStarted && !gameFinished) ? '' : 'none';
+        }
+
         function showWaitingFor(name) {
             const hintEl = document.getElementById('moveHint');
             if (name) {
@@ -1483,6 +1492,7 @@
                 markTurnColumn();
                 if (!gameFinished) renderMarkers();
                 showWaitingFor(data.waiting_for);
+                showHostTools();
             });
 
             socket.on('waiting', function(data) {

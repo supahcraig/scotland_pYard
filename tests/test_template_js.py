@@ -38,6 +38,9 @@ class TemplateJsTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
 
+    def test_host_can_skip_from_the_banner(self):
+        self.assertIn("'host_skip'", inline_script())
+
     def test_roster_has_host_handover_controls(self):
         src = inline_script()
         self.assertIn('host_offline_since', src)

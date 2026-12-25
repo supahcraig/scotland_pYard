@@ -62,7 +62,8 @@
     "make_host": "Make host",
     "host_still_here": "The host is still here",
     "not_seated": "That player is not in the game",
-    "target_offline": "{name} is offline"
+    "target_offline": "{name} is offline",
+    "skipped_by_host": "was skipped by {host}"
   },
   "visions": [
     "I'm getting something... a DeLorean... no, a Trans Am. Gus, write this down: the flux capacitor is fluxing.",
