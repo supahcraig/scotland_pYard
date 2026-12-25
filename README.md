@@ -51,6 +51,17 @@ Every setting word lives in a theme file under `themes/` (`scotland_yard.json` i
 
 In **Psychland Yard** the board is Santa Barbara, players pick a character from a list instead of typing a name, and one name can be held by one player at a time: detectives choose from Shawn, Gus, Lassie, Jules, Chief Vick, Henry, Woody, Buzz, Declan, Mary Lightly, Mackintosh and Staley; whoever becomes the suspect gets a suspect name (Yang, Despereaux, Yin, Allison, The Mantis, Ewan, Uncle Jack) and gets their detective name back if demoted. You can change your own character from the dropdown in your roster row. Transport is On Foot, The Blueberry, Lassie's Cruiser and Henry's Fishing Boat; the black ticket is a Pineapple. The title is set in Dateline Bold (the file in `static/fonts/` is served to players) in Psych green. **Shawn's Gift** is a host option, on by default and only shown in this theme: if Shawn is a detective, three times a game a vision from Shawn lands in the SBPD chat. It is 80s pop-culture nonsense and tells the detectives nothing about where the suspect is.
 
+### Phones, dropped connections and the host
+
+The game never acts on a player's behalf. A phone that locks, sleeps or dies drops its connection, and nothing happens to the seat: not in the lobby, not mid-game, not at the start. When the player to move is offline the banner on every screen says `Waiting for … to reconnect` and the game waits. Only a real absence is announced in chat, after a minute.
+
+- **Same phone back:** the page reconnects and the seat is restored automatically, with position, tickets and chat.
+- **Different phone:** pick your own name from the join list (offline seats are marked) and the seat moves to the new device; the old one is told. Nobody has to approve it.
+- **The host is a person, not a connection.** The first to join holds the controls and keeps them through any lock screen. If the host has been gone a full minute, anyone can press *Take the controls* on the host's row; the host can also hand them over at any time with *Make host*. The controls never move on their own.
+- **Skip and kick are the host's only tools.** *Skip turn* in the banner passes over the player to move. *Remove* takes a player out of the game: before the start the seat simply goes; mid-game a detective's piece stays where it stood, greyed, and still blocks that stop. Removing the suspect ends the game for the detectives; removing the last detective ends it for the suspect.
+
+Reserve the Mac's IP address on your router (a "DHCP reservation") so the address the phones saved keeps working from one game night to the next.
+
 ### Players join the game
 
 Each player enters a name, picks a colour, and presses `Join`.  Everyone lands in the lobby as a detective.

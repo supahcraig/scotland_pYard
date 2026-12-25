@@ -106,6 +106,7 @@
                 <span class="round" id="roundLabel">Round 1</span>
                 <span class="who" id="currentTurnPlayer">Starting&hellip;</span>
                 <span class="hint" id="moveHint"></span>
+                <span class="reconnecting" id="reconnecting" style="display: none;">{{ theme.strings.reconnecting }}</span>
                 <button id="hostSkipBtn" class="sy-btn small ghost" style="display: none;" onclick="hostSkip()" title="Pass over the player to move">Skip turn</button>
                 <span class="you" id="youBadge"></span>
             </div>
@@ -1421,8 +1422,16 @@
 
             socket = io.connect(`http://${window.location.hostname}:${window.location.port}`);
 
+            socket.on('disconnect', () => {
+                // the phone slept or the network blinked; the seat is safe, say so quietly
+                const el = document.getElementById('reconnecting');
+                el.textContent = THEME.strings.reconnecting;
+                el.style.display = '';
+            });
+
             socket.on('connect', () => {
                 console.log('connected');
+                document.getElementById('reconnecting').style.display = 'none';
                 // a refreshed (or briefly disconnected) page reclaims its seat
                 const token = localStorage.getItem(TOKEN_KEY);
                 if (token) {

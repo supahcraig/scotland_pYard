@@ -83,6 +83,15 @@ body.in-game .game-view { display: grid; }
     white-space: nowrap;
 }
 .turn-banner .you:empty { display: none; }
+.turn-banner .reconnecting {
+    font-size: 0.8rem;
+    font-style: italic;
+    color: var(--cream-dim);
+    border: 1px dashed var(--cream-dim);
+    border-radius: 2px;
+    padding: 2px 8px;
+    animation: fade 1.4s ease-in-out infinite;
+}
 .turn-banner .you.detective { background: var(--panel); color: var(--cream); border: 1px solid var(--panel-edge); }
 .turn-banner .you .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--cream); }
 .turn-banner .you.mrx {

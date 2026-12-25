@@ -38,6 +38,11 @@ class TemplateJsTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
 
+    def test_banner_shows_reconnecting_while_the_socket_is_down(self):
+        src = inline_script()
+        self.assertIn("socket.on('disconnect'", src)
+        self.assertIn('THEME.strings.reconnecting', src)
+
     def test_host_kick_is_confirmed_and_kicked_players_are_dimmed(self):
         src = inline_script()
         self.assertIn("'host_kick'", src)

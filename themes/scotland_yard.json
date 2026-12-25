@@ -63,6 +63,7 @@
     "kicked_tag": "out",
     "win_kicked_mrx": "{name} left the game. The detectives win by default.",
     "win_no_detectives": "Nobody is left to chase. Mr X escapes.",
-    "cannot_kick_self": "You can't remove yourself"
+    "cannot_kick_self": "You can't remove yourself",
+    "reconnecting": "reconnecting…"
   }
 }

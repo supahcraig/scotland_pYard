@@ -1,6 +1,6 @@
 # Presence and the host: design
 
-Date: 2026-12-24. Status: approved 2026-12-24 (open reclaim confirmed by the user).
+Date: 2026-12-24. Status: built 2026-12-24 on branch `presence` (plan: docs/superpowers/plans/2026-12-24-presence-and-host.md).
 
 First of four pieces on the way to phones and a TV (see "Context"). This one
 is rules, not screens: what happens when a phone goes dark, who holds the

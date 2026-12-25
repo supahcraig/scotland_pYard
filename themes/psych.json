@@ -68,7 +68,8 @@
     "kicked_tag": "out",
     "win_kicked_mrx": "{name} left the game. The SBPD win by default.",
     "win_no_detectives": "Nobody is left to chase. The suspect walks.",
-    "cannot_kick_self": "You can't remove yourself"
+    "cannot_kick_self": "You can't remove yourself",
+    "reconnecting": "reconnecting…"
   },
   "visions": [
     "I'm getting something... a DeLorean... no, a Trans Am. Gus, write this down: the flux capacitor is fluxing.",
