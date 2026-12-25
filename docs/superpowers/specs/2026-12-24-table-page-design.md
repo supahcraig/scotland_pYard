@@ -1,6 +1,6 @@
 # The table: a TV page — design
 
-**Status:** approved in the mobile brainstorm of 2026-12-24 (piece 3 of 5); details below are the builder's calls unless marked as the user's.
+**Status:** approved in the mobile brainstorm of 2026-12-24 (piece 3 of 5); details below are the builder's calls unless marked as the user's. Builder check done; its answers are in their own section.
 **Size:** a project (one new route, a spectator mode across the page, a TV layout).
 
 ## Intent and why
@@ -17,6 +17,14 @@ The TV is visible to everyone, the suspect included. It shows **only public info
 4. At the end: the result in the banner and the replay, started automatically. "New game" or a reset from a phone takes the TV back to the roster view without anyone touching it.
 5. A TV that loads (or reloads) mid-game gets the current public state at once.
 6. Everything is theme-aware (Scotland Yard and Psych), and the page is readable from across a room at 1080p.
+
+## Builder-check answers (the builder's calls)
+
+- **Public means what a detective's screen shows.** Today the wire carries more: `update_map` broadcasts the suspect's full move log, destinations included, and only the page hides them (a pre-existing leak, visible in a browser's dev tools). This project closes it: the server sends a **public move log** in which `destination` is kept only for the entries the travel log shows (entry `j` is shown in reveal slot `j + 1`, i.e. `j = m - 2` for each reveal move `m`); every other entry carries `destination: null`. The page already reads destinations only on reveal slots, so nothing changes on screen, for the suspect's own page included. The replay payload at game end still carries everything.
+- **In-game TV layout fits 1080p without scrolling:** once the TV is `in-game` the masthead is hidden (the theme title moves into the banner as a small label), the map panel is sized by the remaining viewport height (`100vh` minus the banner) with width following the 4:3 image, and the right column takes what is left. The pre-start view keeps the masthead.
+- **Order is piece 3 then piece 4.** The TV rules hook on stable IDs (`#ledger`, `#mrx_move_log`, `.map-panel`, `.turn-banner`, `#roster`, `#shareInfo`) rather than on the section grid, so the phone layout can restructure sections without redoing the TV.
+- Font scaling goes on the root: the template renders `<html class="table">` so rem sizes follow.
+- Every `localStorage` token access (rejoin, you_joined, rejoin_failed, game_reset) sits behind the `TABLE` gate.
 
 ## Non-goals
 
