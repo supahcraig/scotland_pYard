@@ -83,6 +83,7 @@
     "tab_log": "log",
     "tab_chat": "chat",
     "reveal_in": "{n} moves until the SBPD sees you",
+    "reveal_in_one": "1 move until the SBPD sees you",
     "reveal_now": "this move the SBPD sees you",
     "install_nudge": "add this page to your home screen for a full-screen game",
     "install_nudge_local": "open {url} on this phone first, then add it to your home screen",

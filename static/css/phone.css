@@ -42,8 +42,8 @@ body.phone .install-nudge .nudge-close {
 }
 
 /* ----------------------------------------------------------------- game */
-body.phone.in-game .masthead,
-body.phone.in-game .install-nudge { display: none; }
+body.phone.in-game .masthead { display: none; }
+body.phone.in-game .install-nudge { display: none !important; }
 body.phone.in-game .page {
     padding: 0;
     height: 100dvh;
@@ -171,9 +171,9 @@ body.phone[data-tab="map"].in-game .map-panel { display: block; }
 body.phone[data-tab="tickets"].in-game .side,
 body.phone[data-tab="log"].in-game .side,
 body.phone[data-tab="chat"].in-game .side { display: flex; flex-direction: column; overflow: auto; padding: 10px; gap: 0; }
-body.phone .side > .panel { display: none; }
-body.phone[data-tab="tickets"] #ledgerPanel { display: block; }
-body.phone[data-tab="log"] #logPanel { display: block; }
+body.phone .side > .panel { display: none !important; }      /* beats the chat panel's inline display */
+body.phone[data-tab="tickets"] #ledgerPanel { display: block !important; }
+body.phone[data-tab="log"] #logPanel { display: block !important; }
 body.phone[data-tab="chat"] #chatPanel { display: flex !important; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 
 /* the tickets, log and chat tabs */

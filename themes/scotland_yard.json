@@ -69,6 +69,7 @@
     "tab_log": "Log",
     "tab_chat": "Chat",
     "reveal_in": "{n} moves until you're revealed",
+    "reveal_in_one": "1 move until you're revealed",
     "reveal_now": "This move you're on the board",
     "install_nudge": "Add this page to your Home Screen for a full-screen game",
     "install_nudge_local": "Open {url} on this phone first, then add it to your Home Screen",

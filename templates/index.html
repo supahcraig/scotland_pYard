@@ -441,19 +441,25 @@
         // are multiplied by scale and shifted by (x, y) to land on screen.
         const MAX_SCALE = 4;
         const SINGLE_SCALE = 2.2;
+        // the board image has a dark frame around the map: keep it off screen
+        const FRAME_X = 0.0207;
+        const FRAME_Y = 0.0276;
         let view = { scale: 1, x: 0, y: 0 };
         let userPanned = false;
 
         function fitWhole(vw, stage) {
-            return Math.min(vw.w / stage.w, vw.h / stage.h);
+            return Math.min(vw.w / (stage.w * (1 - 2 * FRAME_X)), vw.h / (stage.h * (1 - 2 * FRAME_Y)));
         }
 
-        // Keep the board over the viewport: no blank space past an edge when
-        // the board is bigger than the view, centred when it is smaller.
+        // Keep the map (inside its frame) over the viewport: no blank space
+        // past an edge when the map is bigger than the view, centred when it
+        // is smaller.
         function clampView(v, vw, stage) {
             const sw = stage.w * v.scale, sh = stage.h * v.scale;
-            const x = sw <= vw.w ? (vw.w - sw) / 2 : Math.min(0, Math.max(vw.w - sw, v.x));
-            const y = sh <= vw.h ? (vw.h - sh) / 2 : Math.min(0, Math.max(vw.h - sh, v.y));
+            const ix = FRAME_X * sw, iy = FRAME_Y * sh;
+            const cw = sw - 2 * ix, ch = sh - 2 * iy;
+            const x = cw <= vw.w ? (vw.w - cw) / 2 - ix : Math.min(-ix, Math.max(vw.w - sw + ix, v.x));
+            const y = ch <= vw.h ? (vw.h - ch) / 2 - iy : Math.min(-iy, Math.max(vw.h - sh + iy, v.y));
             return { scale: v.scale, x: x, y: y };
         }
 
@@ -464,7 +470,10 @@
             const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
             const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
             const lo = fitWhole(vw, stage);
-            let scale = pts.length === 1 ? SINGLE_SCALE
+            // one stop: a close look, zoomed further if that still leaves the
+            // map short of the viewport in either direction
+            const cover = Math.max(vw.w / (stage.w * (1 - 2 * FRAME_X)), vw.h / (stage.h * (1 - 2 * FRAME_Y)));
+            let scale = pts.length === 1 ? Math.max(SINGLE_SCALE, cover)
                       : Math.min(vw.w / (maxX - minX + 2 * pad), vw.h / (maxY - minY + 2 * pad));
             scale = Math.max(lo, Math.min(MAX_SCALE, scale));
             const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
@@ -664,7 +673,8 @@
         function renderInstallNudge() {
             const bar = document.getElementById('installNudge');
             const standalone = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
-            if (!phoneMode() || standalone || nudgeDismissed()) { bar.style.display = 'none'; return; }
+            const inGame = document.body.classList.contains('in-game');
+            if (!phoneMode() || inGame || standalone || nudgeDismissed()) { bar.style.display = 'none'; return; }
             const text = document.getElementById('installNudgeText');
             const urls = (lastLobby && lastLobby.share_urls) || [];
             const local = urls.find(u => u.includes('.local'));
@@ -1544,7 +1554,8 @@
         function suspectHint() {
             const n = movesUntilReveal(mrxLogLength, gameOptions.reveal_moves);
             if (n === null) return '';
-            return n === 0 ? THEME.strings.reveal_now : THEME.strings.reveal_in.replace('{n}', n);
+            if (n === 0) return THEME.strings.reveal_now;
+            return n === 1 ? THEME.strings.reveal_in_one : THEME.strings.reveal_in.replace('{n}', n);
         }
 
         function showChatPanel() {

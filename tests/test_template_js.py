@@ -260,7 +260,7 @@ class MapViewportTest(unittest.TestCase):
 
     def fit(self, stops, pad=30):
         src = inline_script()
-        consts = ''.join(m.group(0) for m in re.finditer(r'const (?:MAX_SCALE|SINGLE_SCALE) = [\d.]+;', src))
+        consts = ''.join(m.group(0) for m in re.finditer(r'const (?:MAX_SCALE|SINGLE_SCALE|FRAME_X|FRAME_Y) = [\d.]+;', src))
         js = (consts + ''.join(extract_function(src, n) for n in ('fitWhole', 'clampView', 'fitStops'))
               + f"\nconsole.log(JSON.stringify(fitStops({json.dumps(stops)}, {json.dumps(self.VIEW)}, {json.dumps(self.STAGE)}, {pad})));")
         r = subprocess.run([NODE, '-e', js], text=True, capture_output=True)
@@ -279,11 +279,32 @@ class MapViewportTest(unittest.TestCase):
         self.assertAlmostEqual(px, 195, delta=0.5)
         self.assertAlmostEqual(py, 300, delta=0.5)
 
+    def frame(self):
+        src = inline_script()
+        fx = float(re.search(r'const FRAME_X = ([\d.]+);', src).group(1))
+        fy = float(re.search(r'const FRAME_Y = ([\d.]+);', src).group(1))
+        return fx, fy
+
     def test_stops_across_the_board_fit_the_whole_board(self):
+        fx, fy = self.frame()
         v = self.fit([[0, 0], [23, 17]])
-        self.assertAlmostEqual(v['scale'], 1.0)          # fitWhole: the width is the limit
-        self.assertAlmostEqual(v['x'], 0, delta=0.5)
-        self.assertAlmostEqual(v['y'], (600 - 292) / 2, delta=0.5)   # centred vertically
+        scale = 390 / (390 * (1 - 2 * fx))                 # fitWhole: the width is the limit, frame excluded
+        self.assertAlmostEqual(v['scale'], scale, places=4)
+        self.assertAlmostEqual(v['x'], -fx * 390 * scale, delta=0.5)      # the dark frame hangs off the edge
+        content_h = 292 * scale * (1 - 2 * fy)
+        self.assertAlmostEqual(v['y'], (600 - content_h) / 2 - fy * 292 * scale, delta=0.5)   # centred vertically
+
+    def test_single_stop_fills_a_tall_viewport(self):
+        # a phone's viewport is taller than 2.2 x the board: zoom until the board covers it
+        src = inline_script()
+        consts = ''.join(m.group(0) for m in re.finditer(r'const (?:MAX_SCALE|SINGLE_SCALE|FRAME_X|FRAME_Y) = [\d.]+;', src))
+        js = (consts + ''.join(extract_function(src, n) for n in ('fitWhole', 'clampView', 'fitStops'))
+              + "\nconsole.log(JSON.stringify(fitStops([[12, 8]], {w: 390, h: 724}, {w: 390, h: 292}, 30)));")
+        r = subprocess.run([NODE, '-e', js], text=True, capture_output=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        v = json.loads(r.stdout)
+        fx, fy = self.frame()
+        self.assertAlmostEqual(v['scale'], 724 / (292 * (1 - 2 * fy)), places=4)
 
     def test_tight_cluster_is_clamped_to_four_and_centred(self):
         v = self.fit([[10, 10], [11, 10]])
@@ -293,9 +314,10 @@ class MapViewportTest(unittest.TestCase):
         self.assertAlmostEqual(py, 300, delta=0.5)
 
     def test_view_never_shows_past_the_board_edge(self):
-        v = self.fit([[0, 0]])           # bottom-left corner at 2.2: clamp pins the edges
-        self.assertAlmostEqual(v['x'], 0, delta=0.5)
-        self.assertAlmostEqual(v['y'], 600 - 292 * v['scale'], delta=0.5)
+        fx, fy = self.frame()
+        v = self.fit([[0, 0]])           # bottom-left corner at 2.2: clamp pins the edges, frame hidden
+        self.assertAlmostEqual(v['x'], -fx * 390 * v['scale'], delta=0.5)
+        self.assertAlmostEqual(v['y'], 600 - 292 * v['scale'] * (1 - fy), delta=0.5)
 
     def test_viewport_markup_and_hooks(self):
         page = (ROOT / 'templates' / 'index.html').read_text()
@@ -352,3 +374,15 @@ console.log(JSON.stringify(out));""")
         css = (ROOT / 'static' / 'css' / 'phone.css').read_text()
         self.assertIn('repeat(2, 1fr)', css)
         self.assertIn('var(--tray-rows', css)
+
+    def test_phone_polish_after_the_visual_check(self):
+        src = inline_script()
+        css = (ROOT / 'static' / 'css' / 'phone.css').read_text()
+        # the chat panel's inline display must not leak into the tickets and log tabs
+        self.assertIn('body.phone .side > .panel { display: none !important; }', css)
+        self.assertIn('#ledgerPanel { display: block !important; }', css)
+        # the nudge is a lobby thing: never behind the game's banner
+        self.assertIn("'in-game'", extract_function(src, 'renderInstallNudge'))
+        self.assertIn('body.phone.in-game .install-nudge { display: none !important; }', css)
+        # "1 move", not "1 moves"
+        self.assertIn('reveal_in_one', extract_function(src, 'suspectHint'))
