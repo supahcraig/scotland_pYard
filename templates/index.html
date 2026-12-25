@@ -19,8 +19,9 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/buttons.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/playerLobby.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/table.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/phone.css') }}">
 </head>
-<body{% if table %} class="table"{% endif %}>
+<body{% if table %} class="table"{% endif %} data-tab="move">
     <header class="masthead">
         <div>
             <h1>{{ theme.title }}</h1>
@@ -31,6 +32,12 @@
             <button class="sy-btn ghost small" onclick="resetGame()">Reset</button>
         </div>
     </header>
+
+    <!-- phones only: a nudge to put the page on the home screen -->
+    <div id="installNudge" class="install-nudge" style="display: none;">
+        <span id="installNudgeText"></span>
+        <button class="nudge-close" onclick="dismissNudge()" title="Dismiss">×</button>
+    </div>
 
     <main class="page">
         <!-- ============================================================ lobby -->
@@ -119,6 +126,14 @@
                 <button id="hostSkipBtn" class="sy-btn small ghost" style="display: none;" onclick="hostSkip()" title="Pass over the player to move">Skip turn</button>
                 <button id="takeHostBtn" class="sy-btn small" style="display: none;" onclick="socket.emit('take_host', {})">{{ theme.strings.take_host }}</button>
                 <span class="you" id="youBadge"></span>
+                <button id="hostBtn" class="host-btn" style="display: none;" onclick="toggleHostSheet()" title="{{ theme.strings.host_menu }}">★</button>
+            </div>
+
+            <!-- phones only: the host's controls, gathered in one sheet above the tab bar -->
+            <div id="hostSheet" class="host-sheet" style="display: none;">
+                <div class="sheet-head"><span id="hostSheetTitle">{{ theme.strings.host_menu }}</span><button class="sy-btn small ghost" onclick="toggleHostSheet(false)">×</button></div>
+                <div id="hostSheetActions" class="sheet-actions"></div>
+                <div id="hostSheetPlayers" class="sheet-players"></div>
             </div>
 
             <div id="movesContainer" class="moves"></div>
@@ -133,7 +148,7 @@
             </div>
 
             <aside class="side">
-                <div class="panel">
+                <div class="panel" id="ledgerPanel">
                     <h2>Tickets</h2>
                     <table id="ledger" class="ledger">
                         <colgroup id="ledgerCols"><col class="label"></colgroup>
@@ -148,7 +163,7 @@
                 </div>
 
 
-                <div class="panel">
+                <div class="panel" id="logPanel">
                     <h2 id="travelLogTitle">{{ theme.strings.travel_log }}</h2>
                     <div id="mrx_move_log" class="tray"></div>
                 </div>
@@ -165,6 +180,15 @@
                 </div>
             </aside>
         </section>
+
+        <!-- phones only: one thing at a time, picked along the bottom -->
+        <nav id="tabBar" class="tab-bar">
+            <button id="tabMove" data-tab="move" class="active" onclick="setTab('move')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>{{ theme.strings.tab_move }}</span></button>
+            <button id="tabMap" data-tab="map" onclick="setTab('map')"><svg viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 3v16M15 5v16" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>{{ theme.strings.tab_map }}</span></button>
+            <button id="tabTickets" data-tab="tickets" onclick="setTab('tickets')"><svg viewBox="0 0 24 24"><path d="M3 7h18v4a2 2 0 000 4v4H3v-4a2 2 0 000-4z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 7v14" stroke="currentColor" stroke-width="2" stroke-dasharray="2 2"/></svg><span>{{ theme.strings.tab_tickets }}</span></button>
+            <button id="tabLog" data-tab="log" onclick="setTab('log')"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg><span>{{ theme.strings.tab_log }}</span></button>
+            <button id="tabChat" data-tab="chat" onclick="setTab('chat')"><svg viewBox="0 0 24 24"><path d="M4 5h16v10H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>{{ theme.strings.tab_chat }}</span><span id="chatBadge" class="badge"></span></button>
+        </nav>
     </main>
 
     <script src="https://cdn.socket.io/4.1.3/socket.io.min.js"></script>
@@ -221,6 +245,9 @@
             document.querySelector('.masthead .tagline').textContent = theme.tagline;
             document.getElementById('gameMap').alt = S.map_alt;
             document.getElementById('usernameInput').placeholder = S.join_placeholder;
+            document.querySelectorAll('#tabBar [data-tab]').forEach(b => { b.querySelector('span').textContent = S['tab_' + b.dataset.tab]; });
+            document.getElementById('hostSheetTitle').textContent = S.host_menu;
+            document.getElementById('hostBtn').title = S.host_menu;
             document.getElementById('optTitleDet').textContent = S.detective_tickets;
             document.getElementById('optTitleMrx').textContent = S.mrx_tickets;
             document.querySelectorAll('[data-mode]').forEach(el => { el.textContent = MODE_LABEL[el.dataset.mode] || el.dataset.mode; });
@@ -366,6 +393,134 @@
         const TOKEN_KEY = 'scotlandYardToken';
         // The TV page: a spectator with no seat, no controls and no token.
         const TABLE = {{ 'true' if table else 'false' }};
+
+        // ------------------------------------------------------------- phone
+        // A phone (portrait, or landscape with a touch screen) gets the tab
+        // layout; tablets and laptops never match. CSS and JS share the class.
+        const PHONE_QUERY = '(max-width: 700px), ((max-height: 500px) and (pointer: coarse))';
+        const phoneMedia = window.matchMedia(PHONE_QUERY);
+        function phoneMode() { return document.body.classList.contains('phone'); }
+        function applyPhoneMode() {
+            document.body.classList.toggle('phone', phoneMedia.matches && !TABLE);
+            renderInstallNudge();
+            layoutPhone();
+        }
+        phoneMedia.addEventListener('change', applyPhoneMode);
+
+        // The banner and the tab bar are fixed; the panels fill what is left.
+        function layoutPhone() {
+            const b = document.querySelector('.turn-banner');
+            const t = document.getElementById('tabBar');
+            if (!phoneMode() || !b || !t) return;
+            document.body.style.setProperty('--banner-h', b.offsetHeight + 'px');
+            document.body.style.setProperty('--tabbar-h', t.offsetHeight + 'px');
+        }
+        window.addEventListener('resize', layoutPhone);
+
+        function activeTab() { return document.body.dataset.tab || 'move'; }
+        function setTab(name) {
+            document.body.dataset.tab = name;
+            document.querySelectorAll('#tabBar [data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+            if (name === 'chat') openChat();
+            onTabShown(name);
+            layoutPhone();
+        }
+        // the map viewport hooks in here (see fitStops and friends)
+        let tabShownHook = null;
+        function onTabShown(name) { if (tabShownHook) tabShownHook(name); }
+
+        // The host's controls on a phone: one sheet, every button the desktop has.
+        function toggleHostSheet(show) {
+            const sheet = document.getElementById('hostSheet');
+            const open = show === undefined ? sheet.style.display === 'none' : !!show;
+            if (open) renderHostSheet();
+            sheet.style.display = open ? 'block' : 'none';
+        }
+        function renderHostSheet() {
+            const inPlay = gameStarted && !gameFinished;
+            const takeable = !!mySid && !isHost && inPlay && hostGoneLongEnough();
+            document.getElementById('hostBtn').style.display = (phoneMode() && gameStarted && (isHost || takeable)) ? '' : 'none';
+            const actions = document.getElementById('hostSheetActions');
+            const list = document.getElementById('hostSheetPlayers');
+            actions.innerHTML = '';
+            list.innerHTML = '';
+            const add = (label, cls, fn) => {
+                const b = document.createElement('button');
+                b.className = 'sy-btn ' + cls;
+                b.textContent = label;
+                b.onclick = () => { toggleHostSheet(false); fn(); };
+                actions.appendChild(b);
+            };
+            if (takeable) add(THEME.strings.take_host, '', () => socket.emit('take_host', {}));
+            if (isHost && inPlay) add('Skip turn', 'ghost', hostSkip);
+            if (isHost && gameFinished) add('New game', '', newGame);
+            if (isHost) add('Reset', 'ghost', resetGame);
+            if (!isHost || !inPlay) return;
+            const lobby = lastLobby ? lastLobby.lobby : [];
+            Object.keys(players).forEach(i => {
+                const p = players[i];
+                if (!p.active || Number(i) === player_index) return;
+                const row = document.createElement('div');
+                row.className = 'sheet-row';
+                row.appendChild(avatar(p, 'md'));
+                const nm = document.createElement('span');
+                nm.className = 'name';
+                nm.textContent = p.name;
+                row.appendChild(nm);
+                const kick = document.createElement('button');
+                kick.className = 'sy-btn small ghost';
+                kick.textContent = 'Remove';
+                kick.onclick = () => { toggleHostSheet(false); hostKick(Number(i), p.name); };
+                row.appendChild(kick);
+                const entry = lobby.find(e => e.name === p.name);
+                if (entry && entry.online !== false) {
+                    const hand = document.createElement('button');
+                    hand.className = 'sy-btn small ghost';
+                    hand.textContent = THEME.strings.make_host;
+                    hand.onclick = () => { toggleHostSheet(false); if (confirm(THEME.strings.make_host + ': ' + p.name + '?')) socket.emit('hand_host', { target_sid: entry.sid }); };
+                    row.appendChild(hand);
+                }
+                list.appendChild(row);
+            });
+        }
+
+        // A one-line nudge to put the page on the home screen, on phones that
+        // have not. If the lobby offers the Mac's .local name and this phone
+        // came in by the numeric address, point it at the name first.
+        const NUDGE_KEY = 'scotlandYardNudge';
+        function nudgeDismissed() {
+            if (TABLE) return true;
+            return !!localStorage.getItem(NUDGE_KEY);
+        }
+        function saveNudgeDismissed() {
+            if (TABLE) return;
+            localStorage.setItem(NUDGE_KEY, '1');
+        }
+        function dismissNudge() {
+            saveNudgeDismissed();
+            renderInstallNudge();
+        }
+        function renderInstallNudge() {
+            const bar = document.getElementById('installNudge');
+            const standalone = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+            if (!phoneMode() || standalone || nudgeDismissed()) { bar.style.display = 'none'; return; }
+            const text = document.getElementById('installNudgeText');
+            const urls = (lastLobby && lastLobby.share_urls) || [];
+            const local = urls.find(u => u.includes('.local'));
+            text.innerHTML = '';
+            if (local && !location.hostname.endsWith('.local')) {
+                const [before, after] = THEME.strings.install_nudge_local.split('{url}');
+                text.appendChild(document.createTextNode(before));
+                const a = document.createElement('a');
+                a.href = local;
+                a.textContent = local.replace(/^http:\/\//, '');
+                text.appendChild(a);
+                text.appendChild(document.createTextNode(after || ''));
+            } else {
+                text.textContent = THEME.strings.install_nudge;
+            }
+            bar.style.display = 'flex';
+        }
         // Every token access goes through these, so a TV open in the same
         // browser as a phone can never take or clear that phone's seat.
         function readToken() {
@@ -400,6 +555,7 @@
             if (data.theme && data.theme.id !== THEME.id) applyTheme(data.theme);
             if (TABLE && !data.started && document.body.classList.contains('in-game')) resetBoard();
             renderThemeRow(data);
+            renderInstallNudge();
             renderJoinForm(data);
             if (data.options) {
                 gameOptions = data.options;
@@ -703,6 +859,7 @@
             const hintEl = document.getElementById('moveHint');
             hintEl.textContent = hint || '';
             hintEl.classList.toggle('error', !!isError);
+            layoutPhone();
         }
 
         // The player to move has gone dark: say so on every banner, and put
@@ -729,6 +886,7 @@
             document.getElementById('hostSkipBtn').style.display = (isHost && inPlay) ? '' : 'none';
             document.getElementById('takeHostBtn').style.display = (mySid && !isHost && inPlay && hostGoneLongEnough()) ? '' : 'none';
             renderLedgerHostTools();
+            renderHostSheet();
         }
 
         // The host's column-header tools: remove a player, or hand them the
@@ -1188,6 +1346,14 @@
         // -------------------------------------------------------------- chat
         // Detectives talk here. Mr X has no panel until a message is sent his
         // way; then he gets a read-only one. Messages he has not seen are shaded.
+        // Opening the chat tab: the badge goes, the log scrolls to the end.
+        function openChat() {
+            const badge = document.getElementById('chatBadge');
+            if (badge) badge.textContent = '';
+            const log = document.getElementById('chatLog');
+            if (log) log.scrollTop = log.scrollHeight;
+        }
+
         function showChatPanel() {
             const panel = document.getElementById('chatPanel');
             const form = document.getElementById('chatForm');
@@ -1550,6 +1716,7 @@
             });
 
             socket.on('lobby_updated', renderLobby);
+            applyPhoneMode();
 
             socket.on('you_joined', function(data) {
                 mySid = data.sid;
@@ -1688,7 +1855,10 @@
                 gameFinished = true;
                 legalMoves = [];
                 clearMoveControls();
-                setBanner('Game over', data.result, '', isHost ? 'Start a new game from the button top right.' : 'Waiting for the host to start a new game.');
+                setBanner('Game over', data.result, '',
+                          isHost ? (phoneMode() ? THEME.strings.game_over_phone_hint : 'Start a new game from the button top right.')
+                                 : 'Waiting for the host to start a new game.');
+                layoutPhone();
                 startReplay(data);
             });
 

@@ -116,9 +116,10 @@ console.log(JSON.stringify({
 
     def test_table_mode_never_touches_the_token(self):
         src = inline_script()
-        helpers = ''.join(extract_function(src, n) for n in ('readToken', 'saveToken', 'clearToken'))
+        names = ('readToken', 'saveToken', 'clearToken', 'nudgeDismissed', 'saveNudgeDismissed')
+        helpers = ''.join(extract_function(src, n) for n in names)
         self.assertEqual(src.count('localStorage'), helpers.count('localStorage'))
-        self.assertEqual(helpers.count('if (TABLE) return'), 3)
+        self.assertEqual(helpers.count('if (TABLE) return'), len(names))
 
     def test_table_mode_watches_on_connect(self):
         src = inline_script()
@@ -156,6 +157,19 @@ console.log(JSON.stringify({
             self.assertTrue((ROOT / 'static' / icon['src'].replace('/static/', '', 1)).exists(), icon['src'])
         self.assertTrue((ROOT / 'static' / 'images' / 'icon-192.png').exists())
         self.assertTrue((ROOT / 'static' / 'images' / 'icon-512.png').exists())
+
+    def test_phone_mode_markup_and_query(self):
+        html = (ROOT / 'templates' / 'index.html').read_text()
+        src = inline_script()
+        self.assertIn("const PHONE_QUERY = '(max-width: 700px), ((max-height: 500px) and (pointer: coarse))'", src)
+        for tab in ('move', 'map', 'tickets', 'log', 'chat'):
+            self.assertIn(f'id="tab{tab.capitalize()}" data-tab="{tab}"', html)
+        for needle in ('id="hostSheet"', 'id="hostBtn"', 'id="installNudge"', 'id="chatBadge"', 'css/phone.css',
+                       'id="ledgerPanel"', 'id="logPanel"'):
+            self.assertIn(needle, html)
+        self.assertIn('document.body.dataset.tab = name', extract_function(src, 'setTab'))
+        self.assertIn('install_nudge_local', extract_function(src, 'renderInstallNudge'))
+        self.assertIn("'hand_host'", extract_function(src, 'renderHostSheet'))
 
     def test_join_form_offers_offline_seats_after_start(self):
         src = inline_script()

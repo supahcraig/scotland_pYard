@@ -1,0 +1,216 @@
+/* Phones: one thing at a time. A compact banner on top, five tabs along the
+   bottom, and the panel the tab names in between. Every rule is under
+   body.phone, which the page sets from PHONE_QUERY; desktop and TV never see it.
+   The banner and tab bar heights are measured into --banner-h / --tabbar-h. */
+
+#tabBar, .host-btn, .host-sheet, .install-nudge { display: none; }
+
+/* ---------------------------------------------------------------- lobby */
+body.phone .masthead { padding: 10px 14px 8px; }
+body.phone .masthead h1 { font-size: 1.7rem; }
+body.phone .masthead .tagline { font-size: 0.7rem; }
+body.phone .page { padding: 10px 10px 24px; }
+body.phone .lobby-view { grid-template-columns: 1fr; gap: 12px; }
+body.phone .lobby-view .lobby-chat { grid-column: 1; }
+body.phone .roster-row { grid-template-columns: 28px 1fr; grid-auto-rows: auto; row-gap: 6px; }
+body.phone .roster-row .badges, body.phone .roster-row .action { grid-column: 1 / -1; flex-wrap: wrap; }
+body.phone .roster-row .name .ip { display: none; }
+body.phone .qr { width: 160px; height: 160px; }
+body.phone .share-urls { gap: 10px; }
+body.phone .share-urls code { font-size: 0.85rem; }
+body.phone .options { font-size: 0.9rem; }
+
+body.phone .install-nudge {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--panel-edge);
+    color: var(--cream-dim);
+    font-size: 0.85rem;
+}
+body.phone .install-nudge a { color: var(--mustard); word-break: break-all; }
+body.phone .install-nudge .nudge-close {
+    margin-left: auto;
+    background: none;
+    border: 0;
+    color: var(--cream-dim);
+    font-size: 1.3rem;
+    line-height: 1;
+    padding: 2px 6px;
+}
+
+/* ----------------------------------------------------------------- game */
+body.phone.in-game .masthead,
+body.phone.in-game .install-nudge { display: none; }
+body.phone.in-game .page {
+    padding: 0;
+    height: 100dvh;
+    overflow: hidden;
+}
+body.phone.in-game .game-view {
+    display: block;
+    height: 100%;
+    position: relative;
+}
+
+/* the banner: round · who · host · you, with the hint beneath */
+body.phone .turn-banner {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 5;
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: 10px;
+    row-gap: 2px;
+    padding: 8px 12px 6px;
+    padding-top: calc(8px + env(safe-area-inset-top));
+    border-radius: 0;
+    border-left: 0;
+    border-bottom: 2px solid var(--mustard);
+}
+body.phone .turn-banner .round { grid-row: 1; grid-column: 1; font-size: 0.7rem; }
+body.phone .turn-banner .who {
+    grid-row: 1; grid-column: 2;
+    font-size: 1.15rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+body.phone .turn-banner .hint,
+body.phone .turn-banner .reconnecting { grid-row: 2; grid-column: 1 / -1; font-size: 0.78rem; }
+body.phone .turn-banner .hint:empty { display: none; }
+body.phone .turn-banner > .sy-btn { display: none !important; }    /* Skip / Take live in the host sheet */
+body.phone .turn-banner .you { grid-row: 1; grid-column: 4; padding: 3px; gap: 0; }
+body.phone .turn-banner .you span:not(.avatar) { display: none; }
+body.phone .turn-banner .you .avatar { width: 24px; height: 24px; }
+body.phone .turn-banner .you.mrx svg { width: 22px; height: 22px; }
+body.phone .host-btn {
+    display: inline-flex;
+    grid-row: 1; grid-column: 3;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--mustard);
+    background: transparent;
+    color: var(--mustard);
+    font-size: 1.1rem;
+}
+
+/* the tab bar */
+body.phone #tabBar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 5;
+    display: flex;
+    background: var(--ink);
+    border-top: 1px solid var(--panel-edge);
+    padding-bottom: env(safe-area-inset-bottom);
+}
+body.phone:not(.in-game) #tabBar { display: none; }
+body.phone #tabBar button {
+    flex: 1 1 0;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 0 6px;
+    background: none;
+    border: 0;
+    color: var(--cream-dim);
+    font-family: var(--display);
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: var(--caps);
+}
+body.phone #tabBar button.active { color: var(--mustard); }
+body.phone #tabBar svg { width: 22px; height: 22px; fill: currentColor; }
+body.phone #tabBar .badge {
+    position: absolute;
+    top: 4px;
+    right: calc(50% - 24px);
+    min-width: 16px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: var(--underground);
+    color: #fff;
+    font-size: 0.65rem;
+    line-height: 16px;
+    text-align: center;
+}
+body.phone #tabBar .badge:empty { display: none; }
+body.is-mrx:not(.has-chat) #tabChat { display: none !important; }
+body.phone.typing-chat #tabBar { display: none; }
+
+/* the panels: one at a time, between the banner and the tab bar */
+body.phone .moves { display: none !important; }
+body.phone.in-game .map-panel,
+body.phone.in-game .side {
+    position: absolute;
+    top: var(--banner-h, 64px);
+    bottom: var(--tabbar-h, 58px);
+    left: 0;
+    right: 0;
+    display: none;
+    margin: 0;
+}
+body.phone.in-game .map-panel { padding: 0; border: 0; border-radius: 0; background: var(--ink); }
+body.phone[data-tab="move"].in-game .map-panel,
+body.phone[data-tab="map"].in-game .map-panel { display: block; }
+body.phone[data-tab="tickets"].in-game .side,
+body.phone[data-tab="log"].in-game .side,
+body.phone[data-tab="chat"].in-game .side { display: flex; flex-direction: column; overflow: auto; padding: 10px; gap: 0; }
+body.phone .side > .panel { display: none; }
+body.phone[data-tab="tickets"] #ledgerPanel { display: block; }
+body.phone[data-tab="log"] #logPanel { display: block; }
+body.phone[data-tab="chat"] #chatPanel { display: flex !important; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+
+/* the suspect's phone is in his hand: nothing to hide on hover */
+body.phone .map-stage.mrx-screen .marker.mrx,
+body.phone .map-stage.mrx-screen .dest,
+body.phone .map-stage.mrx-screen .picker { opacity: 1; }
+
+/* the host sheet */
+body.phone .host-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: var(--tabbar-h, 58px);
+    z-index: 6;
+    max-height: 70dvh;
+    overflow: auto;
+    background: var(--panel);
+    border-top: 2px solid var(--mustard);
+    padding: 12px 14px 16px;
+    box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.5);
+}
+body.phone .host-sheet .sheet-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--display);
+    color: var(--mustard);
+    text-transform: var(--caps);
+    letter-spacing: 0.08em;
+    margin-bottom: 10px;
+}
+body.phone .host-sheet .sheet-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+body.phone .host-sheet .sheet-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-top: 1px solid var(--panel-edge);
+}
+body.phone .host-sheet .sheet-row .name { flex: 1; font-family: var(--display); }
