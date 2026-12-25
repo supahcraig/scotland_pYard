@@ -1,0 +1,121 @@
+/* The table: the page on a TV (/table). A spectator with no seat, so every
+   control is hidden and everything else is sized to be read from a sofa.
+   Rules hook on stable ids and panels, not on the section grid, so the phone
+   layout can restructure sections without touching this file. */
+
+html.table { font-size: 18px; }
+body.table { overflow: hidden; }
+
+/* ------------------------------------------------- before the start: who is in, and how to join */
+body.table .lobby-view {
+    grid-template-columns: 1fr;
+    max-width: 1600px;
+}
+body.table .lobby-view > .panel:not(#playerInfoContainer) { display: none; }   /* how to play, lobby chat */
+body.table #playerInfoContainer {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-rows: auto 1fr auto;
+    column-gap: 40px;
+    padding: 28px 36px;
+}
+body.table #playerInfoContainer > h2 { grid-column: 1 / -1; font-size: 1.6rem; }
+body.table #joinForm,
+body.table #themeRow,
+body.table #reclaimTitle,
+body.table #optionsBlock { display: none !important; }
+body.table #roster { grid-column: 1; grid-row: 2; }
+body.table #startRow { grid-column: 1; grid-row: 3; }
+body.table #startGameButton { display: none !important; }
+body.table #lobbyMessage { font-size: 1.2rem; color: var(--cream-dim); }
+body.table #shareInfo {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+    margin: 0;
+    padding: 0 0 0 40px;
+    border-top: 0;
+    border-left: 1px dashed var(--panel-edge);
+    display: block !important;
+}
+body.table .share-label { font-size: 1.3rem; margin-bottom: 10px; }
+body.table .share-hint { font-size: 1.05rem; margin-bottom: 18px; }
+body.table .share-urls { flex-direction: column; gap: 28px; }
+body.table .qr { width: 360px; height: 360px; padding: 14px; }
+body.table .share-urls code { font-size: 1.5rem; padding: 8px 14px; }
+
+body.table .roster { gap: 10px; }
+body.table .roster-row {
+    grid-template-columns: 52px 1fr auto auto;
+    gap: 18px;
+    padding: 14px 20px;
+}
+body.table .roster-row .avatar-md { width: 44px; height: 44px; border-width: 3px; }
+body.table .roster-row .name { font-size: 1.6rem; }
+body.table .roster-row .name .ip { display: none; }
+body.table .roster-row .badge, body.table .roster-row .tag { font-size: 0.95rem; }
+body.table .roster-row .action button { display: none; }
+body.table .roster-empty { font-size: 1.3rem; }
+
+/* ------------------------------------------------- in the game: the board, as big as the screen allows */
+body.table.in-game .masthead { display: none; }
+body.table.in-game .page {
+    height: 100vh;
+    box-sizing: border-box;
+    padding: 12px 18px;
+}
+body.table.in-game .game-view {
+    grid-template-columns: auto minmax(380px, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 14px 18px;
+    height: 100%;
+}
+body.table .moves,
+body.table #chatPanel,
+body.table #youBadge,
+body.table #hostSkipBtn,
+body.table #takeHostBtn,
+body.table .ledger th .kick,
+body.table .ledger th .hand-host { display: none !important; }
+
+body.table.in-game .turn-banner {
+    grid-row: 1;
+    font-size: 1.35rem;
+    padding: 14px 22px;
+}
+body.table.in-game .turn-banner::before {
+    content: attr(data-title);           /* the masthead is gone; the title rides the banner */
+    font-family: var(--display);
+    text-transform: var(--caps);
+    color: var(--mustard);
+    font-size: 1rem;
+    letter-spacing: 0.06em;
+    margin-right: 10px;
+}
+body.table.in-game .turn-banner .round { font-size: 1rem; }
+body.table.in-game .turn-banner .who { font-size: 2rem; }
+body.table.in-game .turn-banner .hint { font-size: 1.1rem; }
+
+body.table.in-game .map-panel {
+    grid-column: 1;
+    grid-row: 2;
+    width: fit-content;
+    align-self: start;
+}
+body.table.in-game .map-stage {
+    display: inline-block;
+    width: auto;
+    height: calc(100vh - 130px);        /* page padding + banner + panel padding */
+}
+body.table.in-game .map-stage img { width: auto; height: 100%; }
+
+body.table.in-game .side {
+    grid-column: 2;
+    grid-row: 2;
+    overflow: hidden;
+}
+body.table.in-game .side .panel h2 { font-size: 1.3rem; }
+body.table.in-game .ledger th .avatar { width: 30px; height: 30px; }
+body.table.in-game .ledger th .name { font-size: 1.1rem; }
+body.table.in-game .ledger td { font-size: 1.5rem; }
+body.table.in-game .ledger col.label { width: 150px; }
+body.table.in-game .ledger td.rowlbl { font-size: 1.05rem; }

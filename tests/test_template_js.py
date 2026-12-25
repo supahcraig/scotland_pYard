@@ -132,6 +132,12 @@ console.log(JSON.stringify({
         self.assertIn('enterTableGame(data)', handler)
         self.assertIn("classList.add('in-game')", extract_function(src, 'enterTableGame'))
 
+    def test_table_css_is_linked_and_banner_carries_the_title(self):
+        html = (ROOT / 'templates' / 'index.html').read_text()
+        self.assertIn("css/table.css", html)
+        self.assertIn('class="turn-banner" data-title="{{ theme.title }}"', html)
+        self.assertTrue((ROOT / 'static' / 'css' / 'table.css').exists())
+
     def test_join_form_offers_offline_seats_after_start(self):
         src = inline_script()
         body = src[src.index('function renderJoinForm('):]

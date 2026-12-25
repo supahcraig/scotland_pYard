@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/map.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/buttons.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/playerLobby.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/table.css') }}">
 </head>
 <body{% if table %} class="table"{% endif %}>
     <header class="masthead">
@@ -102,7 +103,7 @@
 
         <!-- ============================================================= game -->
         <section class="game-view">
-            <div class="turn-banner">
+            <div class="turn-banner" data-title="{{ theme.title }}">
                 <span class="round" id="roundLabel">Round 1</span>
                 <span class="who" id="currentTurnPlayer">Starting&hellip;</span>
                 <span class="hint" id="moveHint"></span>

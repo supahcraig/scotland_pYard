@@ -51,6 +51,10 @@ Every setting word lives in a theme file under `themes/` (`scotland_yard.json` i
 
 In **Psychland Yard** the board is Santa Barbara, players pick a character from a list instead of typing a name, and one name can be held by one player at a time: detectives choose from Shawn, Gus, Lassie, Jules, Chief Vick, Henry, Woody, Buzz, Declan, Mary Lightly, Mackintosh and Staley; whoever becomes the suspect gets a suspect name (Yang, Despereaux, Yin, Allison, The Mantis, Ewan, Uncle Jack) and gets their detective name back if demoted. You can change your own character from the dropdown in your roster row. Transport is On Foot, The Blueberry, Lassie's Cruiser and Henry's Fishing Boat; the black ticket is a Pineapple. The title is set in Dateline Bold (the file in `static/fonts/` is served to players) in Psych green. **Shawn's Gift** is a host option, on by default and only shown in this theme: if Shawn is a detective, three times a game a vision from Shawn lands in the SBPD chat. It is 80s pop-culture nonsense and tells the detectives nothing about where the suspect is.
 
+### The table on a TV
+
+Open `http://<the Mac's address>:5000/table` in the TV's browser, or cast a browser tab showing it. The table has no seat and nothing to press: before the game it shows who is in and a QR code big enough to scan from the sofa; during the game the board, the ticket ledger, the suspect's travel log and whose turn it is; at the end, the replay. It shows only what a detective's screen shows, so the suspect can look at it too. It never touches the token a phone on the same browser uses for its seat.
+
 ### Phones, dropped connections and the host
 
 The game never acts on a player's behalf. A phone that locks, sleeps or dies drops its connection, and nothing happens to the seat: not in the lobby, not mid-game, not at the start. When the player to move is offline the banner on every screen says `Waiting for … to reconnect` and the game waits. Only a real absence is announced in chat, after a minute.
