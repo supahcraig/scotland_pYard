@@ -145,6 +145,18 @@ console.log(JSON.stringify({
         self.assertIn("socket.on('new_game', resetBoard)", src)
         self.assertIn("classList.remove('in-game'", extract_function(src, 'resetBoard'))
 
+    def test_page_is_installable(self):
+        html = (ROOT / 'templates' / 'index.html').read_text()
+        for needle in ('rel="manifest"', 'apple-mobile-web-app-capable', 'viewport-fit=cover', 'rel="apple-touch-icon"', 'name="theme-color"'):
+            self.assertIn(needle, html)
+        manifest = json.loads((ROOT / 'static' / 'manifest.webmanifest').read_text())
+        self.assertEqual(manifest['display'], 'standalone')
+        self.assertEqual(manifest['start_url'], '/')
+        for icon in manifest['icons']:
+            self.assertTrue((ROOT / 'static' / icon['src'].replace('/static/', '', 1)).exists(), icon['src'])
+        self.assertTrue((ROOT / 'static' / 'images' / 'icon-192.png').exists())
+        self.assertTrue((ROOT / 'static' / 'images' / 'icon-512.png').exists())
+
     def test_join_form_offers_offline_seats_after_start(self):
         src = inline_script()
         body = src[src.index('function renderJoinForm('):]

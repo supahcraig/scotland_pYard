@@ -55,6 +55,12 @@ In **Psychland Yard** the board is Santa Barbara, players pick a character from 
 
 Open `http://<the Mac's address>:5000/table` in the TV's browser, or cast a browser tab showing it. The table has no seat and nothing to press: before the game it shows who is in and a QR code big enough to scan from the sofa; during the game the board, the ticket ledger, the suspect's travel log and whose turn it is; at the end, the replay. It shows only what a detective's screen shows, so the suspect can look at it too. It never touches the token a phone on the same browser uses for its seat.
 
+### Phones
+
+The page reshapes itself on a phone: a compact banner on top, five tabs along the bottom (move, map, tickets, log, chat). On your turn the move tab zooms the board to every stop you can reach; tap a ring, pick the ticket. The suspect's phone is the same, with a countdown of moves until the next reveal.
+
+Add it to the home screen for a full-screen game: on an iPhone, Share → *Add to Home Screen*; on Android, the browser menu → *Add to Home screen* (over plain http Android keeps its address bar; only https hides it). The lobby's QR code points at the Mac's `<hostname>.local` address when that resolves on your network, because a home-screen icon remembers the address it was made from and the `.local` name survives a changed IP. Belt and braces: reserve the Mac's IP address in your router's DHCP settings so the numeric address never changes either.
+
 ### Phones, dropped connections and the host
 
 The game never acts on a player's behalf. A phone that locks, sleeps or dies drops its connection, and nothing happens to the seat: not in the lobby, not mid-game, not at the start. When the player to move is offline the banner on every screen says `Waiting for … to reconnect` and the game waits. Only a real absence is announced in chat, after a minute.

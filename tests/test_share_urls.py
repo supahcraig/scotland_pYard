@@ -8,11 +8,12 @@ from game import Game
 class ShareUrlTests(unittest.TestCase):
     def test_urls_use_lan_ip_and_mdns_name_with_port(self):
         urls = share_urls(port=5000, ip='192.168.1.20', hostname='gamebox', mdns=True)
-        self.assertEqual(urls, ['http://192.168.1.20:5000', 'http://gamebox.local:5000'])
+        # the name comes first: it survives a changed IP, so QR codes and home-screen icons prefer it
+        self.assertEqual(urls, ['http://gamebox.local:5000', 'http://192.168.1.20:5000'])
 
     def test_hostname_is_shortened_to_first_label(self):
         urls = share_urls(port=8080, ip='10.0.0.5', hostname='gamebox.lan.home', mdns=True)
-        self.assertEqual(urls[1], 'http://gamebox.local:8080')
+        self.assertEqual(urls[0], 'http://gamebox.local:8080')
 
     def test_mdns_name_is_left_out_when_this_machine_does_not_answer_for_it(self):
         # Some managed Macs never advertise their Bonjour name; a QR code for
@@ -26,7 +27,7 @@ class ShareUrlTests(unittest.TestCase):
         self.assertTrue(all(u.startswith('http://') for u in urls))
         self.assertTrue(urls[0].endswith(f':{appmod.PORT}'))
         if len(urls) == 2:
-            self.assertTrue(urls[1].endswith(f'.local:{appmod.PORT}'))
+            self.assertTrue(urls[0].endswith(f'.local:{appmod.PORT}'))
 
     def test_mdns_probe_is_true_only_when_the_name_resolves_to_this_machine(self):
         self.assertTrue(appmod.mdns_answers('gamebox', '192.168.1.20', resolve=lambda n: ['192.168.1.20']))
@@ -61,7 +62,7 @@ class GameHostOverrideTests(unittest.TestCase):
 
     def test_blank_game_host_is_ignored(self):
         urls = share_urls(port=5000, ip='192.168.1.20', hostname='gamebox', game_host='  ', mdns=True)
-        self.assertEqual(urls, ['http://192.168.1.20:5000', 'http://gamebox.local:5000'])
+        self.assertEqual(urls, ['http://gamebox.local:5000', 'http://192.168.1.20:5000'])
 
 
 class QrCodeTest(unittest.TestCase):

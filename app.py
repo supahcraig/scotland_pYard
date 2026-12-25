@@ -150,7 +150,9 @@ def share_urls(port=None, ip=None, hostname=None, game_host=None, mdns=None):
     if mdns is None:
         mdns = mdns_works(hostname, ip)
     if mdns:
-        urls.append(f'http://{hostname}.local:{port}')
+        # the name first: it survives a changed IP, so QR codes and
+        # home-screen icons made from it keep working
+        urls.insert(0, f'http://{hostname}.local:{port}')
     return urls
 
 
