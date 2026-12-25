@@ -244,8 +244,44 @@ def handle_disconnect():
         socketio.start_background_task(_delayed_offline, entry['token'], request.sid)
 
 
+def seat_moved(entry, old_sid):
+    """A seat has just been taken over by this socket: tell the old device,
+    welcome the new one, and put it back into the game if there is one."""
+    emit('rejoin_failed', {'reason': theme_string('seat_moved')}, room=old_sid)
+    emit('you_joined', {'sid': request.sid, 'is_host': is_host(), 'token': entry['token']}, room=request.sid)
+    broadcast_lobby()
+    system_line(entry, theme_string('back_new_phone'))
+    if game.started:
+        send_game_state(game.player_for_sid(request.sid))
+        send_positions()
+
+
+def try_reclaim(name):
+    """Treat a join under the name of an offline seat as a reclaim. Returns
+    True if the request was dealt with (reclaimed or refused), False if the
+    name is nobody's and the ordinary join path should run."""
+    existing = game._lobby_entry_by_name(name)
+    if existing is None:
+        return False
+    entry, result = game.reclaim(name, request.sid, ip=client_ip())
+    if entry is None:
+        reject(theme_string('seat_taken', name=name))
+    else:
+        seat_moved(entry, result)
+    return True
+
+
+@socketio.on('reclaim')
+def handle_reclaim(data):
+    name = str((data or {}).get('name', '')).strip()
+    if not try_reclaim(name):
+        reject(f'{name} has no seat in this game')
+
+
 @socketio.on('join_lobby')
 def handle_join_lobby(data):
+    if try_reclaim(str(data.get('name', '')).strip()):
+        return
     if game.started:
         reject('The game has already started')
         return

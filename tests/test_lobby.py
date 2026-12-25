@@ -577,6 +577,37 @@ class GameSystemLineTest(unittest.TestCase):
         self.assertEqual(self.game.chat_recipients(line), self.game.players)
 
 
+class ReclaimTest(unittest.TestCase):
+    """A seat whose phone is dark can be taken over from a new device."""
+    def setUp(self):
+        self.g = Game('scotland_yard')
+        self.g.add_to_lobby('Craig', 's1', '#111111'); self.g.add_to_lobby('Dana', 's2', '#2244cc')
+        self.old_token = self.g._lobby_entry('s2')['token']
+        self.g.set_online('s2', False)
+
+    def test_reclaim_moves_seat_and_rotates_token(self):
+        entry, old = self.g.reclaim('Dana', 's9', ip='10.0.0.9')
+        self.assertEqual((entry['sid'], entry['online'], entry['ip'], old), ('s9', True, '10.0.0.9', 's2'))
+        self.assertNotEqual(entry['token'], self.old_token)
+        self.assertIsNone(self.g.entry_for_token(self.old_token))
+        self.assertIsNone(self.g.rebind(self.old_token, 'sX'))
+        self.assertEqual(len(self.g.lobby), 2)
+
+    def test_reclaim_refused_while_online(self):
+        self.assertEqual(self.g.reclaim('Craig', 's9'), (None, 'seat_taken'))
+
+    def test_reclaim_unknown_name(self):
+        self.assertEqual(self.g.reclaim('Nobody', 's9'), (None, 'unknown'))
+
+    def test_reclaim_mid_game_follows_the_player(self):
+        self.g.set_mrx('s1'); self.g.create_players_from_lobby()
+        entry, old = self.g.reclaim('Dana', 's9')
+        p = self.g.player_for_sid('s9')
+        self.assertEqual((p.name, p.token), ('Dana', entry['token']))
+        self.assertIs(self.g.player_for_token(entry['token']), p)
+        self.assertIsNone(self.g.player_for_sid('s2'))
+
+
 class ReadySummaryTest(unittest.TestCase):
     def test_offline_seats_still_count(self):
         # nobody is dropped at the start any more, so every seat is a seat

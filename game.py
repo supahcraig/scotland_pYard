@@ -372,6 +372,30 @@ class Game:
             p.sid = sid
         return entry
 
+    def reclaim(self, name, sid, ip=None):
+        """Move an offline seat to a new device. The token rotates so the old
+        device cannot come back into it. Returns (entry, old_sid), or
+        (None, 'seat_taken') while the seat is online, (None, 'unknown') if
+        there is no such seat."""
+        entry = self._lobby_entry_by_name(name)
+        if entry is None:
+            return None, 'unknown'
+        if entry['online']:
+            return None, 'seat_taken'
+        old_sid, old_token = entry['sid'], entry['token']
+        entry['token'] = secrets.token_urlsafe(16)
+        entry['sid'] = sid
+        entry['online'] = True
+        entry.pop('offline_announced', None)
+        if ip:
+            entry['ip'] = ip
+        p = self.player_for_token(old_token)
+        if p is not None:
+            p.sid, p.token = sid, entry['token']
+        if getattr(self, 'host_token', None) == old_token:
+            self.host_token = entry['token']
+        return entry, old_sid
+
     def set_online(self, sid, online):
         entry = self._lobby_entry(sid)
         if entry:

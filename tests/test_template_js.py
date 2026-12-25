@@ -38,6 +38,17 @@ class TemplateJsTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
 
+    def test_join_form_offers_offline_seats_after_start(self):
+        src = inline_script()
+        body = src[src.index('function renderJoinForm('):]
+        body = body[:body.index('\n        }\n')]
+        self.assertIn('data.started', body)
+        self.assertIn('offlineSeats(', body)
+        self.assertIn('online === false', src)
+        self.assertIn("'reclaim'", src)
+        handler = src[src.index("socket.on('rejoin_failed'"):]
+        self.assertIn('data.reason', handler[:600])
+
     def test_game_chat_renders_system_lines(self):
         src = inline_script()
         body = src[src.index('function appendChat('):]

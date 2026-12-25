@@ -29,7 +29,7 @@ class LobbySocketTest(unittest.TestCase):
         client.emit('join_lobby', {'name': name, 'color': color})
         rec = client.get_received()
         for other in self.clients:
-            if other is not client:
+            if other is not client and other.is_connected():
                 other.get_received()
         return rec
 
@@ -809,7 +809,8 @@ class CharacterSocketTest(LobbySocketTest):
         c1, c2 = self.psych()
         self.join(c1, 'Shawn')
         c2.emit('join_lobby', {'name': 'Shawn', 'color': '#2244cc'})
-        self.assertIn('taken', events(c2.get_received(), 'action_rejected')[0]['reason'].lower())
+        # a seated, online name is reported as still connected (a dark seat would be reclaimed instead)
+        self.assertIn('still connected', events(c2.get_received(), 'action_rejected')[0]['reason'])
 
     def test_claiming_suspect_renames_and_announces(self):
         c1, c2 = self.psych()
@@ -830,3 +831,71 @@ class GraceConstantTest(unittest.TestCase):
     def test_default_grace_is_a_minute(self):
         # a locked phone reconnects well inside this; only a real absence is announced
         self.assertEqual(appmod.OFFLINE_GRACE, 60.0)
+
+
+class ReclaimSocketTest(LobbySocketTest):
+    """Back on a new phone: pick your own name and the seat comes with you."""
+
+    def two_seats_dana_offline(self):
+        c1, c2 = self.connect(), self.connect()
+        tok1 = events(self.join(c1, 'Craig'), 'you_joined')[0]['token']
+        tok2 = events(self.join(c2, 'Dana'), 'you_joined')[0]['token']
+        c2.disconnect()
+        c1.get_received()
+        return c1, tok1, c2, tok2
+
+    def test_join_with_offline_name_in_lobby_is_a_reclaim(self):
+        c1, tok1, c2, tok2 = self.two_seats_dana_offline()
+        c3 = self.connect()
+        rec = self.join(c3, 'Dana')
+        joined = events(rec, 'you_joined')[0]
+        self.assertTrue(joined['token'] and joined['token'] != tok2)
+        lobby = events(rec, 'lobby_updated')[-1]
+        self.assertEqual([e['name'] for e in lobby['lobby']], ['Craig', 'Dana'])
+        self.assertTrue(next(e for e in lobby['lobby'] if e['name'] == 'Dana')['online'])
+        lines = [m for m in events(rec, 'lobby_chat') if m.get('system')]
+        self.assertEqual([(m['name'], m['text']) for m in lines], [('Dana', 'is back on a new phone')])
+
+    def test_join_with_online_name_is_refused(self):
+        c1 = self.connect(); self.join(c1, 'Craig')
+        c2 = self.connect()
+        rec = self.join(c2, 'Craig')
+        self.assertIn('still connected', events(rec, 'action_rejected')[0]['reason'])
+        self.assertEqual(len(appmod.game.lobby), 1)
+
+    def test_reclaim_after_start_gets_game_state_and_turn(self):
+        c1, c2 = self.connect(), self.connect()
+        self.join(c1, 'Craig'); self.join(c2, 'Dana')
+        c2.emit('claim_mrx', {})                  # Dana is Mr X and moves first
+        c1.get_received(); c2.get_received()
+        c1.emit('start_game', {})
+        c1.get_received(); c2.get_received()
+        c2.disconnect(); c1.get_received()
+        c3 = self.connect()
+        c3.emit('reclaim', {'name': 'Dana'})
+        rec = c3.get_received()
+        self.assertTrue(events(rec, 'your_turn'))
+        self.assertEqual(appmod.game.players[0].sid, appmod.game._lobby_entry_by_name('Dana')['sid'])
+        self.assertTrue(appmod.game.player_online(appmod.game.players[0]))
+        pos = events(c1.get_received(), 'positions')[-1]
+        self.assertIsNone(pos['waiting_for'])
+
+    def test_join_after_start_with_a_free_name_is_still_refused(self):
+        c1, c2 = self.connect(), self.connect()
+        c1.emit('set_theme', {'theme': 'psych'}); c1.get_received()
+        self.join(c1, 'Shawn'); self.join(c2, 'Gus')
+        c2.emit('claim_mrx', {}); c1.get_received(); c2.get_received()
+        c1.emit('start_game', {}); c1.get_received(); c2.get_received()
+        c3 = self.connect()
+        rec = self.join(c3, 'Lassie')
+        self.assertEqual(events(rec, 'action_rejected')[0]['reason'], 'The game has already started')
+
+    def test_displaced_device_is_told(self):
+        c1, c2 = self.connect(), self.connect()
+        self.join(c1, 'Craig'); self.join(c2, 'Dana')
+        appmod.game.set_online(appmod.game.lobby[1]['sid'], False)    # Dana's socket is up but her seat reads offline
+        c1.get_received(); c2.get_received()
+        c3 = self.connect()
+        c3.emit('join_lobby', {'name': 'Dana', 'color': '#2244cc'})   # not join(): that drains c2
+        failed = events(c2.get_received(), 'rejoin_failed')
+        self.assertEqual(failed[0]['reason'], 'Your seat moved to another phone')

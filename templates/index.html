@@ -31,6 +31,7 @@
 
                 <div id="themeRow" class="theme-row" style="display: none;"></div>
 
+                <div id="reclaimTitle" class="share-label" style="display: none;">{{ theme.strings.reclaim_title }}</div>
                 <div id="joinForm">
                     <input type="text" id="usernameInput" class="sy-input" placeholder="{{ theme.strings.join_placeholder }}" maxlength="24"
                            onkeydown="if (event.key === 'Enter') joinGame()" />
@@ -251,24 +252,34 @@
             return THEME.names[role === 'mrx' ? 'mrx' : 'detectives'].filter(n => !taken.has(n));
         }
 
+        // Seats whose phone is dark; a new device may take one over by name.
+        function offlineSeats(lobby) {
+            return (lobby || []).filter(e => e.online === false).map(e => e.name);
+        }
+
         function renderJoinForm(data) {
             const input = document.getElementById('usernameInput');
             const select = document.getElementById('usernameSelect');
             const joinBtn = document.querySelector('#joinForm .sy-btn');
-            if (!THEME.names) {
+            const offline = offlineSeats(data.lobby);
+            // after the start the form exists only to reclaim an offline seat
+            document.getElementById('reclaimTitle').style.display = (data.started && !mySid && offline.length) ? 'block' : 'none';
+            const listOnly = data.started || !!THEME.names;
+            if (!listOnly) {
                 input.style.display = ''; select.style.display = 'none'; joinBtn.disabled = false;
                 return;
             }
             input.style.display = 'none'; select.style.display = '';
-            const free = freeNames('detective', data.lobby);
-            joinBtn.disabled = free.length === 0;
+            const free = data.started ? [] : freeNames('detective', data.lobby);
+            const choices = free.map(n => [n, n]).concat(offline.map(n => [n, n + ' (offline)']));
+            joinBtn.disabled = choices.length === 0;
             if (document.activeElement === select) return;   // mid-pick: leave the list alone
             const keep = select.value;
             select.innerHTML = '';
-            free.forEach(n => {
-                const o = document.createElement('option'); o.value = n; o.textContent = n; select.appendChild(o);
+            choices.forEach(([v, label]) => {
+                const o = document.createElement('option'); o.value = v; o.textContent = label; select.appendChild(o);
             });
-            if (free.includes(keep)) select.value = keep;
+            if (choices.some(([v]) => v === keep)) select.value = keep;
         }
         const LEDGER_MODES = ['taxi', 'bus', 'underground', 'incognito'];
 
@@ -283,7 +294,11 @@
             }
             playerName = name;
             player_color = document.getElementById('playerColor').value;
-            socket.emit('join_lobby', { name: playerName, color: player_color });
+            if (lastLobby && lastLobby.started) {
+                socket.emit('reclaim', { name: playerName });     // taking an offline seat over mid-game
+            } else {
+                socket.emit('join_lobby', { name: playerName, color: player_color });
+            }
         }
 
         function claimMrX(targetSid) {
@@ -461,7 +476,8 @@
             }   // end of roster redraw
 
             // join form disappears once we are in, or once the game is under way
-            document.getElementById('joinForm').style.display = (mySid || data.started) ? 'none' : 'flex';
+            const canReclaim = data.started && !mySid && offlineSeats(data.lobby).length > 0;
+            document.getElementById('joinForm').style.display = (!mySid && (!data.started || canReclaim)) ? 'flex' : 'none';
 
             // the host sees how others can reach this game on the home network
             const shareInfo = document.getElementById('shareInfo');
@@ -1356,9 +1372,15 @@
                 }
             });
 
-            socket.on('rejoin_failed', function() {
-                // the game was reset or restarted since we were last here
+            socket.on('rejoin_failed', function(data) {
+                // the game was reset or restarted since we were last here, or
+                // our seat was taken over from another phone
                 localStorage.removeItem(TOKEN_KEY);
+                mySid = null;
+                if (data && data.reason) {
+                    showMessage(data.reason, true);
+                    if (lastLobby) renderLobby(lastLobby);
+                }
             });
 
             socket.on('action_rejected', function(data) {
