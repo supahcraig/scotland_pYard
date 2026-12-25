@@ -173,15 +173,22 @@ def broadcast_lobby():
 
 CHAT_MAX = 280
 
-# How long a seat may be offline before the lobby chat says so. A page
-# refresh or a phone waking up reconnects well inside this.
-OFFLINE_GRACE = 5.0
+# How long a seat may be offline before the chat says so. A page refresh
+# reconnects in a second; a phone that locked for a moment, well inside a
+# minute. Only a real absence is announced.
+OFFLINE_GRACE = 60.0
 
 
 def system_line(entry, text):
-    """Narrate something about a seated player to everyone in the lobby chat.
-    Uses socketio.emit so it also works from a background task."""
-    socketio.emit('lobby_chat', game.add_system_chat(entry['name'], entry['color'], text))
+    """Narrate something about a seated player: to the lobby chat before the
+    start, to every player's game chat after it (Mr X included). Uses
+    socketio.emit so it also works from a background task."""
+    if game.started:
+        msg = game.add_game_system_line(entry['name'], entry['color'], text)
+        for p in game.chat_recipients(msg):
+            socketio.emit('chat', msg, room=p.sid)
+    else:
+        socketio.emit('lobby_chat', game.add_system_chat(entry['name'], entry['color'], text))
 
 
 def announce_offline_if_still(token, sid):
@@ -189,7 +196,7 @@ def announce_offline_if_still(token, sid):
     it: a rejoin gives the seat a new sid, so a timer left over from an
     earlier refresh can never announce a later one."""
     e = game.entry_for_token(token)
-    if (e and e['sid'] == sid and not e['online'] and not game.started
+    if (e and e['sid'] == sid and not e['online']
             and not e.get('offline_announced')):
         e['offline_announced'] = True
         system_line(e, 'went offline')
@@ -231,11 +238,10 @@ def handle_disconnect():
     broadcast_lobby()
     if game.started:
         send_positions()        # the banner may now be waiting on this player
-    if not game.started:
-        if OFFLINE_GRACE <= 0:
-            announce_offline_if_still(entry['token'], request.sid)
-        else:
-            socketio.start_background_task(_delayed_offline, entry['token'], request.sid)
+    if OFFLINE_GRACE <= 0:
+        announce_offline_if_still(entry['token'], request.sid)
+    else:
+        socketio.start_background_task(_delayed_offline, entry['token'], request.sid)
 
 
 @socketio.on('join_lobby')
@@ -266,7 +272,7 @@ def handle_rejoin(data):
     print(f"{entry['name']} reconnected as {request.sid}")
     emit('you_joined', {'sid': request.sid, 'is_host': is_host(), 'token': entry['token']}, room=request.sid)
     broadcast_lobby()
-    if not game.started and entry.pop('offline_announced', None):
+    if entry.pop('offline_announced', None):
         system_line(entry, 'is back')
 
     if game.started:

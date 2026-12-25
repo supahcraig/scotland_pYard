@@ -38,6 +38,12 @@ class TemplateJsTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
 
+    def test_game_chat_renders_system_lines(self):
+        src = inline_script()
+        body = src[src.index('function appendChat('):]
+        body = body[:body.index('\n        }\n')]
+        self.assertIn('msg.system', body)
+
     def test_banner_uses_waiting_for(self):
         src = inline_script()
         self.assertIn('data.waiting_for', src)

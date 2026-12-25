@@ -548,6 +548,14 @@ class Game:
         del self.lobby_chat[:-LOBBY_CHAT_KEEP]
         return msg
 
+    def add_game_system_line(self, name, color, text):
+        """The room narrating mid-game ('went offline', 'was skipped'). Marked
+        to_mrx so Mr X's filter lets it through: it is nobody's secret."""
+        msg = {'n': len(self.chat) + 1, 'system': True, 'name': name, 'color': color,
+               'text': text, 'to_mrx': True}
+        self.chat.append(msg)
+        return msg
+
     def add_system_chat(self, name, color, text):
         """A line the room says about a player, e.g. 'joined the lobby'."""
         msg = {'n': len(self.lobby_chat) + 1, 'system': True, 'name': name, 'color': color, 'text': text}

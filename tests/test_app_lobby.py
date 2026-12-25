@@ -674,7 +674,7 @@ class SystemChatSocketTest(LobbySocketTest):
 
     def tearDown(self):
         super().tearDown()
-        appmod.OFFLINE_GRACE = 5.0
+        appmod.OFFLINE_GRACE = 60.0
 
     def sys_lines(self, received):
         return [(m['name'], m['text']) for m in events(received, 'lobby_chat') if m.get('system')]
@@ -699,6 +699,21 @@ class SystemChatSocketTest(LobbySocketTest):
         self.assertIn(('Dana', 'went offline'), self.sys_lines(c1.get_received()))
         c3 = self.connect(); c3.emit('rejoin', {'token': token})
         self.assertIn(('Dana', 'is back'), self.sys_lines(c1.get_received()))
+
+    def test_offline_after_start_is_announced_in_the_game_chat_to_everyone(self):
+        c1, c2, c3 = self.connect(), self.connect(), self.connect()
+        self.join(c1, 'Craig'); self.join(c2, 'Dana'); self.join(c3, 'Sam')
+        c2.emit('claim_mrx', {})
+        for c in (c1, c2, c3):
+            c.get_received()
+        c1.emit('start_game', {})
+        for c in (c1, c2, c3):
+            c.get_received()
+        c3.disconnect()
+        for c in (c1, c2):
+            lines = [m for m in events(c.get_received(), 'chat') if m.get('system')]
+            self.assertEqual([(m['name'], m['text']) for m in lines], [('Sam', 'went offline')])
+        self.assertTrue(appmod.game.chat[-1]['system'])
 
     def test_quick_refresh_says_nothing(self):
         appmod.OFFLINE_GRACE = 5.0
@@ -809,3 +824,9 @@ class CharacterSocketTest(LobbySocketTest):
         self.join(c1, 'Gus'); self.join(c2, 'Jules')
         c1.emit('rename', {'name': 'Shawn'})
         self.assertEqual(events(c2.get_received(), 'lobby_updated')[-1]['lobby'][0]['name'], 'Shawn')
+
+
+class GraceConstantTest(unittest.TestCase):
+    def test_default_grace_is_a_minute(self):
+        # a locked phone reconnects well inside this; only a real absence is announced
+        self.assertEqual(appmod.OFFLINE_GRACE, 60.0)

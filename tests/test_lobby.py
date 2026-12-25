@@ -556,6 +556,27 @@ class SystemChatTest(unittest.TestCase):
         self.assertFalse(g.set_mrx('s1')[0])
 
 
+class GameSystemLineTest(unittest.TestCase):
+    """Mid-game, the room's narration goes to everyone, Mr X included."""
+    def setUp(self):
+        self.game = Game('scotland_yard')
+        self.game.add_to_lobby('Craig', 's1', '#111111'); self.game.add_to_lobby('Dana', 's2', '#2244cc')
+        self.game.set_mrx('s1'); self.game.create_players_from_lobby()
+        self.mrx, self.det = self.game.players
+        self.game.add_chat(self.det, 'hello', to_mrx=False)
+
+    def test_line_shape_and_numbering(self):
+        line = self.game.add_game_system_line('Dana', '#2244cc', 'went offline')
+        self.assertEqual(line, {'n': 2, 'system': True, 'name': 'Dana', 'color': '#2244cc',
+                                'text': 'went offline', 'to_mrx': True})
+
+    def test_mrx_sees_it_and_everyone_receives_it(self):
+        line = self.game.add_game_system_line('Dana', '#2244cc', 'went offline')
+        self.assertIn(line, self.game.chat_for(self.mrx))
+        self.assertNotIn(self.game.chat[0], self.game.chat_for(self.mrx))   # the ordinary message stays private
+        self.assertEqual(self.game.chat_recipients(line), self.game.players)
+
+
 class ReadySummaryTest(unittest.TestCase):
     def test_offline_seats_still_count(self):
         # nobody is dropped at the start any more, so every seat is a seat
