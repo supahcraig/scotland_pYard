@@ -38,6 +38,12 @@ class TemplateJsTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
 
+    def test_roster_has_host_handover_controls(self):
+        src = inline_script()
+        self.assertIn('host_offline_since', src)
+        self.assertIn("'take_host'", src)
+        self.assertIn("'hand_host'", src)
+
     def test_join_form_offers_offline_seats_after_start(self):
         src = inline_script()
         body = src[src.index('function renderJoinForm('):]

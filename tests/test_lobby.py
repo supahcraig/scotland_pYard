@@ -206,14 +206,15 @@ class OfflineLobbyTest(unittest.TestCase):
         self.game.add_to_lobby('Dana', 's2', '#00ff00')
         self.game.set_mrx('s2')
 
-    def test_host_is_first_online_entry(self):
+    def test_host_does_not_pass_while_offline(self):
         self.game.set_online('s1', False)
-        self.assertEqual(self.game.host_sid, 's2')
+        self.assertIsNone(self.game.host_sid)        # the seat keeps the controls; nobody can use them yet
+        self.assertTrue(self.game.lobby_state()[0]['host_seat'])
 
-    def test_host_falls_back_to_first_entry_when_everyone_is_offline(self):
+    def test_no_host_sid_when_everyone_is_offline(self):
         self.game.set_online('s1', False)
         self.game.set_online('s2', False)
-        self.assertEqual(self.game.host_sid, 's1')
+        self.assertIsNone(self.game.host_sid)
 
     def test_offline_mrx_blocks_start_with_a_reason(self):
         self.game.set_online('s2', False)
@@ -606,6 +607,61 @@ class ReclaimTest(unittest.TestCase):
         self.assertEqual((p.name, p.token), ('Dana', entry['token']))
         self.assertIs(self.g.player_for_token(entry['token']), p)
         self.assertIsNone(self.g.player_for_sid('s2'))
+
+
+class StickyHostTest(unittest.TestCase):
+    """The host is a person, not whoever happens to be online."""
+    def setUp(self):
+        self.g = Game('scotland_yard')
+        self.g.add_to_lobby('Craig', 's1', '#111111'); self.g.add_to_lobby('Dana', 's2', '#2244cc')
+        self.g.add_to_lobby('Dee', 's3', '#22aa33')
+
+    def test_host_is_the_first_seat_and_stays_while_offline(self):
+        self.assertEqual(self.g.host_sid, 's1')
+        self.g.set_online('s1', False)
+        self.assertIsNone(self.g.host_sid)            # nobody holds the controls for now
+        self.g.set_online('s1', True)
+        self.assertEqual(self.g.host_sid, 's1')
+
+    def test_offline_since_is_stamped_and_cleared(self):
+        self.assertIsNone(self.g.host_offline_since(now=100.0))
+        self.g.set_online('s1', False)
+        self.g._lobby_entry('s1')['offline_since'] = 100.0
+        self.assertEqual(self.g.host_offline_since(now=130.0), 30.0)
+        self.g.set_online('s1', True)
+        self.assertIsNone(self.g.host_offline_since(now=131.0))
+        self.assertNotIn('offline_since', self.g._lobby_entry('s1'))
+
+    def test_take_host_needs_the_grace(self):
+        self.assertEqual(self.g.take_host('s2', grace=60, now=100.0), (False, 'host_still_here'))
+        self.g.set_online('s1', False); self.g._lobby_entry('s1')['offline_since'] = 100.0
+        self.assertEqual(self.g.take_host('s2', grace=60, now=130.0), (False, 'host_still_here'))
+        self.assertEqual(self.g.take_host('s2', grace=60, now=161.0), (True, ''))
+        self.assertEqual(self.g.host_sid, 's2')
+        self.g.set_online('s1', True)
+        self.assertEqual(self.g.host_sid, 's2')      # it does not snap back
+        self.assertEqual(self.g.take_host('s9', grace=0, now=0), (False, 'not_seated'))
+
+    def test_hand_host(self):
+        self.assertEqual(self.g.hand_host('s1', 's2'), (True, ''))
+        self.assertEqual(self.g.host_sid, 's2')
+        self.assertEqual(self.g.hand_host('s1', 's3'), (False, 'only_host'))
+        self.g.set_online('s3', False)
+        self.assertEqual(self.g.hand_host('s2', 's3'), (False, 'target_offline'))
+        self.assertEqual(self.g.hand_host('s2', 's9'), (False, 'not_seated'))
+
+    def test_rematch_keeps_host(self):
+        self.g.hand_host('s1', 's2')
+        self.assertEqual(self.g.fresh_for_rematch().host_sid, 's2')
+
+    def test_reclaim_carries_host(self):
+        self.g.set_online('s1', False)
+        self.g.reclaim('Craig', 's7')
+        self.assertEqual(self.g.host_sid, 's7')
+
+    def test_removing_the_host_seat_passes_to_the_first_remaining(self):
+        self.g.remove_from_lobby('s1')
+        self.assertEqual(self.g.host_sid, 's2')
 
 
 class ReadySummaryTest(unittest.TestCase):

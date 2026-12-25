@@ -51,6 +51,12 @@
     "seat_taken": "{name} is still connected",
     "seat_moved": "Your seat moved to another phone",
     "back_new_phone": "is back on a new phone",
-    "reclaim_title": "Back on a new phone? Pick your seat"
+    "reclaim_title": "Back on a new phone? Pick your seat",
+    "only_host": "Only the host can do that",
+    "take_host": "Take the controls",
+    "make_host": "Make host",
+    "host_still_here": "The host is still here",
+    "not_seated": "That player is not in the game",
+    "target_offline": "{name} is offline"
   }
 }

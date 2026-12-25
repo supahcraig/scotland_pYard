@@ -185,13 +185,16 @@ class LobbySocketTest(unittest.TestCase):
         self.assertEqual([p.name for p in appmod.game.players], ['Dana', 'Craig', 'Eve'])
         self.assertEqual([e['name'] for e in lobby['lobby']], ['Craig', 'Dana', 'Eve'])
 
-    def test_host_passes_to_next_online_player_while_host_is_away(self):
+    def test_host_controls_do_not_pass_on_their_own(self):
         c1, c2 = self.connect(), self.connect()
         self.join(c1, 'Craig')
         self.join(c2, 'Dana')
         c1.disconnect()
         lobby = events(c2.get_received(), 'lobby_updated')[-1]
-        self.assertEqual(lobby['host_sid'], appmod.game._lobby_entry_by_name('Dana')['sid'])
+        self.assertIsNone(lobby['host_sid'])
+        self.assertIsNotNone(lobby['host_offline_since'])
+        c2.emit('start_game', {})
+        self.assertTrue(events(c2.get_received(), 'action_rejected'))
 
 
 if __name__ == '__main__':
@@ -899,3 +902,44 @@ class ReclaimSocketTest(LobbySocketTest):
         c3.emit('join_lobby', {'name': 'Dana', 'color': '#2244cc'})   # not join(): that drains c2
         failed = events(c2.get_received(), 'rejoin_failed')
         self.assertEqual(failed[0]['reason'], 'Your seat moved to another phone')
+
+
+class StickyHostSocketTest(LobbySocketTest):
+    def setUp(self):
+        super().setUp()
+        appmod.HOST_GRACE = 0
+
+    def tearDown(self):
+        super().tearDown()
+        appmod.HOST_GRACE = 60.0
+
+    def test_take_host_after_grace(self):
+        c1, c2 = self.connect(), self.connect()
+        tok = events(self.join(c1, 'Craig'), 'you_joined')[0]['token']
+        self.join(c2, 'Dana')
+        c1.disconnect(); c2.get_received()
+        c2.emit('take_host', {})
+        lobby = events(c2.get_received(), 'lobby_updated')[-1]
+        self.assertEqual(lobby['host_sid'], appmod.game._lobby_entry_by_name('Dana')['sid'])
+        c3 = self.connect()
+        c3.emit('rejoin', {'token': tok})
+        self.assertFalse(events(c3.get_received(), 'you_joined')[0]['is_host'])
+
+    def test_take_host_refused_while_host_is_here(self):
+        c1, c2 = self.connect(), self.connect()
+        self.join(c1, 'Craig'); self.join(c2, 'Dana')
+        c2.emit('take_host', {})
+        self.assertIn('still here', events(c2.get_received(), 'action_rejected')[0]['reason'])
+
+    def test_hand_host_socket(self):
+        c1, c2 = self.connect(), self.connect()
+        self.join(c1, 'Craig'); self.join(c2, 'Dana')
+        c1.emit('hand_host', {'target_sid': appmod.game._lobby_entry_by_name('Dana')['sid']})
+        lobby = events(c1.get_received(), 'lobby_updated')[-1]
+        self.assertEqual(lobby['host_sid'], appmod.game._lobby_entry_by_name('Dana')['sid'])
+        c1.emit('hand_host', {'target_sid': appmod.game._lobby_entry_by_name('Craig')['sid']})
+        self.assertIn('host', events(c1.get_received(), 'action_rejected')[0]['reason'].lower())
+
+    def test_default_host_grace_is_a_minute(self):
+        appmod.HOST_GRACE = 60.0
+        self.assertEqual(appmod.HOST_GRACE, 60.0)

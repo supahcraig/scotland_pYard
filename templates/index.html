@@ -353,7 +353,17 @@
 
         const TOKEN_KEY = 'scotlandYardToken';
 
+        // While the host's phone is dark the lobby payload carries how long for;
+        // a slow tick re-renders so the "take the controls" button appears on time.
+        const HOST_GRACE_SECONDS = 60;
+        let lobbyReceivedAt = 0;
+        function hostAgeDrift(data) { return data === lastLobby ? (Date.now() - lobbyReceivedAt) / 1000 : 0; }
+        setInterval(() => {
+            if (lastLobby && lastLobby.host_offline_since !== null && lastLobby.host_offline_since !== undefined) renderLobby(lastLobby);
+        }, 5000);
+
         function renderLobby(data) {
+            if (data !== lastLobby) lobbyReceivedAt = Date.now();
             lastLobby = data;
             gameStarted = data.started;
             if (mySid) {
@@ -434,7 +444,7 @@
 
                 const badges = document.createElement('div');
                 badges.className = 'badges';
-                if (entry.sid === data.host_sid) {
+                if (entry.host_seat) {
                     badges.innerHTML += '<span class="badge host">Host</span>';
                 }
                 badges.innerHTML += entry.role === 'mrx'
@@ -467,6 +477,24 @@
                     btn.className = 'sy-btn small' + (isMe ? '' : ' ghost');
                     btn.textContent = isMe ? THEME.strings.claim_mrx : THEME.strings.make_mrx;
                     btn.onclick = () => claimMrX(entry.sid);
+                    action.appendChild(btn);
+                }
+                // the controls change hands only by a person's click:
+                // the host hands them over, or someone takes them from a host long gone
+                if (isHost && !isMe && entry.online !== false) {
+                    const btn = document.createElement('button');
+                    btn.className = 'sy-btn small ghost';
+                    btn.textContent = THEME.strings.make_host;
+                    btn.onclick = () => socket.emit('hand_host', { target_sid: entry.sid });
+                    action.appendChild(btn);
+                }
+                const hostAge = data.host_offline_since;
+                const hostGone = hostAge !== null && hostAge !== undefined && hostAge + hostAgeDrift(data) >= HOST_GRACE_SECONDS;
+                if (mySid && !isMe && entry.host_seat && entry.online === false && hostGone) {
+                    const btn = document.createElement('button');
+                    btn.className = 'sy-btn small';
+                    btn.textContent = THEME.strings.take_host;
+                    btn.onclick = () => socket.emit('take_host', {});
                     action.appendChild(btn);
                 }
                 row.appendChild(action);

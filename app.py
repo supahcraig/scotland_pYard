@@ -156,6 +156,7 @@ def lobby_payload():
     ok, reason = game.can_start()
     return {'lobby': game.lobby_state(),
             'host_sid': game.host_sid,
+            'host_offline_since': game.host_offline_since(),
             'started': game.started,
             'finished': game.finished,
             'can_start': ok,
@@ -177,6 +178,9 @@ CHAT_MAX = 280
 # reconnects in a second; a phone that locked for a moment, well inside a
 # minute. Only a real absence is announced.
 OFFLINE_GRACE = 60.0
+
+# How long the host must be gone before someone else may take the controls.
+HOST_GRACE = 60.0
 
 
 def system_line(entry, text):
@@ -314,6 +318,26 @@ def handle_rejoin(data):
     if game.started:
         send_game_state(game.player_for_sid(request.sid))
         send_positions()        # everyone else stops waiting on them
+
+
+@socketio.on('take_host')
+def handle_take_host(_=None):
+    ok, reason = game.take_host(request.sid, HOST_GRACE)
+    if not ok:
+        reject(theme_string(reason))
+        return
+    broadcast_lobby()
+
+
+@socketio.on('hand_host')
+def handle_hand_host(data):
+    target = (data or {}).get('target_sid')
+    ok, reason = game.hand_host(request.sid, target)
+    if not ok:
+        entry = game._lobby_entry(target)
+        reject(theme_string(reason, name=entry['name'] if entry else ''))
+        return
+    broadcast_lobby()
 
 
 @socketio.on('claim_mrx')

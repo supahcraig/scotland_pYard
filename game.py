@@ -3,6 +3,7 @@ import csv
 import json
 import os
 import secrets
+import time
 import networkx as nx
 import random
 from player import Detective, MrX
@@ -133,6 +134,7 @@ class Game:
         self.players = []
         self.options = copy_options(DEFAULT_OPTIONS)
         self.theme_id = theme_id
+        self.host_token = None      # the host is a person: the token of their seat
 
         # initial conditions
         self.starting_locations = [13, 26, 29, 34, 50, 53, 91, 94, 103, 112, 117, 132, 138, 141, 155, 174, 197, 198]
@@ -325,13 +327,43 @@ class Game:
 
     @property
     def host_sid(self):
-        # The host is the first player who is actually here. If the first
-        # joiner is mid-refresh the next online player holds the controls
-        # until they return; with nobody online it stays with the first entry.
-        online = [e for e in self.lobby if e['online']]
-        if online:
-            return online[0]['sid']
-        return self.lobby[0]['sid'] if self.lobby else None
+        """Where the host can be reached, or None while their phone is dark.
+        The controls never move on their own: see take_host and hand_host."""
+        e = self._host_entry()
+        return e['sid'] if e and e['online'] else None
+
+    def _host_entry(self):
+        return self.entry_for_token(self.host_token) if self.host_token else None
+
+    def host_offline_since(self, now=None):
+        """Seconds the host has been offline, or None while they are here."""
+        e = self._host_entry()
+        if e is None or e['online'] or 'offline_since' not in e:
+            return None
+        return (time.time() if now is None else now) - e['offline_since']
+
+    def take_host(self, sid, grace, now=None):
+        """A player takes the controls from a host who has been gone past the
+        grace. Permanent: the old host comes back as an ordinary player."""
+        if self._lobby_entry(sid) is None:
+            return False, 'not_seated'
+        away = self.host_offline_since(now)
+        if away is None or away < grace:
+            return False, 'host_still_here'
+        self.host_token = self._lobby_entry(sid)['token']
+        return True, ''
+
+    def hand_host(self, from_sid, target_sid):
+        """The host gives the controls to another online seat."""
+        if from_sid != self.host_sid:
+            return False, 'only_host'
+        target = self._lobby_entry(target_sid)
+        if target is None:
+            return False, 'not_seated'
+        if not target['online']:
+            return False, 'target_offline'
+        self.host_token = target['token']
+        return True, ''
 
     def _lobby_entry(self, sid):
         return next((e for e in self.lobby if e['sid'] == sid), None)
@@ -348,6 +380,8 @@ class Game:
         entry = {'name': name, 'sid': sid, 'color': color, 'role': 'detective',
                  'token': secrets.token_urlsafe(16), 'online': True, 'ip': ip, 'ready': False}
         self.lobby.append(entry)
+        if self.host_token is None:
+            self.host_token = entry['token']
         print(f'{name} joined the lobby')
         return entry
 
@@ -365,6 +399,7 @@ class Game:
             return None
         entry['sid'] = sid
         entry['online'] = True
+        entry.pop('offline_since', None)
         if ip:
             entry['ip'] = ip
         p = self.player_for_token(token)
@@ -392,7 +427,7 @@ class Game:
         p = self.player_for_token(old_token)
         if p is not None:
             p.sid, p.token = sid, entry['token']
-        if getattr(self, 'host_token', None) == old_token:
+        if self.host_token == old_token:
             self.host_token = entry['token']
         return entry, old_sid
 
@@ -400,9 +435,17 @@ class Game:
         entry = self._lobby_entry(sid)
         if entry:
             entry['online'] = online
+            if online:
+                entry.pop('offline_since', None)
+            else:
+                entry.setdefault('offline_since', time.time())
 
     def remove_from_lobby(self, sid):
+        gone = self._lobby_entry(sid)
         self.lobby = [e for e in self.lobby if e['sid'] != sid]
+        if gone and gone['token'] == self.host_token:
+            # the host's seat itself is gone: the first remaining seat holds the controls
+            self.host_token = self.lobby[0]['token'] if self.lobby else None
 
     def free_names(self, role):
         """Characters on the theme's list for this role that nobody holds.
@@ -494,8 +537,10 @@ class Game:
         return entry['color']
 
     def lobby_state(self):
-        # Tokens are secrets: never broadcast them.
-        return [{k: v for k, v in e.items() if k != 'token'} for e in self.lobby]
+        # Tokens are secrets: never broadcast them. host_seat marks whose seat
+        # holds the controls even while that phone is dark.
+        return [dict({k: v for k, v in e.items() if k != 'token'}, host_seat=(e['token'] == self.host_token))
+                for e in self.lobby]
 
     def can_start(self):
         words = self.theme['strings']
@@ -655,6 +700,7 @@ class Game:
         fresh.options = copy_options(self.options)
         fresh.lobby_chat = list(self.lobby_chat)
         fresh.theme_id = self.theme_id
+        fresh.host_token = self.host_token
         return fresh
 
     def check_for_win(self):
