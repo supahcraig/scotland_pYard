@@ -139,11 +139,13 @@
             <div id="movesContainer" class="moves"></div>
 
             <div class="map-panel">
-                <div id="mapStage" class="map-stage">
-                    <img id="gameMap" src="{{ url_for('static', filename='images/SY_base_map.svg.png') }}" alt="{{ theme.strings.map_alt }}">
-                    <svg id="trails" class="trails" viewBox="0 0 24 18" preserveAspectRatio="none"></svg>
-                    <div id="markers"></div>
-                    <div id="dests"></div>
+                <div id="mapViewport" class="map-viewport">
+                    <div id="mapStage" class="map-stage">
+                        <img id="gameMap" src="{{ url_for('static', filename='images/SY_base_map.svg.png') }}" alt="{{ theme.strings.map_alt }}">
+                        <svg id="trails" class="trails" viewBox="0 0 24 18" preserveAspectRatio="none"></svg>
+                        <div id="markers"></div>
+                        <div id="dests"></div>
+                    </div>
                 </div>
             </div>
 
@@ -414,6 +416,7 @@
             if (!phoneMode() || !b || !t) return;
             document.body.style.setProperty('--banner-h', b.offsetHeight + 'px');
             document.body.style.setProperty('--tabbar-h', t.offsetHeight + 'px');
+            refitCurrentTab();
         }
         window.addEventListener('resize', layoutPhone);
 
@@ -425,9 +428,167 @@
             onTabShown(name);
             layoutPhone();
         }
-        // the map viewport hooks in here (see fitStops and friends)
-        let tabShownHook = null;
-        function onTabShown(name) { if (tabShownHook) tabShownHook(name); }
+        function onTabShown(name) {
+            if (!phoneMode()) return;
+            userPanned = false;
+            if (name === 'map') fitWholeView();
+            else if (name === 'move') refitMove();
+        }
+
+        // ------------------------------------------------- the map viewport
+        // On a phone the board sits in a viewport and is panned and zoomed
+        // with a transform. A view is {scale, x, y}: stage pixels at scale 1
+        // are multiplied by scale and shifted by (x, y) to land on screen.
+        const MAX_SCALE = 4;
+        const SINGLE_SCALE = 2.2;
+        let view = { scale: 1, x: 0, y: 0 };
+        let userPanned = false;
+
+        function fitWhole(vw, stage) {
+            return Math.min(vw.w / stage.w, vw.h / stage.h);
+        }
+
+        // Keep the board over the viewport: no blank space past an edge when
+        // the board is bigger than the view, centred when it is smaller.
+        function clampView(v, vw, stage) {
+            const sw = stage.w * v.scale, sh = stage.h * v.scale;
+            const x = sw <= vw.w ? (vw.w - sw) / 2 : Math.min(0, Math.max(vw.w - sw, v.x));
+            const y = sh <= vw.h ? (vw.h - sh) / 2 : Math.min(0, Math.max(vw.h - sh, v.y));
+            return { scale: v.scale, x: x, y: y };
+        }
+
+        // The view that shows every stop in `stops` ([gx, gy] grid coords)
+        // with `pad` stage pixels around them; one stop gets a close look.
+        function fitStops(stops, vw, stage, pad) {
+            const pts = stops.map(g => [g[0] / 24 * stage.w, (17 - g[1]) / 18 * stage.h]);
+            const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+            const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+            const lo = fitWhole(vw, stage);
+            let scale = pts.length === 1 ? SINGLE_SCALE
+                      : Math.min(vw.w / (maxX - minX + 2 * pad), vw.h / (maxY - minY + 2 * pad));
+            scale = Math.max(lo, Math.min(MAX_SCALE, scale));
+            const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+            return clampView({ scale: scale, x: vw.w / 2 - cx * scale, y: vw.h / 2 - cy * scale }, vw, stage);
+        }
+
+        function viewportSize() {
+            const el = document.getElementById('mapViewport');
+            return { w: el.clientWidth, h: el.clientHeight };
+        }
+        function stageSize() {
+            const img = document.getElementById('gameMap');
+            const w = document.getElementById('mapViewport').clientWidth;
+            const ratio = img.naturalWidth ? img.naturalHeight / img.naturalWidth : 0.75;
+            return { w: w, h: w * ratio };
+        }
+
+        function applyView(v) {
+            view = v;
+            const stage = document.getElementById('mapStage');
+            stage.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.scale})`;
+            stage.style.setProperty('--inv', String(1 / v.scale));
+        }
+        function resetView() {
+            const stage = document.getElementById('mapStage');
+            stage.style.transform = '';
+            stage.style.removeProperty('--inv');
+            view = { scale: 1, x: 0, y: 0 };
+        }
+
+        function fitWholeView() {
+            if (!phoneMode()) return;
+            const vw = viewportSize(), st = stageSize();
+            if (!vw.w || !vw.h) return;
+            applyView(clampView({ scale: fitWhole(vw, st), x: 0, y: 0 }, vw, st));
+        }
+        // The move tab: every reachable stop and where I stand; waiting, just me.
+        function refitMove() {
+            if (!phoneMode() || userPanned) return;
+            const vw = viewportSize(), st = stageSize();
+            if (!vw.w || !vw.h) return;
+            const stops = legalMoves.map(m => m.destination);
+            if (myPosition) stops.push(myPosition);
+            const pts = [...new Set(stops)].map(st => STOPS[st]).filter(Boolean);
+            if (!pts.length) { fitWholeView(); return; }
+            applyView(fitStops(pts, vw, st, 30));
+        }
+        function refitCurrentTab() {
+            if (!phoneMode()) { resetView(); return; }
+            if (activeTab() === 'map') { if (!userPanned) fitWholeView(); }
+            else if (activeTab() === 'move') refitMove();
+        }
+
+        // Fingers: one pans, two pinch, a double tap zooms in or back out.
+        // No pointer capture, so a tap still reaches the ring under it; a
+        // drag swallows the click that would follow it.
+        const pointers = new Map();
+        let pinchStart = null, dragged = false, lastTap = 0;
+        function setupViewportGestures() {
+            const el = document.getElementById('mapViewport');
+            el.addEventListener('pointerdown', ev => {
+                if (!phoneMode()) return;
+                pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+                dragged = false;
+                if (pointers.size === 2) {
+                    const [a, b] = [...pointers.values()];
+                    pinchStart = { dist: Math.hypot(a.x - b.x, a.y - b.y), view: view,
+                                   mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+                }
+            });
+            el.addEventListener('pointermove', ev => {
+                if (!phoneMode() || !pointers.has(ev.pointerId)) return;
+                const prev = pointers.get(ev.pointerId);
+                const cur = { x: ev.clientX, y: ev.clientY };
+                pointers.set(ev.pointerId, cur);
+                const vw = viewportSize(), st = stageSize();
+                if (pointers.size === 2 && pinchStart) {
+                    const [a, b] = [...pointers.values()];
+                    const dist = Math.hypot(a.x - b.x, a.y - b.y);
+                    const rect = el.getBoundingClientRect();
+                    const mid = { x: (a.x + b.x) / 2 - rect.left, y: (a.y + b.y) / 2 - rect.top };
+                    const start = pinchStart.view;
+                    const scale = Math.max(fitWhole(vw, st), Math.min(MAX_SCALE, start.scale * dist / pinchStart.dist));
+                    const m0 = { x: pinchStart.mid.x - rect.left, y: pinchStart.mid.y - rect.top };
+                    const x = mid.x - (m0.x - start.x) * scale / start.scale;
+                    const y = mid.y - (m0.y - start.y) * scale / start.scale;
+                    applyView(clampView({ scale, x, y }, vw, st));
+                    dragged = true; userPanned = true;
+                } else if (pointers.size === 1) {
+                    const dx = cur.x - prev.x, dy = cur.y - prev.y;
+                    if (dragged || Math.hypot(dx, dy) > 4) {
+                        dragged = true; userPanned = true;
+                        applyView(clampView({ scale: view.scale, x: view.x + dx, y: view.y + dy }, vw, st));
+                    }
+                }
+            });
+            const lift = ev => {
+                if (!pointers.has(ev.pointerId)) return;
+                pointers.delete(ev.pointerId);
+                if (pointers.size < 2) pinchStart = null;
+                if (ev.type === 'pointerup' && !dragged && pointers.size === 0) {
+                    const now = Date.now();
+                    if (now - lastTap < 300) { doubleTap(ev); lastTap = 0; } else lastTap = now;
+                }
+            };
+            el.addEventListener('pointerup', lift);
+            el.addEventListener('pointercancel', lift);
+            el.addEventListener('pointerleave', lift);
+            el.addEventListener('click', ev => { if (dragged) { ev.stopPropagation(); ev.preventDefault(); dragged = false; } }, true);
+            document.getElementById('gameMap').addEventListener('load', refitCurrentTab);
+        }
+        function doubleTap(ev) {
+            const el = document.getElementById('mapViewport');
+            const rect = el.getBoundingClientRect();
+            const vw = viewportSize(), st = stageSize();
+            const lo = fitWhole(vw, st);
+            userPanned = true;
+            if (view.scale > lo * 1.05) { applyView(clampView({ scale: lo, x: 0, y: 0 }, vw, st)); return; }
+            const px = ev.clientX - rect.left, py = ev.clientY - rect.top;
+            const scale = Math.min(MAX_SCALE, 2.5);
+            const x = px - (px - view.x) * scale / view.scale;
+            const y = py - (py - view.y) * scale / view.scale;
+            applyView(clampView({ scale, x, y }, vw, st));
+        }
 
         // The host's controls on a phone: one sheet, every button the desktop has.
         function toggleHostSheet(show) {
@@ -1716,6 +1877,7 @@
             });
 
             socket.on('lobby_updated', renderLobby);
+            setupViewportGestures();
             applyPhoneMode();
 
             socket.on('you_joined', function(data) {
@@ -1824,6 +1986,7 @@
                 setBanner(data.round, `${who.name} to move`, who.color, '');
                 markTurnColumn();
                 renderMarkers();
+                refitMove();
             });
 
             socket.on('your_turn', function(data) {
@@ -1836,6 +1999,11 @@
                 renderMarkers();
                 renderDestinations();
                 addMovesButtons(legalMoves);
+                if (phoneMode()) {
+                    userPanned = false;
+                    setTab('move');
+                    if (navigator.vibrate) { try { navigator.vibrate(60); } catch (e) { /* not on this phone */ } }
+                }
             });
 
             socket.on('move_rejected', function(data) {

@@ -176,6 +176,33 @@ body.phone[data-tab="tickets"] #ledgerPanel { display: block; }
 body.phone[data-tab="log"] #logPanel { display: block; }
 body.phone[data-tab="chat"] #chatPanel { display: flex !important; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 
+/* the board in its viewport: the stage is transformed, the pieces on it are
+   counter-scaled by --inv so a ring is always 40px under a finger */
+body.phone.in-game .map-viewport {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    touch-action: none;
+    background: var(--ink);
+}
+body.phone.in-game .map-stage {
+    transform-origin: 0 0;
+    will-change: transform;
+}
+body.phone.in-game .map-stage img { border-radius: 0; }
+body.phone .marker { width: calc(28px * var(--inv, 1)); border-width: calc(3px * var(--inv, 1)); }
+body.phone .dest {
+    width: calc(40px * var(--inv, 1));
+    border-width: calc(3px * var(--inv, 1));
+    box-shadow: 0 0 0 calc(2px * var(--inv, 1)) rgba(11, 13, 18, 0.7), 0 0 calc(12px * var(--inv, 1)) rgba(255, 255, 255, 0.6);
+}
+body.phone .picker {
+    transform: translate(-50%, calc(-100% - 18px)) scale(var(--inv, 1));
+    transform-origin: 50% calc(100% + 18px);
+}
+body.phone .picker .btn { padding: 10px 14px; font-size: 0.9rem; }
+body.phone[data-tab="map"] #dests { display: none; }   /* the map tab is for looking, the move tab for moving */
+
 /* the suspect's phone is in his hand: nothing to hide on hover */
 body.phone .map-stage.mrx-screen .marker.mrx,
 body.phone .map-stage.mrx-screen .dest,

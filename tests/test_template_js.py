@@ -248,3 +248,61 @@ class PickerGuardTest(unittest.TestCase):
         roster = re.search(r"function renderLobby\(data\) \{.*?\n        \}\n", src, re.S).group(0)
         self.assertIn("activeElement", roster)
         self.assertIn("renameSelect", roster)
+
+
+@unittest.skipUnless(NODE, 'node not installed')
+class MapViewportTest(unittest.TestCase):
+    """The phone's move tab zooms the board to every reachable stop; the map
+    tab shows the whole board. fitStops is pure, so node checks the numbers."""
+
+    VIEW = {'w': 390, 'h': 600}
+    STAGE = {'w': 390, 'h': 292}
+
+    def fit(self, stops, pad=30):
+        src = inline_script()
+        consts = ''.join(m.group(0) for m in re.finditer(r'const (?:MAX_SCALE|SINGLE_SCALE) = [\d.]+;', src))
+        js = (consts + ''.join(extract_function(src, n) for n in ('fitWhole', 'clampView', 'fitStops'))
+              + f"\nconsole.log(JSON.stringify(fitStops({json.dumps(stops)}, {json.dumps(self.VIEW)}, {json.dumps(self.STAGE)}, {pad})));")
+        r = subprocess.run([NODE, '-e', js], text=True, capture_output=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout)
+
+    def on_screen(self, v, gx, gy):
+        px = gx / 24 * self.STAGE['w'] * v['scale'] + v['x']
+        py = (17 - gy) / 18 * self.STAGE['h'] * v['scale'] + v['y']
+        return px, py
+
+    def test_single_stop_is_centred_at_two_point_two(self):
+        v = self.fit([[12, 8]])
+        self.assertAlmostEqual(v['scale'], 2.2)
+        px, py = self.on_screen(v, 12, 8)
+        self.assertAlmostEqual(px, 195, delta=0.5)
+        self.assertAlmostEqual(py, 300, delta=0.5)
+
+    def test_stops_across_the_board_fit_the_whole_board(self):
+        v = self.fit([[0, 0], [23, 17]])
+        self.assertAlmostEqual(v['scale'], 1.0)          # fitWhole: the width is the limit
+        self.assertAlmostEqual(v['x'], 0, delta=0.5)
+        self.assertAlmostEqual(v['y'], (600 - 292) / 2, delta=0.5)   # centred vertically
+
+    def test_tight_cluster_is_clamped_to_four_and_centred(self):
+        v = self.fit([[10, 10], [11, 10]])
+        self.assertAlmostEqual(v['scale'], 4.0)
+        px, py = self.on_screen(v, 10.5, 10)
+        self.assertAlmostEqual(px, 195, delta=0.5)
+        self.assertAlmostEqual(py, 300, delta=0.5)
+
+    def test_view_never_shows_past_the_board_edge(self):
+        v = self.fit([[0, 0]])           # bottom-left corner at 2.2: clamp pins the edges
+        self.assertAlmostEqual(v['x'], 0, delta=0.5)
+        self.assertAlmostEqual(v['y'], 600 - 292 * v['scale'], delta=0.5)
+
+    def test_viewport_markup_and_hooks(self):
+        page = (ROOT / 'templates' / 'index.html').read_text()
+        self.assertIn('id="mapViewport"', page)
+        src = inline_script()
+        self.assertIn("'--inv'", extract_function(src, 'applyView'))
+        turn = re.search(r"socket\.on\('your_turn'.*?\n            \}\);", src, re.S).group(0)
+        self.assertIn('navigator.vibrate', turn)
+        self.assertIn("setTab('move')", turn)
+        self.assertIn('userPanned', extract_function(src, 'refitMove'))
