@@ -93,3 +93,33 @@ class ThemeLeakTest(unittest.TestCase):
             self.assertIsNone(re.search(r'\b\d{1,3}\b', line), line)
             for word in ('close', 'north', 'south', 'east', 'west', 'river', 'nearby', 'stop '):
                 self.assertNotIn(word, line.lower(), line)
+
+
+class HeadshotTest(unittest.TestCase):
+    """A theme may name a headshot file per character; only files that exist reach the page."""
+    def setUp(self):
+        import tempfile, os
+        import game as gamemod
+        self.gamemod = gamemod
+        self.old_static = gamemod.STATIC_DIR
+        self.tmp = tempfile.mkdtemp()
+        d = os.path.join(self.tmp, 'images', 'characters', 'scotland_yard')
+        os.makedirs(d)
+        open(os.path.join(d, 'dad.jpg'), 'wb').close()
+        gamemod.STATIC_DIR = self.tmp
+
+    def tearDown(self):
+        import shutil
+        self.gamemod.STATIC_DIR = self.old_static
+        shutil.rmtree(self.tmp)
+
+    def test_missing_files_are_dropped_and_faces_are_not_inherited(self):
+        base = dict(THEMES['scotland_yard'], headshots={'Dad': 'dad.jpg', 'Mum': 'mum.jpg'})
+        themes = load_themes(extra={'scotland_yard': base})
+        self.assertEqual(themes['scotland_yard']['headshots'],
+                         {'Dad': '/static/images/characters/scotland_yard/dad.jpg'})
+        self.assertEqual(themes['psych']['headshots'], {})
+
+    def test_shipped_themes_carry_an_empty_map(self):
+        self.assertEqual(THEMES['scotland_yard']['headshots'], {})
+        self.assertEqual(THEMES['psych']['headshots'], {})

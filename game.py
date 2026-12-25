@@ -35,6 +35,7 @@ def copy_options(options):
 # key another theme leaves out falls back to it. A fresh game opens in the
 # default theme; the host can switch while the lobby is empty.
 THEME_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'themes')
+STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static')
 BASE_THEME = 'scotland_yard'
 DEFAULT_THEME = 'psych'
 
@@ -49,6 +50,16 @@ def _merge(base, over):
     return out
 
 
+def _resolve_headshots(theme_id, mapping):
+    """Character name -> URL for each headshot file the theme names that is
+    really there under static/images/characters/<theme_id>/. A missing file
+    is dropped, so the page shows the colour disc rather than a broken image."""
+    folder = os.path.join(STATIC_DIR, 'images', 'characters', theme_id)
+    return {name: f'/static/images/characters/{theme_id}/{fn}'
+            for name, fn in (mapping or {}).items()
+            if os.path.isfile(os.path.join(folder, fn))}
+
+
 def load_themes(extra=None):
     raw = {}
     for fn in sorted(os.listdir(THEME_DIR)):
@@ -58,7 +69,11 @@ def load_themes(extra=None):
             raw[t['id']] = t
     raw.update(extra or {})
     base = raw[BASE_THEME]
-    return {tid: (_merge(base, t) if tid != BASE_THEME else t) for tid, t in raw.items()}
+    themes = {tid: (_merge(base, t) if tid != BASE_THEME else dict(t)) for tid, t in raw.items()}
+    for tid, t in themes.items():
+        # faces are never inherited: a theme shows only its own characters
+        t['headshots'] = _resolve_headshots(tid, raw[tid].get('headshots'))
+    return themes
 
 
 THEMES = load_themes()
