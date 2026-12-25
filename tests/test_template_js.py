@@ -109,6 +109,11 @@ console.log(JSON.stringify({
         self.assertNotIn("className = 'chip'", src)
         self.assertNotIn("dot.className = 'dot'", src)
 
+    def test_reveal_x_is_layered_over_the_face(self):
+        fn = extract_function(inline_script(), 'renderMarkers')
+        self.assertNotIn('innerHTML = REVEAL_X', fn)       # would delete the headshot img
+        self.assertIn("insertAdjacentHTML('beforeend', REVEAL_X)", fn)
+
     def test_join_form_offers_offline_seats_after_start(self):
         src = inline_script()
         body = src[src.index('function renderJoinForm('):]

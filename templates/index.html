@@ -913,7 +913,7 @@
                     m.classList.add('revealed');
                     m.title = THEME.strings.marker_revealed.replace('{name}', p.name);
                     m.style.color = revealXColor(p.color);
-                    m.innerHTML = REVEAL_X;
+                    m.insertAdjacentHTML('beforeend', REVEAL_X);
                 }
                 if (placeAt(m, p.position)) layer.appendChild(m);
             });
@@ -924,7 +924,7 @@
                 m.title = revealed ? THEME.strings.you_revealed : THEME.strings.you_mrx;
                 if (revealed) {
                     m.style.color = revealXColor((players[0] || {}).color || '#000000');
-                    m.innerHTML = REVEAL_X;
+                    m.insertAdjacentHTML('beforeend', REVEAL_X);
                 }
                 if (placeAt(m, myPosition)) layer.appendChild(m);
             }
