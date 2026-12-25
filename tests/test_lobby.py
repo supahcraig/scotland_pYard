@@ -115,11 +115,44 @@ class CreatePlayersFromLobbyTest(unittest.TestCase):
 
     def test_game_is_marked_started(self):
         self.assertTrue(self.game.started)
-        self.assertIs(self.game.players, self.players)
 
     def test_player_for_sid(self):
         self.assertEqual(self.game.player_for_sid('s3').name, 'Dee')
         self.assertIsNone(self.game.player_for_sid('nope'))
+
+    def test_offline_seats_still_get_a_player(self):
+        g = Game('scotland_yard')
+        g.add_to_lobby('Craig', 's1', '#111111'); g.add_to_lobby('Dana', 's2', '#2244cc'); g.add_to_lobby('Dee', 's3', '#22aa33')
+        g.set_mrx('s2'); g.set_online('s3', False)
+        players = g.create_players_from_lobby()
+        self.assertEqual(sorted(p.name for p in players), ['Craig', 'Dana', 'Dee'])
+        dee = g.player_for_token(g._lobby_entry('s3')['token'])
+        self.assertFalse(g.player_online(dee))
+        self.assertTrue(g.player_online(players[0]))
+
+
+class WaitingForTest(unittest.TestCase):
+    def setUp(self):
+        self.game = Game('scotland_yard')
+        self.game.add_to_lobby('Craig', 's1', '#111111'); self.game.add_to_lobby('Dana', 's2', '#2244cc')
+        self.game.set_mrx('s1'); self.game.create_players_from_lobby()
+
+    def test_none_while_everyone_is_online(self):
+        self.assertIsNone(self.game.waiting_for())
+
+    def test_names_the_current_player_when_offline(self):
+        self.game.set_online('s1', False)          # Mr X moves first
+        self.assertEqual(self.game.waiting_for(), 'Craig')
+
+    def test_not_the_other_player(self):
+        self.game.set_online('s2', False)
+        self.assertIsNone(self.game.waiting_for())
+
+    def test_none_before_start_or_after_finish(self):
+        g = Game('scotland_yard'); g.add_to_lobby('Craig', 's1', '#111111'); g.set_online('s1', False)
+        self.assertIsNone(g.waiting_for())
+        self.game.set_online('s1', False); self.game.finish('done')
+        self.assertIsNone(self.game.waiting_for())
 
 
 if __name__ == '__main__':
@@ -194,12 +227,12 @@ class OfflineLobbyTest(unittest.TestCase):
         self.assertFalse(ok)
         self.assertEqual(reason, 'Need at least one detective')
 
-    def test_start_prunes_offline_entries(self):
+    def test_start_keeps_offline_entries(self):
         self.game.add_to_lobby('Eve', 's3', '#0000ff')
         self.game.set_online('s3', False)
         players = self.game.create_players_from_lobby()
-        self.assertEqual([p.name for p in players], ['Dana', 'Craig'])
-        self.assertEqual([e['name'] for e in self.game.lobby], ['Craig', 'Dana'])
+        self.assertEqual([p.name for p in players], ['Dana', 'Craig', 'Eve'])
+        self.assertEqual([e['name'] for e in self.game.lobby], ['Craig', 'Dana', 'Eve'])
 
 
 class HistoryTest(unittest.TestCase):
@@ -524,11 +557,12 @@ class SystemChatTest(unittest.TestCase):
 
 
 class ReadySummaryTest(unittest.TestCase):
-    def test_offline_seats_are_not_counted(self):
+    def test_offline_seats_still_count(self):
+        # nobody is dropped at the start any more, so every seat is a seat
         g = Game('scotland_yard')
-        g.add_to_lobby('Craig', 's1', '#111111'); g.add_to_lobby('Dana', 's2', '#2244cc')
-        g.set_ready('s1', True); g.set_online('s2', False)
-        self.assertEqual(g.ready_summary(), (1, 1))
+        g.add_to_lobby('Craig', 's1', '#111111'); g.add_to_lobby('Dana', 's2', '#2244cc'); g.add_to_lobby('Dee', 's3', '#22aa33')
+        g.set_ready('s1', True); g.set_ready('s2', True); g.set_online('s3', False)
+        self.assertEqual(g.ready_summary(), (2, 3))
 
 
 class ThemedStringsTest(unittest.TestCase):

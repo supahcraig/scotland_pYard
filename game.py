@@ -444,10 +444,21 @@ class Game:
             entry['ready'] = bool(ready)
 
     def ready_summary(self):
-        """(how many are ready, how many seats) for the host's benefit.
-        Only seats that are online count: the others are dropped at start."""
-        online = [e for e in self.lobby if e['online']]
-        return sum(1 for e in online if e.get('ready')), len(online)
+        """(how many are ready, how many seats) for the host's benefit."""
+        return sum(1 for e in self.lobby if e.get('ready')), len(self.lobby)
+
+    def player_online(self, p):
+        """Presence lives on the lobby entry; the Player only knows its token."""
+        e = self.entry_for_token(p.token)
+        return bool(e and e['online'])
+
+    def waiting_for(self):
+        """The name of the player whose move it is, if their phone is dark;
+        the room reads it off the banner and goes and wakes them."""
+        if not self.started or self.finished or not self.players:
+            return None
+        current = self.players[self.current_turn_index]
+        return None if self.player_online(current) else current.name
 
     def set_color(self, sid, color):
         """Store the colour, nudged away from everyone else's if need be, and
@@ -475,8 +486,8 @@ class Game:
         return True, ''
 
     def create_players_from_lobby(self):
-        # Anyone who left the lobby and never came back doesn't get a seat.
-        self.lobby = [e for e in self.lobby if e['online']]
+        # Every seat becomes a player, online or not: a phone that is asleep
+        # at the start is waited for when its turn comes, never dropped.
         ordered = ([e for e in self.lobby if e['role'] == 'mrx']
                    + [e for e in self.lobby if e['role'] != 'mrx'])
 

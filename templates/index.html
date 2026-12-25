@@ -605,6 +605,21 @@
             hintEl.classList.toggle('error', !!isError);
         }
 
+        // The player to move has gone dark: say so on every banner, and put
+        // the ordinary hint back when they return.
+        let waitingHintShown = false;
+        function showWaitingFor(name) {
+            const hintEl = document.getElementById('moveHint');
+            if (name) {
+                hintEl.textContent = THEME.strings.waiting_for.replace('{name}', name);
+                hintEl.classList.remove('error');
+                waitingHintShown = true;
+            } else if (waitingHintShown) {
+                hintEl.textContent = '';
+                waitingHintShown = false;
+            }
+        }
+
         // ------------------------------------------------------------ ledger
         function buildLedger(list) {
             players = {};
@@ -1416,6 +1431,7 @@
                 currentIndex = data.current;
                 markTurnColumn();
                 if (!gameFinished) renderMarkers();
+                showWaitingFor(data.waiting_for);
             });
 
             socket.on('waiting', function(data) {

@@ -170,7 +170,7 @@ class LobbySocketTest(unittest.TestCase):
         self.assertFalse(lobby['can_start'])
         self.assertIn('offline', lobby['reason'])
 
-    def test_offline_detective_is_dropped_at_start(self):
+    def test_offline_detective_keeps_a_seat_at_start(self):
         c1, c2, c3 = self.connect(), self.connect(), self.connect()
         self.join(c1, 'Craig')
         self.join(c2, 'Dana')
@@ -178,10 +178,12 @@ class LobbySocketTest(unittest.TestCase):
         c2.emit('claim_mrx', {})
         c3.disconnect()
         c1.get_received(); c2.get_received()
+        before = events(c1.get_received() or [], 'lobby_updated')
+        self.assertTrue(appmod.game.can_start()[0])     # an offline detective does not block the start
         c1.emit('start_game', {})
         lobby = events(c1.get_received(), 'lobby_updated')[-1]
-        self.assertEqual([p.name for p in appmod.game.players], ['Dana', 'Craig'])
-        self.assertEqual([e['name'] for e in lobby['lobby']], ['Craig', 'Dana'])
+        self.assertEqual([p.name for p in appmod.game.players], ['Dana', 'Craig', 'Eve'])
+        self.assertEqual([e['name'] for e in lobby['lobby']], ['Craig', 'Dana', 'Eve'])
 
     def test_host_passes_to_next_online_player_while_host_is_away(self):
         c1, c2 = self.connect(), self.connect()
@@ -326,6 +328,19 @@ class PositionsSocketTest(LobbySocketTest):
         self.assertFalse(craig['mrx'])
         self.assertEqual(pos['current'], 0)
         self.assertEqual(pos['round'], appmod.game.round_number)
+
+    def test_positions_carry_waiting_for_when_current_player_is_offline(self):
+        c1, c2, c3 = self.start_three_player_game()
+        for c in (c1, c2, c3):
+            c.get_received()
+        c2.disconnect()                       # Dana is Mr X and it is her move
+        pos = events(c1.get_received(), 'positions')[-1]
+        self.assertEqual(pos['waiting_for'], 'Dana')
+
+    def test_positions_waiting_for_is_null_when_everyone_is_online(self):
+        c1, c2, c3 = self.start_three_player_game()
+        pos = events(c1.get_received(), 'positions')[-1]
+        self.assertIsNone(pos['waiting_for'])
 
     def test_turn_events_carry_round_and_current(self):
         c1, c2, c3 = self.start_three_player_game()

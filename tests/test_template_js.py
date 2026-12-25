@@ -38,6 +38,11 @@ class TemplateJsTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
 
+    def test_banner_uses_waiting_for(self):
+        src = inline_script()
+        self.assertIn('data.waiting_for', src)
+        self.assertIn('THEME.strings.waiting_for', src)
+
     def test_longest_name_wins_and_keeps_spaces(self):
         self.assertEqual(self.tokens('hey @Carlton Lassiter go'),
                          [{'text': 'hey ', 'color': None},

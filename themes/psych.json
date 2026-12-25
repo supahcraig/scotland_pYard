@@ -51,7 +51,8 @@
     "need_detective": "Need at least one detective",
     "only_host_mrx": "Only the host can assign the suspect to someone else",
     "mrx_no_chat": "The suspect does not get to join the SBPD chat",
-    "occupied": "Stop {stop} is occupied by a detective."
+    "occupied": "Stop {stop} is occupied by a detective.",
+    "waiting_for": "Waiting for {name} to reconnect"
   },
   "visions": [
     "I'm getting something... a DeLorean... no, a Trans Am. Gus, write this down: the flux capacitor is fluxing.",

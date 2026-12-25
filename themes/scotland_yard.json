@@ -46,6 +46,7 @@
     "need_detective": "Need at least one detective",
     "only_host_mrx": "Only the host can assign Mr X to someone else",
     "mrx_no_chat": "Mr X does not get to join the detectives' chat",
-    "occupied": "Stop {stop} is occupied by a detective."
+    "occupied": "Stop {stop} is occupied by a detective.",
+    "waiting_for": "Waiting for {name} to reconnect"
   }
 }

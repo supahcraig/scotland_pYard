@@ -229,6 +229,8 @@ def handle_disconnect():
         return
     game.set_online(request.sid, False)
     broadcast_lobby()
+    if game.started:
+        send_positions()        # the banner may now be waiting on this player
     if not game.started:
         if OFFLINE_GRACE <= 0:
             announce_offline_if_still(entry['token'], request.sid)
@@ -269,6 +271,7 @@ def handle_rejoin(data):
 
     if game.started:
         send_game_state(game.player_for_sid(request.sid))
+        send_positions()        # everyone else stops waiting on them
 
 
 @socketio.on('claim_mrx')
@@ -481,7 +484,8 @@ def positions_payload():
                for p in game.players if not p.mrx or p.visible_location]
     return {'players': players,
             'current': game.current_turn_index,
-            'round': game.round_number}
+            'round': game.round_number,
+            'waiting_for': game.waiting_for()}
 
 
 def send_positions(room=None):
