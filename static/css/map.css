@@ -22,7 +22,9 @@
 /* ---------------------------------------------------------------- markers */
 .marker {
     position: absolute;
+    display: block;
     width: 3.4%;
+    height: auto;
     aspect-ratio: 1 / 1;
     transform: translate(-50%, -50%);
     border-radius: 50%;
@@ -32,6 +34,8 @@
     pointer-events: none;
 }
 .marker.current { animation: blink 1s steps(1) infinite; }
+/* a headshot marker: the ring is the player's colour, the face fills it */
+.marker.photo { border-color: var(--c); }
 @keyframes blink { 50% { opacity: 0.15; } }
 
 /* removed by the host: the piece stays, greyed, and still blocks its stop */

@@ -93,7 +93,8 @@ body.in-game .game-view { display: grid; }
     animation: fade 1.4s ease-in-out infinite;
 }
 .turn-banner .you.detective { background: var(--panel); color: var(--cream); border: 1px solid var(--panel-edge); }
-.turn-banner .you .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--cream); }
+.turn-banner .you .avatar { width: 14px; height: 14px; }
+.turn-banner .you .avatar:not(.photo) { border: 2px solid var(--cream); }
 .turn-banner .you.mrx {
     background: var(--me, var(--mustard));
     color: var(--me-ink, var(--ink));
@@ -142,15 +143,13 @@ body.is-mrx .masthead h1::after {
     font-size: 0.95rem;
     vertical-align: bottom;
 }
-.ledger th .dot {
+.ledger th .avatar {
     display: block;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
     margin: 0 auto 4px;
     border: 2px solid var(--cream);
     box-shadow: 0 0 0 2px var(--ink);
 }
+.ledger th .avatar.photo { border-color: var(--c); }
 .ledger th .name {
     display: block;
     max-width: 100%;
@@ -197,7 +196,7 @@ body.is-mrx .masthead h1::after {
 
 /* six or more players: tighten up so seven columns fit the sidebar */
 .ledger.many th { font-size: 0.8rem; padding: 4px 2px 6px; letter-spacing: 0.03em; }
-.ledger.many th .dot { width: 11px; height: 11px; }
+.ledger.many th .avatar { width: 11px; height: 11px; }
 .ledger.many th .tag { font-size: 0.55rem; padding: 1px 4px; letter-spacing: 0.08em; }
 .ledger.many td { font-size: 1.15rem; padding: 6px 1px; }
 .ledger.many td.rowlbl { font-size: 0.72rem; letter-spacing: 0.06em; }
@@ -379,12 +378,7 @@ body.is-mrx .chat .msg.shared { border-left-color: var(--me, var(--mustard)); }
     color: var(--cream);
 }
 #mentionPopup li.active, #mentionPopup li:hover { background: var(--panel); }
-#mentionPopup .dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    flex: 0 0 auto;
-}
+#mentionPopup .avatar { width: 12px; height: 12px; }
 
 /* "Dad is typing…" */
 .typing {

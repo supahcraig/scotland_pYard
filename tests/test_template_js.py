@@ -73,6 +73,42 @@ class TemplateJsTest(unittest.TestCase):
         self.assertIn('leaveGameView()', handler)
         self.assertIn("classList.remove('in-game'", extract_function(src, 'leaveGameView'))
 
+    def test_avatar_helper_renders_disc_or_photo(self):
+        js = (extract_function(inline_script(), 'avatar') + """
+const THEME = { headshots: { Dad: '/static/x.jpg' } };
+function el(tag) {
+    const classes = new Set();
+    return { tag, children: [], vars: {}, attrs: {},
+             style: { setProperty(k, v) { this[k] = v; } },
+             classList: { add(...c) { c.forEach(x => classes.add(x)); }, contains(c) { return classes.has(c); } },
+             set className(v) { v.split(' ').forEach(x => classes.add(x)); },
+             appendChild(c) { this.children.push(c); },
+             setAttribute(k, v) { this.attrs[k] = v; } };
+}
+const document = { createElement: el };
+const dad = avatar({ name: 'Dad', color: '#123456' }, 'md');
+const mum = avatar({ name: 'Mum', color: '#abcdef' }, 'sm');
+console.log(JSON.stringify({
+    dadPhoto: dad.classList.contains('photo'), dadImg: dad.children.map(c => c.src),
+    dadSize: dad.classList.contains('avatar-md'), dadColor: dad.style['--c'],
+    mumPhoto: mum.classList.contains('photo'), mumKids: mum.children.length, mumColor: mum.style['--c'],
+    both: dad.classList.contains('avatar') && mum.classList.contains('avatar') }));
+""")
+        r = subprocess.run([NODE, '-e', js], text=True, capture_output=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        out = json.loads(r.stdout)
+        self.assertEqual(out, {'dadPhoto': True, 'dadImg': ['/static/x.jpg'], 'dadSize': True, 'dadColor': '#123456',
+                               'mumPhoto': False, 'mumKids': 0, 'mumColor': '#abcdef', 'both': True})
+
+    def test_every_surface_uses_avatar(self):
+        src = inline_script()
+        self.assertIn('avatar(', extract_function(src, 'buildLedger'))
+        self.assertIn('avatar(', extract_function(src, 'renderMarkers'))
+        self.assertIn('avatar(', extract_function(src, 'renderLobby'))
+        self.assertGreaterEqual(src.count('avatar('), 7)   # six surfaces and the definition
+        self.assertNotIn("className = 'chip'", src)
+        self.assertNotIn("dot.className = 'dot'", src)
+
     def test_join_form_offers_offline_seats_after_start(self):
         src = inline_script()
         body = src[src.index('function renderJoinForm('):]

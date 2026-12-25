@@ -413,10 +413,7 @@
                     });
                     row.appendChild(picker);
                 } else {
-                    const chip = document.createElement('div');
-                    chip.className = 'chip';
-                    chip.style.backgroundColor = entry.color;
-                    row.appendChild(chip);
+                    row.appendChild(avatar(entry, 'md'));
                 }
 
                 const name = document.createElement('div');
@@ -639,14 +636,35 @@
             return deltaE(REVEAL_RED, markerHex) < 45 ? '#ffffff' : REVEAL_RED;
         }
 
+        // ------------------------------------------------------------ avatar
+        // The one way a player is pictured anywhere on the page: a disc in
+        // their colour, or their character's headshot ringed in it when the
+        // theme has one. size: 'sm' (ledger, popup) | 'md' (roster, badge) |
+        // 'lg' (a board marker; the caller adds the marker classes).
+        function avatar(p, size) {
+            const el = document.createElement('span');
+            el.className = 'avatar avatar-' + (size || 'md');
+            el.style.setProperty('--c', p.color);
+            const src = THEME && THEME.headshots ? THEME.headshots[p.name] : null;
+            if (src) {
+                el.classList.add('photo');
+                const img = document.createElement('img');
+                img.src = src;
+                img.alt = '';
+                img.draggable = false;
+                el.appendChild(img);
+            }
+            return el;
+        }
+
         // Everything that marks "you" on the page takes the colour you picked.
         function applyMyColor(color) {
             if (!color) return;
             const root = document.body.style;
             root.setProperty('--me', color);
             root.setProperty('--me-ink', contrast(color, '#0b0d12') >= contrast(color, '#f2e9d8') ? '#0b0d12' : '#f2e9d8');
-            const dot = document.querySelector('#youBadge .dot');
-            if (dot) dot.style.background = color;
+            const mine = document.querySelector('#youBadge .avatar');
+            if (mine) mine.style.setProperty('--c', color);
         }
 
         // ------------------------------------------------------------ banner
@@ -756,10 +774,7 @@
                 const th = document.createElement('th');
                 th.id = `ledger_head_${p.index}`;
                 if (out) th.classList.add('out');
-                const dot = document.createElement('span');
-                dot.className = 'dot';
-                dot.style.background = p.color;
-                th.appendChild(dot);
+                th.appendChild(avatar(p, 'sm'));
                 const nm = document.createElement('span');
                 nm.className = 'name';
                 nm.textContent = p.name;
@@ -889,10 +904,10 @@
 
             lastPositions.players.forEach(p => {
                 if (role === 'mrx' && p.mrx) return;   // we draw ourselves below
-                const m = document.createElement('div');
-                m.className = 'marker' + (p.player_index === currentIndex ? ' current' : '');
+                const m = avatar(p, 'lg');
+                m.classList.add('marker');
+                if (p.player_index === currentIndex) m.classList.add('current');
                 if (p.active === false) m.classList.add('inactive');
-                m.style.background = p.color;
                 m.title = p.name;
                 if (p.mrx) {
                     m.classList.add('revealed');
@@ -1074,9 +1089,9 @@
                 trails.innerHTML = '';
                 els = {}; paths = {}; points = {};
                 replay.players.forEach(p => {
-                    const m = document.createElement('div');
-                    m.className = 'marker replay' + (p.mrx ? ' mrx-trail' : '');
-                    m.style.background = p.color;
+                    const m = avatar(p, 'lg');
+                    m.classList.add('marker', 'replay');
+                    if (p.mrx) m.classList.add('mrx-trail');
                     m.title = p.name + (p.mrx ? THEME.strings.mrx_suffix : '');
                     placeAt(m, p.start);
                     markers.appendChild(m);
@@ -1261,10 +1276,7 @@
                 matches.forEach((n, idx) => {
                     const li = document.createElement('li');
                     li.className = idx === active ? 'active' : '';
-                    const dot = document.createElement('span');
-                    dot.className = 'dot';
-                    dot.style.background = n.color;
-                    li.appendChild(dot);
+                    li.appendChild(avatar(n, 'sm'));
                     li.appendChild(document.createTextNode(n.name));
                     li.addEventListener('mousedown', ev => { ev.preventDefault(); pick(idx); });
                     popup.appendChild(li);
@@ -1553,7 +1565,11 @@
                     badge.innerHTML = `${MRX_ICON}<span>${THEME.strings.you_are_mrx}</span>`;
                 } else {
                     badge.className = 'you detective';
-                    badge.innerHTML = `<span class="dot"></span><span>You are ${data.player.name}</span>`;
+                    badge.innerHTML = '';
+                    badge.appendChild(avatar({ name: data.player.name, color: (players[player_index] || {}).color || player_color }, 'sm'));
+                    const label = document.createElement('span');
+                    label.textContent = `You are ${data.player.name}`;
+                    badge.appendChild(label);
                 }
                 applyMyColor((players[player_index] || {}).color || player_color);
             });
