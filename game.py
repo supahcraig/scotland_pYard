@@ -623,9 +623,11 @@ class Game:
         move, but a destination only where the travel log shows one. The
         page shows entry j in reveal slot j + 1, so entry m - 2 is public for
         each reveal move m; every other stop goes out as None."""
-        shown = {m - 2 for m in self.options['reveal_moves']}
+        log = self.players[0].move_log
+        # a stop becomes public only once the reveal move itself is made
+        shown = {m - 2 for m in self.options['reveal_moves'] if m <= len(log)}
         return [{'destination': e['destination'] if i in shown else None, 'mode': e['mode']}
-                for i, e in enumerate(self.players[0].move_log)]
+                for i, e in enumerate(log)]
 
     def record_move(self, p, frm, to, mode):
         self.history.append({'turn': self.turn_number, 'player_index': p.player_index,

@@ -138,6 +138,13 @@ console.log(JSON.stringify({
         self.assertIn('class="turn-banner" data-title="{{ theme.title }}"', html)
         self.assertTrue((ROOT / 'static' / 'css' / 'table.css').exists())
 
+    def test_table_builds_its_travel_log_and_resets_a_stale_board(self):
+        src = inline_script()
+        self.assertIn('buildTray()', extract_function(src, 'enterTableGame'))
+        self.assertIn('resetBoard()', extract_function(src, 'renderLobby'))
+        self.assertIn("socket.on('new_game', resetBoard)", src)
+        self.assertIn("classList.remove('in-game'", extract_function(src, 'resetBoard'))
+
     def test_join_form_offers_offline_seats_after_start(self):
         src = inline_script()
         body = src[src.index('function renderJoinForm('):]

@@ -842,6 +842,13 @@ class PublicMoveLogTest(unittest.TestCase):
         self.assertEqual([e['destination'] for e in log], [None, 20, None, None, None])
         self.assertEqual([e['mode'] for e in log], ['taxi', 'bus', 'taxi', 'underground', 'taxi'])
 
+    def test_a_stop_is_public_only_once_the_reveal_move_is_made(self):
+        self.g.options['reveal_moves'] = [3]
+        self.g.players[0].move_log = self.g.players[0].move_log[:2]       # moves 1 and 2 made, move 3 pending
+        self.assertEqual([e['destination'] for e in self.g.public_move_log()], [None, None])
+        self.g.players[0].update_move_log(30, 'taxi')                       # move 3 made: slot 3 shows move 2's stop
+        self.assertEqual([e['destination'] for e in self.g.public_move_log()], [None, 20, None])
+
     def test_original_log_is_untouched(self):
         self.g.public_move_log()
         self.assertEqual(self.g.players[0].move_log[0]['destination'], 10)

@@ -390,6 +390,7 @@
                 isHost = data.host_sid === mySid;
             }
             if (data.theme && data.theme.id !== THEME.id) applyTheme(data.theme);
+            if (TABLE && !data.started && document.body.classList.contains('in-game')) resetBoard();
             renderThemeRow(data);
             renderJoinForm(data);
             if (data.options) {
@@ -760,10 +761,29 @@
             if (lastLobby) renderLobby(lastLobby);
         }
 
+        // Same players, fresh board: back to the lobby view without a reload.
+        // Used on new_game, and by a TV that finds the lobby reopened after
+        // it missed the event (a reconnect, a server restart).
+        function resetBoard() {
+            gameFinished = false;
+            stopReplay();
+            lastPositions = null;
+            legalMoves = [];
+            players = {};
+            clearMoveControls();
+            clearChat();
+            document.getElementById('markers').innerHTML = '';
+            buildTray();
+            buildLedger([]);
+            setBanner(1, 'Starting…', '', '');
+            document.body.classList.remove('in-game', 'is-mrx');
+        }
+
         // The TV never receives a seat's turn events: it enters the game view
         // and sets the banner from the public positions payload instead.
         function enterTableGame(data) {
             if (!TABLE || !lastLobby || !lastLobby.started) return;
+            if (!document.body.classList.contains('in-game')) buildTray();   // the game's own rounds and reveal slots
             document.body.classList.add('in-game');
             currentIndex = data.current;
             const who = players[currentIndex];
@@ -1664,21 +1684,7 @@
                 startReplay(data);
             });
 
-            socket.on('new_game', function() {
-                // same players, fresh board: back to the lobby without a reload
-                gameFinished = false;
-                stopReplay();
-                lastPositions = null;
-                legalMoves = [];
-                players = {};
-                clearMoveControls();
-                clearChat();
-                document.getElementById('markers').innerHTML = '';
-                buildTray();
-                buildLedger([]);
-                setBanner(1, 'Starting…', '', '');
-                document.body.classList.remove('in-game', 'is-mrx');
-            });
+            socket.on('new_game', resetBoard);
         });
     </script>
 </body>
