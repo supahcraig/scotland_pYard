@@ -422,7 +422,7 @@ class ChatTest(unittest.TestCase):
     def test_messages_are_numbered_and_carry_the_sender(self):
         msg = self.game.add_chat(self.dana, 'Cover 89?', to_mrx=False)
         self.assertEqual(msg, {'n': 1, 'from': 'Dana', 'player_index': 1, 'color': '#2244cc',
-                               'text': 'Cover 89?', 'to_mrx': False})
+                               'text': 'Cover 89?', 'to_mrx': False, 'from_mrx': False})
         self.assertEqual(self.game.add_chat(self.sam, 'On it', to_mrx=True)['n'], 2)
 
     def test_detectives_see_everything_mrx_only_what_was_shared(self):

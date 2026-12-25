@@ -570,11 +570,15 @@ class ChatSocketTest(LobbySocketTest):
         self.assertTrue(events(mrx.get_received(), 'chat')[0]['to_mrx'])
         self.assertTrue(events(sam.get_received(), 'chat'))
 
-    def test_mrx_cannot_post(self):
+    def test_mrx_posts_to_everyone(self):
         mrx, dana, sam = self.start_three()
-        mrx.emit('chat', {'text': 'hello detectives', 'to_mrx': True})
-        self.assertTrue(events(mrx.get_received(), 'action_rejected'))
-        self.assertEqual(events(dana.get_received(), 'chat'), [])
+        mrx.emit('chat', {'text': 'catch me if you can', 'to_mrx': False})
+        own = events(mrx.get_received(), 'chat')
+        self.assertEqual(own[0]['text'], 'catch me if you can')
+        self.assertTrue(own[0]['from_mrx'])
+        self.assertTrue(own[0]['to_mrx'])                      # his words are always public
+        self.assertEqual(events(dana.get_received(), 'chat')[0]['from'], 'Craig')
+        self.assertTrue(events(sam.get_received(), 'chat'))
 
     def test_blank_or_overlong_text_is_rejected(self):
         mrx, dana, sam = self.start_three()
@@ -773,11 +777,12 @@ class TypingSocketTest(ChatSocketTest):
         self.assertEqual(events(mrx.get_received(), 'typing'), [])
         self.assertEqual(events(dana.get_received(), 'typing'), [])
 
-    def test_mrx_typing_in_game_chat_is_rejected(self):
+    def test_mrx_typing_reaches_the_detectives(self):
         mrx, dana, sam = self.start_three()
         mrx.emit('typing', {'chat': 'game'})
-        self.assertTrue(events(mrx.get_received(), 'action_rejected'))
-        self.assertEqual(events(dana.get_received(), 'typing'), [])
+        self.assertEqual(events(mrx.get_received(), 'action_rejected'), [])
+        self.assertEqual(events(dana.get_received(), 'typing')[0]['name'], 'Craig')
+        self.assertEqual(events(mrx.get_received(), 'typing'), [])
 
     def test_unseated_or_wrong_phase_typing_is_ignored(self):
         c1 = self.connect()

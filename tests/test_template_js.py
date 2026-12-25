@@ -367,7 +367,7 @@ console.log(JSON.stringify(out));""")
     def test_phone_tab_wiring(self):
         src = inline_script()
         self.assertIn("noteIncoming(activeTab())", extract_function(src, 'appendChat'))
-        self.assertIn("'has-chat'", extract_function(src, 'showChatPanel'))
+        self.assertNotIn("'has-chat'", extract_function(src, 'showChatPanel'))   # the suspect always has the chat tab
         self.assertIn("'--tray-rows'", extract_function(src, 'buildTray'))
         self.assertIn('movesUntilReveal', extract_function(src, 'suspectHint'))
         self.assertIn("'typing-chat'", src)
@@ -422,3 +422,56 @@ class PhoneReviewFixesTest(unittest.TestCase):
         src = inline_script()
         gestures = extract_function(src, 'setupViewportGestures')
         self.assertIn("closest('.dest, .picker')", gestures)
+
+
+@unittest.skipUnless(NODE, 'node not installed')
+class PhoneFeedbackTest(unittest.TestCase):
+    """The first real-phone session: lobby tabs, the suspect talks back, a
+    recentre button, and the page sized by the visual viewport."""
+
+    def test_lobby_has_its_own_two_tabs(self):
+        page = (ROOT / 'templates' / 'index.html').read_text()
+        self.assertIn('id="tabLobby" data-tab="lobby"', page)
+        self.assertIn('id="tabLobbyChat" data-tab="lobbychat"', page)
+        self.assertIn('id="lobbyChatBadge"', page)
+        css = (ROOT / 'static' / 'css' / 'phone.css').read_text()
+        self.assertIn('body.phone:not(.in-game) #tabBar button:not([data-tab^="lobby"]) { display: none; }', css)
+        self.assertNotIn('has-chat', css)
+        src = inline_script()
+        init = re.search(r"socket\.on\('initialize'.*?\n            \}\);", src, re.S).group(0)
+        self.assertIn("setTab('move')", init)
+        self.assertIn("setTab('lobby')", extract_function(src, 'leaveGameView'))
+        self.assertIn("setTab('lobby')", extract_function(src, 'resetBoard'))
+
+    def test_lobby_chat_unread_counts_off_its_tab(self):
+        src = inline_script()
+        self.assertIn('noteLobbyIncoming(activeTab())', extract_function(src, 'appendLobbyChat'))
+        stub = "const document = { getElementById: () => ({ textContent: '', scrollTop: 0, scrollHeight: 0 }) };\nlet lobbyUnread = 0;\n"
+        js = (stub + ''.join(extract_function(src, n) for n in ('renderLobbyChatBadge', 'noteLobbyIncoming', 'openLobbyChat'))
+              + """
+const out = [];
+noteLobbyIncoming('lobby'); noteLobbyIncoming('lobby'); out.push(lobbyUnread);
+openLobbyChat(); out.push(lobbyUnread);
+noteLobbyIncoming('lobbychat'); out.push(lobbyUnread);
+console.log(JSON.stringify(out));""")
+        r = subprocess.run([NODE, '-e', js], text=True, capture_output=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout), [2, 0, 0])
+
+    def test_suspect_gets_the_chat_form(self):
+        src = inline_script()
+        show = extract_function(src, 'showChatPanel')
+        self.assertIn('chat_placeholder_mrx', show)
+        self.assertNotIn("form.style.display = 'none'", show)
+        append = extract_function(src, 'appendChat')
+        self.assertIn('from_mrx', append)
+        self.assertIn("msg.to_mrx && !msg.from_mrx && role !== 'mrx'", append)   # his own words carry no "seen by" tag
+
+    def test_recentre_button_and_visual_viewport(self):
+        page = (ROOT / 'templates' / 'index.html').read_text()
+        self.assertIn('id="recenterBtn"', page)
+        src = inline_script()
+        self.assertIn('userPanned = false', extract_function(src, 'recenter'))
+        self.assertIn('visualViewport', extract_function(src, 'layoutPhone'))
+        css = (ROOT / 'static' / 'css' / 'phone.css').read_text()
+        self.assertIn('var(--page-h', css)

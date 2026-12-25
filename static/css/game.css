@@ -309,6 +309,8 @@ body.is-mrx .masthead h1::after {
     border-left-color: var(--mustard);
 }
 .msg.shared { background: transparent; }
+/* the suspect talking back: everyone reads it */
+.msg.mrx { background: rgba(192, 57, 43, 0.14); border-left-color: var(--underground); }
 /* the room talking: "Dad joined the lobby" */
 .msg.system {
     background: transparent;

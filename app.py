@@ -797,13 +797,11 @@ def end_game(message):
 @socketio.on('chat')
 def handle_chat(data):
     """A detective talks to the other detectives, and to Mr X only if they
-    tick the box for this message."""
+    tick the box for this message. Mr X may talk back; his words always
+    reach everyone."""
     p = game.player_for_sid(request.sid)
     if not game.started or p is None or not p.active:
         reject('The chat opens once the game starts')
-        return
-    if p.mrx:
-        reject(theme_string('mrx_no_chat'))
         return
     text = str((data or {}).get('text', '')).strip()
     if not text:
@@ -812,7 +810,7 @@ def handle_chat(data):
     if len(text) > CHAT_MAX:
         reject(f'Keep it under {CHAT_MAX} characters')
         return
-    msg = game.add_chat(p, text, (data or {}).get('to_mrx', False))
+    msg = game.add_chat(p, text, True if p.mrx else (data or {}).get('to_mrx', False))
     for r in game.chat_recipients(msg):
         emit('chat', msg, room=r.sid)
 
@@ -831,9 +829,6 @@ def handle_typing(data):
     elif chat == 'game':
         p = game.player_for_sid(request.sid)
         if not game.started or p is None or not p.active:
-            return
-        if p.mrx:
-            reject(theme_string('mrx_no_chat'))
             return
         for r in game.typing_recipients(p):
             emit('typing', {'name': p.name, 'color': p.color, 'chat': 'game'}, room=r.sid)

@@ -147,6 +147,7 @@
                         <div id="dests"></div>
                     </div>
                 </div>
+                <button id="recenterBtn" class="recenter" onclick="recenter()" title="{{ theme.strings.recenter }}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
             </div>
 
             <aside class="side">
@@ -185,6 +186,8 @@
 
         <!-- phones only: one thing at a time, picked along the bottom -->
         <nav id="tabBar" class="tab-bar">
+            <button id="tabLobby" data-tab="lobby" onclick="setTab('lobby')"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="9" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 19c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M15.5 14.5c3 0 6 1.5 6 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>{{ theme.strings.tab_lobby }}</span></button>
+            <button id="tabLobbyChat" data-tab="lobbychat" onclick="setTab('lobbychat')"><svg viewBox="0 0 24 24"><path d="M4 5h16v10H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>{{ theme.strings.tab_chat }}</span><span id="lobbyChatBadge" class="badge"></span></button>
             <button id="tabMove" data-tab="move" class="active" onclick="setTab('move')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>{{ theme.strings.tab_move }}</span></button>
             <button id="tabMap" data-tab="map" onclick="setTab('map')"><svg viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 3v16M15 5v16" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>{{ theme.strings.tab_map }}</span></button>
             <button id="tabTickets" data-tab="tickets" onclick="setTab('tickets')"><svg viewBox="0 0 24 24"><path d="M3 7h18v4a2 2 0 000 4v4H3v-4a2 2 0 000-4z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 7v14" stroke="currentColor" stroke-width="2" stroke-dasharray="2 2"/></svg><span>{{ theme.strings.tab_tickets }}</span></button>
@@ -247,7 +250,8 @@
             document.querySelector('.masthead .tagline').textContent = theme.tagline;
             document.getElementById('gameMap').alt = S.map_alt;
             document.getElementById('usernameInput').placeholder = S.join_placeholder;
-            document.querySelectorAll('#tabBar [data-tab]').forEach(b => { b.querySelector('span').textContent = S['tab_' + b.dataset.tab]; });
+            document.querySelectorAll('#tabBar [data-tab]').forEach(b => { b.querySelector('span').textContent = S[b.dataset.tab === 'lobbychat' ? 'tab_chat' : 'tab_' + b.dataset.tab]; });
+            document.getElementById('recenterBtn').title = S.recenter;
             document.getElementById('hostSheetTitle').textContent = S.host_menu;
             document.getElementById('hostBtn').title = S.host_menu;
             document.getElementById('optTitleDet').textContent = S.detective_tickets;
@@ -406,6 +410,7 @@
             const on = phoneMedia.matches && !TABLE;
             document.body.classList.toggle('phone', on);
             if (!on) { resetView(); toggleHostSheet(false); }   // a window widened back out keeps nothing of the phone's
+            if (on && !document.body.classList.contains('in-game') && !activeTab().startsWith('lobby')) setTab('lobby');
             renderInstallNudge();
             layoutPhone();
         }
@@ -418,17 +423,21 @@
             const b = document.querySelector('.turn-banner');
             const t = document.getElementById('tabBar');
             if (!phoneMode() || !b || !t) return;
+            const vv = window.visualViewport;
+            document.body.style.setProperty('--page-h', Math.round(vv ? vv.height : window.innerHeight) + 'px');
             document.body.style.setProperty('--banner-h', b.offsetHeight + 'px');
             document.body.style.setProperty('--tabbar-h', t.offsetHeight + 'px');
             refitCurrentTab();
         }
         window.addEventListener('resize', layoutPhone);
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', layoutPhone);
 
         function activeTab() { return document.body.dataset.tab || 'move'; }
         function setTab(name) {
             document.body.dataset.tab = name;
             document.querySelectorAll('#tabBar [data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
             if (name === 'chat') openChat();
+            if (name === 'lobbychat') openLobbyChat();
             onTabShown(name);
             layoutPhone();
         }
@@ -524,6 +533,16 @@
             const pts = [...new Set(stops)].map(st => STOPS[st]).filter(Boolean);
             if (!pts.length) { fitWholeView(); return; }
             applyView(fitStops(pts, vw, st, 30));
+        }
+        function recenter() {
+            userPanned = false;
+            if (activeTab() === 'map') fitOnMe(); else refitMove();
+        }
+        function fitOnMe() {
+            const vw = viewportSize(), st = stageSize();
+            const g = myPosition ? STOPS[myPosition] : null;
+            if (!vw.w || !vw.h || !g) { fitWholeView(); return; }
+            applyView(fitStops([g], vw, st, 30));
         }
         function refitCurrentTab() {
             if (!phoneMode()) { resetView(); return; }
@@ -1101,6 +1120,7 @@
             document.getElementById('mapStage').classList.remove('mrx-screen');
             player_index = undefined;
             role = '';
+            setTab('lobby');
             if (lastLobby) renderLobby(lastLobby);
         }
 
@@ -1116,7 +1136,7 @@
             clearMoveControls();
             clearChat();
             unread = 0; renderChatBadge(); mrxLogLength = 0;
-            document.body.classList.remove('has-chat');
+            setTab('lobby');
             document.getElementById('markers').innerHTML = '';
             buildTray();
             buildLedger([]);
@@ -1548,6 +1568,23 @@
         }
         function unreadCount() { return unread; }
 
+        let lobbyUnread = 0;
+        function renderLobbyChatBadge() {
+            const badge = document.getElementById('lobbyChatBadge');
+            if (badge) badge.textContent = lobbyUnread ? String(lobbyUnread) : '';
+        }
+        function noteLobbyIncoming(active) {
+            if (active === 'lobbychat') return;
+            lobbyUnread += 1;
+            renderLobbyChatBadge();
+        }
+        function openLobbyChat() {
+            lobbyUnread = 0;
+            renderLobbyChatBadge();
+            const log = document.getElementById('lobbyChatLog');
+            if (log) log.scrollTop = log.scrollHeight;
+        }
+
         // --------------------------------------------- the suspect's countdown
         // How many moves the suspect can still make before one puts him on the
         // board: 0 means the move about to be made is the reveal, null means no
@@ -1568,17 +1605,12 @@
         function showChatPanel() {
             const panel = document.getElementById('chatPanel');
             const form = document.getElementById('chatForm');
-            if (role === 'mrx') {
-                document.getElementById('chatTitle').textContent = THEME.strings.chat_title_mrx;
-                form.style.display = 'none';
-                const any = !!document.querySelector('#chatLog .msg');
-                panel.style.display = any ? 'block' : 'none';
-                document.body.classList.toggle('has-chat', any);
-            } else {
-                document.getElementById('chatTitle').textContent = THEME.strings.chat_title;
-                form.style.display = 'flex';
-                panel.style.display = 'block';
-            }
+            const mrx = role === 'mrx';
+            document.getElementById('chatTitle').textContent = mrx ? THEME.strings.chat_title_mrx : THEME.strings.chat_title;
+            document.getElementById('chatText').placeholder = mrx ? THEME.strings.chat_placeholder_mrx : THEME.strings.chat_placeholder;
+            document.getElementById('alsoTellLabel').style.display = mrx ? 'none' : '';   // his words are always public
+            form.style.display = 'flex';
+            panel.style.display = 'block';
         }
 
         function appendChat(msg) {
@@ -1586,7 +1618,7 @@
             if (msg.system) { appendSystemLine(log, msg); return; }   // the room talking: everyone sees it
             if (!replayingChat && phoneMode()) noteIncoming(activeTab());
             const row = document.createElement('div');
-            row.className = 'msg ' + (msg.to_mrx ? 'shared' : 'internal');
+            row.className = 'msg ' + (msg.from_mrx ? 'mrx' : msg.to_mrx ? 'shared' : 'internal');
             const who = document.createElement('span');
             who.className = 'who';
             who.style.color = msg.color;
@@ -1603,7 +1635,7 @@
                 tag.textContent = 'a vision';
                 row.appendChild(tag);
             }
-            if (msg.to_mrx && role !== 'mrx') {
+            if (msg.to_mrx && !msg.from_mrx && role !== 'mrx') {
                 const tag = document.createElement('span');
                 tag.className = 'tag';
                 tag.textContent = THEME.strings.seen_by;
@@ -1635,7 +1667,9 @@
             const log = document.getElementById('lobbyChatLog');
             const atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 8;
             log.innerHTML = '';
+            replayingChat = true;
             mergeLocalNotes(messages, localNotes).forEach(appendLobbyChat);
+            replayingChat = false;
             if (atBottom) log.scrollTop = log.scrollHeight;
         }
 
@@ -1855,6 +1889,7 @@
         function appendLobbyChat(msg) {
             const log = document.getElementById('lobbyChatLog');
             if (msg.system) { appendSystemLine(log, msg); return; }
+            if (!replayingChat && phoneMode() && !document.body.classList.contains('in-game')) noteLobbyIncoming(activeTab());
             const row = document.createElement('div');
             row.className = 'msg shared';
             const who = document.createElement('span');
@@ -2003,6 +2038,7 @@
                 myPosition = data.player.position;
                 document.body.classList.add('in-game');
                 document.body.classList.toggle('is-mrx', role === 'mrx');
+                setTab('move');
                 const badge = document.getElementById('youBadge');
                 if (role === 'mrx') {
                     badge.className = 'you mrx';

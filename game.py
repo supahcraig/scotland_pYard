@@ -676,7 +676,7 @@ class Game:
     # ------------------------------------------------------------------- chat
     def add_chat(self, player, text, to_mrx):
         msg = {'n': len(self.chat) + 1, 'from': player.name, 'player_index': player.player_index,
-               'color': player.color, 'text': text, 'to_mrx': bool(to_mrx)}
+               'color': player.color, 'text': text, 'to_mrx': bool(to_mrx), 'from_mrx': bool(player.mrx)}
         self.chat.append(msg)
         return msg
 
@@ -747,7 +747,8 @@ class Game:
         return [p for p in self.players if p.active and (not p.mrx or msg['to_mrx'])]
 
     def typing_recipients(self, player):
-        """Who sees that this detective is typing: the other detectives."""
+        """Who sees that someone is typing: the other detectives. Mr X never
+        learns the detectives are plotting; his own typing shows to them."""
         return [p for p in self.players if p.active and not p.mrx and p is not player]
 
     def finish(self, message):
