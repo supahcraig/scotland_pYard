@@ -56,6 +56,17 @@ class TerraformTest(unittest.TestCase):
         self.assertIn('AmazonSSMManagedInstanceCore', tf)
         self.assertNotIn('key_name', tf)
 
+    def test_a_routine_apply_never_replaces_the_instance(self):
+        # a newer Amazon Linux image or a reordered subnet list must not
+        # rebuild the box under a running game; new images come via -replace
+        main = (DEPLOY / 'main.tf').read_text()
+        self.assertIn('ignore_changes = [ami]', main)
+        self.assertIn('sort(data.aws_subnets.default.ids)[0]', main)
+
+    def test_first_boot_refuses_a_ref_without_the_systemd_capable_server(self):
+        text = (DEPLOY / 'user_data.sh').read_text()
+        self.assertIn('grep -q server_options app.py', text)
+
     @unittest.skipUnless(shutil.which('terraform'), 'terraform not installed')
     def test_terraform_formats_and_validates(self):
         env = dict(os.environ, TF_IN_AUTOMATION='1')

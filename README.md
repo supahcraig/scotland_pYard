@@ -52,6 +52,8 @@ small EC2 instance in `us-east-2` with a fixed public address. The box clones th
 itself on first boot, so no code or credentials leave your laptop; Terraform only builds the
 infrastructure.
 
+The box runs whatever `git_ref` (default `main`) holds on GitHub at the moment it boots, so push first.
+
 ```
 aws sso login --profile sandbox      # or whatever your profile is called
 cd deploy

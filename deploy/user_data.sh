@@ -25,6 +25,12 @@ id -u game >/dev/null 2>&1 || useradd --system --home-dir /opt/scotland_pyard --
 git clone "${repo_url}" /opt/scotland_pyard
 cd /opt/scotland_pyard
 git checkout "${git_ref}"
+# Older code runs Werkzeug with debug on and refuses to start without a
+# terminal, so systemd would restart it forever. Say so plainly instead.
+if ! grep -q server_options app.py; then
+  echo "ERROR: ${git_ref} predates the GAME_DEBUG switch; deploy a ref that includes it" >&2
+  exit 1
+fi
 python3.11 -m venv venv
 ./venv/bin/pip install --no-cache-dir -r requirements.txt
 mkdir -p /var/log/scotland_pyard

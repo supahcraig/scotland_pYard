@@ -85,7 +85,7 @@ locals {
 resource "aws_instance" "game" {
   ami                    = data.aws_ssm_parameter.al2023.value
   instance_type          = var.instance_type
-  subnet_id              = data.aws_subnets.default.ids[0]
+  subnet_id              = sort(data.aws_subnets.default.ids)[0]
   vpc_security_group_ids = [aws_security_group.game.id]
   iam_instance_profile   = aws_iam_instance_profile.game.name
 
@@ -114,6 +114,13 @@ resource "aws_instance" "game" {
     volume_type = "gp3"
     volume_size = 8
     encrypted   = true
+  }
+
+  # Amazon publishes a new image every few weeks. A routine apply (say, to
+  # narrow allowed_cidrs mid-evening) must not rebuild the box under a
+  # running game: a fresh image arrives only through -replace.
+  lifecycle {
+    ignore_changes = [ami]
   }
 
   tags = { Name = var.name }
