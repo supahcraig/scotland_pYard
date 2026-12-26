@@ -148,3 +148,65 @@
     border: 3px dashed #fff;
 }
 .map-stage.replaying .dest { display: none; }
+.map-stage.replaying #directions { display: none; }
+
+/* ------------------------------------------------------------ directions */
+/* "Gus" over stop 163, pointing down at it, in Gus's colour */
+.direction {
+    position: absolute;
+    transform: translate(-50%, calc(-100% - 10px - var(--k, 0) * 30px));
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 5px 3px 9px;
+    background: var(--c, var(--mustard));
+    color: var(--ink);
+    border-radius: 4px;
+    font-family: var(--display);
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+    text-transform: var(--caps);
+    white-space: nowrap;
+    line-height: normal;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
+    z-index: 4;
+}
+.direction::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -7px;
+    border-left: 7px solid transparent;
+    border-right: 7px solid transparent;
+    border-top: 8px solid var(--c, var(--mustard));
+    transform: translateX(-50%);
+}
+.direction .x {
+    background: none;
+    border: 0;
+    color: var(--ink);
+    font-size: 1rem;
+    line-height: 1;
+    padding: 0 3px;
+    cursor: pointer;
+    opacity: 0.75;
+}
+.direction .x:hover { opacity: 1; }
+/* the popup that places one: a title and a button per detective */
+.direct-popup { flex-direction: column; align-items: stretch; gap: 6px; }
+.direct-popup .title {
+    font-family: var(--display);
+    color: var(--mustard);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: var(--caps);
+}
+.direct-popup .names { display: flex; flex-wrap: wrap; gap: 6px; max-width: 260px; }
+.direct-popup .btn.name {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--charcoal);
+    color: var(--cream);
+    border: 1px solid var(--c);
+}

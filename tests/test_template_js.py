@@ -503,3 +503,47 @@ class PhoneKeyboardTest(unittest.TestCase):
         css = (ROOT / 'static' / 'css' / 'phone.css').read_text()
         self.assertEqual(css.count('top: var(--page-top, 0px);'), 2)   # the page and the banner
         self.assertIn('openChat()', re.search(r"chatText\.addEventListener\('focus'.*", src).group(0))
+
+
+@unittest.skipUnless(NODE, 'node not installed')
+class DirectionsClientTest(unittest.TestCase):
+    """Tap a stop when it is not your turn, pick a detective, an arrow with
+    their name sits over the stop on every detective's board."""
+
+    def nearest(self, fx, fy):
+        src = inline_script()
+        stops = {'1': [2, 15], '2': [3, 15], '50': [12, 8]}
+        js = (extract_function(src, 'nearestStop')
+              + f"\nconsole.log(JSON.stringify(nearestStop({fx}, {fy}, {json.dumps(stops)})));")
+        r = subprocess.run([NODE, '-e', js], text=True, capture_output=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout)
+
+    def test_nearest_stop_within_half_a_cell(self):
+        # stop 50 sits at grid (12, 8): left 12/24, top (17-8)/18
+        self.assertEqual(self.nearest(12 / 24, 9 / 18), 50)
+        self.assertEqual(self.nearest(12.3 / 24, 9.2 / 18), 50)
+        self.assertIsNone(self.nearest(13.5 / 24, 9 / 18))          # a cell and a half away
+        self.assertEqual(self.nearest(2.4 / 24, 2 / 18), 1)        # the closer of two neighbours
+
+    def test_board_wiring(self):
+        page = (ROOT / 'templates' / 'index.html').read_text()
+        self.assertIn('<div id="directions"></div>', page)
+        src = inline_script()
+        self.assertIn("socket.on('directions'", src)
+        click = extract_function(src, 'onStageClick')
+        self.assertIn("role === 'mrx'", click)
+        self.assertIn('legalMoves.length', click)
+        self.assertIn("closest('.dest, .picker, .direction, .direct-popup')", click)
+        render = extract_function(src, 'renderDirections')
+        self.assertIn('hiddenDirections', render)
+        self.assertIn("'cancel_direction'", render)
+        popup = extract_function(src, 'showDirectPopup')
+        self.assertIn("'direct'", popup)
+        self.assertIn('target_index: Number(i)', popup)        # the seat index is the key, not a field
+        self.assertIn('direct_title', popup)
+        self.assertIn('directions = []', extract_function(src, 'resetBoard'))
+        css = (ROOT / 'static' / 'css' / 'map.css').read_text()
+        self.assertIn('.map-stage.replaying #directions', css)
+        phone = (ROOT / 'static' / 'css' / 'phone.css').read_text()
+        self.assertIn('body.phone .direction', phone)

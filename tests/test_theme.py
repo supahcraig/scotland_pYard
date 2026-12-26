@@ -12,7 +12,7 @@ class ThemeFilesTest(unittest.TestCase):
                 'take_host', 'make_host', 'host_still_here', 'not_seated', 'target_offline', 'skipped_by_host',
                 'kicked_by_host', 'kicked_tag', 'win_kicked_mrx', 'win_no_detectives', 'cannot_kick_self',
                 'reconnecting', 'removed_notice', 'table_scan', 'table_waiting',
-                'tab_move', 'tab_map', 'win_boxed_in', 'tab_lobby', 'chat_placeholder_mrx', 'recenter', 'tab_tickets', 'tab_log', 'tab_chat', 'reveal_in', 'reveal_in_one', 'reveal_now',
+                'tab_move', 'tab_map', 'direct_title', 'direction_line', 'direction_hide', 'direction_cancel', 'mrx_no_direct', 'win_boxed_in', 'tab_lobby', 'chat_placeholder_mrx', 'recenter', 'tab_tickets', 'tab_log', 'tab_chat', 'reveal_in', 'reveal_in_one', 'reveal_now',
                 'install_nudge', 'install_nudge_local', 'host_menu', 'game_over_phone_hint']
         for tid in ('scotland_yard', 'psych'):
             missing = [k for k in keys if k not in THEMES[tid]['strings']]

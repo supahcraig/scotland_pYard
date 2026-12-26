@@ -252,6 +252,16 @@ body.phone.in-game[data-tab="map"] .recenter {
 }
 body.phone .recenter svg { width: 24px; height: 24px; }
 
+/* directions: finger-sized, counter-scaled like the picker */
+body.phone .direction {
+    transform: translate(-50%, calc(-100% - 10px - var(--k, 0) * 34px)) scale(var(--inv, 1));
+    transform-origin: 50% calc(100% + 10px);
+    font-size: 0.9rem;
+    padding: 6px 7px 6px 11px;
+}
+body.phone .direction .x { font-size: 1.3rem; padding: 0 6px; }
+body.phone .direct-popup .btn.name { padding: 10px 12px; font-size: 0.95rem; }
+
 /* the suspect's phone is in his hand: nothing to hide on hover */
 body.phone .map-stage.mrx-screen .marker.mrx,
 body.phone .map-stage.mrx-screen .dest,

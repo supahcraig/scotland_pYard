@@ -145,6 +145,7 @@
                         <svg id="trails" class="trails" viewBox="0 0 24 18" preserveAspectRatio="none"></svg>
                         <div id="markers"></div>
                         <div id="dests"></div>
+                        <div id="directions"></div>
                     </div>
                 </div>
                 <button id="recenterBtn" class="recenter" onclick="recenter()" title="{{ theme.strings.recenter }}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
@@ -1146,6 +1147,10 @@
             lastPositions = null;
             legalMoves = [];
             players = {};
+            directions = [];
+            hiddenDirections.clear();
+            closeDirectPopup();
+            renderDirections();
             clearMoveControls();
             clearChat();
             unread = 0; renderChatBadge(); mrxLogLength = 0;
@@ -1399,6 +1404,100 @@
         function closePicker() {
             const old = document.getElementById('picker');
             if (old) old.remove();
+        }
+
+        // -------------------------------------------------------- directions
+        // A detective who is not moving taps a stop and picks a detective: an
+        // arrow with that name sits over the stop on every detective's board.
+        // The suspect never sees any of it.
+        let directions = [];
+        const hiddenDirections = new Set();   // ids this device has x'd off its own map
+
+        // The stop within about half a grid cell of a point on the stage
+        // (fractions of its width and height), or null.
+        function nearestStop(fx, fy, stops) {
+            const gx = fx * 24, gy = 17 - fy * 18;
+            let best = null, bestD = 0.6;
+            Object.keys(stops).forEach(id => {
+                const d = Math.hypot(stops[id][0] - gx, stops[id][1] - gy);
+                if (d <= bestD) { bestD = d; best = Number(id); }
+            });
+            return best;
+        }
+
+        function onStageClick(ev) {
+            if (ev.target.closest('.dest, .picker, .direction, .direct-popup')) return;
+            closeDirectPopup();
+            if (role === 'mrx' || gameFinished || legalMoves.length) return;    // on your turn, taps are moves
+            if (!document.body.classList.contains('in-game') || !lastPositions) return;
+            const r = document.getElementById('mapStage').getBoundingClientRect();
+            const stop = nearestStop((ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height, STOPS);
+            if (stop) showDirectPopup(stop);
+        }
+
+        function showDirectPopup(stop) {
+            closeDirectPopup();
+            const pop = document.createElement('div');
+            pop.className = 'picker direct-popup';
+            pop.id = 'directPopup';
+            const title = document.createElement('div');
+            title.className = 'title';
+            title.textContent = THEME.strings.direct_title.replace('{stop}', stop);
+            pop.appendChild(title);
+            const names = document.createElement('div');
+            names.className = 'names';
+            Object.keys(players).forEach(i => {          // players is keyed by seat index
+                const p = players[i];
+                if (p.mrx || p.active === false) return;
+                const b = document.createElement('button');
+                b.className = 'btn name';
+                b.style.setProperty('--c', p.color);
+                b.appendChild(avatar(p, 'md'));
+                b.appendChild(document.createTextNode(p.name));
+                b.onclick = ev => { ev.stopPropagation(); socket.emit('direct', { target_index: Number(i), stop: stop }); closeDirectPopup(); };
+                names.appendChild(b);
+            });
+            pop.appendChild(names);
+            pop.onclick = ev => ev.stopPropagation();
+            if (placeAt(pop, stop)) document.getElementById('directions').appendChild(pop);
+        }
+        function closeDirectPopup() {
+            const old = document.getElementById('directPopup');
+            if (old) old.remove();
+        }
+
+        function renderDirections() {
+            const layer = document.getElementById('directions');
+            layer.querySelectorAll('.direction').forEach(e => e.remove());
+            if (role === 'mrx') return;
+            const perStop = {};
+            directions.forEach(d => {
+                if (hiddenDirections.has(d.id)) return;
+                const target = players[d.to], from = players[d.from];
+                if (!target) return;
+                const tag = document.createElement('div');
+                tag.className = 'direction';
+                tag.style.setProperty('--c', target.color);
+                tag.style.setProperty('--k', String(perStop[d.stop] = (perStop[d.stop] || 0) + 1) - 1);
+                tag.title = (from ? from.name + ' → ' : '') + target.name + ': ' + d.stop;
+                const name = document.createElement('span');
+                name.className = 'name';
+                name.textContent = target.name;
+                tag.appendChild(name);
+                const mine = d.from === player_index;
+                const x = document.createElement('button');
+                x.className = 'x';
+                x.textContent = '×';
+                x.title = mine ? THEME.strings.direction_cancel : THEME.strings.direction_hide;
+                x.onclick = ev => {
+                    ev.stopPropagation();
+                    if (mine) socket.emit('cancel_direction', { id: d.id });
+                    else { hiddenDirections.add(d.id); renderDirections(); }
+                };
+                tag.appendChild(x);
+                tag.onclick = ev => ev.stopPropagation();
+                if (placeAt(tag, d.stop)) layer.appendChild(tag);
+            });
         }
 
         function addMovesButtons(moves) {
@@ -1981,6 +2080,7 @@
             const chatText = document.getElementById('chatText');
             chatText.addEventListener('focus', () => { document.body.classList.add('typing-chat'); layoutPhone(); openChat(); setTimeout(() => { layoutPhone(); openChat(); }, 350); });
             chatText.addEventListener('blur', () => { document.body.classList.remove('typing-chat'); layoutPhone(); });
+            document.getElementById('mapStage').addEventListener('click', onStageClick);
             keepKeyboardUp(document.getElementById('chatForm'));
             keepKeyboardUp(document.getElementById('lobbyChatForm'));
             setupViewportGestures();
@@ -2023,6 +2123,11 @@
             });
             socket.on('chat', appendChat);
             socket.on('chat', showChatPanel);
+
+            socket.on('directions', function(data) {
+                directions = data.list || [];
+                renderDirections();
+            });
 
             socket.on('chat_history', function(data) {
                 document.getElementById('chatLog').innerHTML = '';
@@ -2082,6 +2187,7 @@
                 enterTableGame(data);
                 markTurnColumn();
                 if (!gameFinished) renderMarkers();
+                renderDirections();          // the names may have arrived after the arrows
                 showWaitingFor(data.waiting_for);
                 showHostTools();
             });
