@@ -619,6 +619,8 @@ def send_game_state(p):
     emit('update_map', {'mrx_move_log': game.public_move_log()}, room=p.sid)
     send_positions(room=p.sid)
     emit('chat_history', {'messages': game.chat_for(p)}, room=p.sid)
+    if not p.mrx:
+        emit('directions', {'list': game.directions}, room=p.sid)
     if game.finished:
         emit('game_over', game.replay_payload(), room=p.sid)
     else:
@@ -764,6 +766,8 @@ def handle_move(move):
 
     # send the updated ticket inventory to the page
     update_tickets()
+    if game.drop_directions_for(current_player):
+        send_directions()
 
     # fire the event to tell the page to reload the new image
     emit('update_map', {'mrx_move_log': game.public_move_log()}, broadcast=True)
@@ -819,6 +823,45 @@ def handle_chat(data):
     msg = game.add_chat(p, text, True if p.mrx else (data or {}).get('to_mrx', False))
     for r in game.chat_recipients(msg):
         emit('chat', msg, room=r.sid)
+
+
+def send_directions():
+    """Every active detective sees the same arrows; the suspect sees none."""
+    for p in game.detectives():
+        emit('directions', {'list': game.directions}, room=p.sid)
+
+
+@socketio.on('direct')
+def handle_direct(data):
+    """A detective points a detective at a stop. The arrow goes to every
+    detective's board, a line to their chat, and nothing to Mr X."""
+    p = game.player_for_sid(request.sid)
+    if not game.started or game.finished or p is None or not p.active:
+        reject('There is no game to direct in')
+        return
+    if p.mrx:
+        reject(theme_string('mrx_no_direct'))
+        return
+    data = data or {}
+    d = game.add_direction(p, data.get('target_index'), data.get('stop'))
+    if d is None:
+        reject('That is not a detective, or not a stop')
+        return
+    target = game.players[d['to']]
+    msg = game.add_detective_line(p.name, p.color, theme_string('direction_line', director=p.name,
+                                                                 target=target.name, stop=d['stop']))
+    for r in game.chat_recipients(msg):
+        emit('chat', msg, room=r.sid)
+    send_directions()
+
+
+@socketio.on('cancel_direction')
+def handle_cancel_direction(data):
+    p = game.player_for_sid(request.sid)
+    if p is None or not game.cancel_direction(p, (data or {}).get('id')):
+        reject('Only whoever placed a direction can cancel it')
+        return
+    send_directions()
 
 
 @socketio.on('typing')

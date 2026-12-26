@@ -42,6 +42,8 @@
     "win_caught": "Mr. X has been apprehended!",
     "win_escaped": "Mr. X has eluded the authorities!",
     "win_boxed_in": "Mr. X is boxed in at stop {stop} with no way out. The detectives win!",
+    "direction_line": "{director} → {target}: stop {stop}",
+    "mrx_no_direct": "Mr X does not direct the detectives",
     "nobody_mrx": "Nobody has claimed Mr X yet",
     "mrx_offline": "Mr X ({name}) is offline",
     "need_detective": "Need at least one detective",

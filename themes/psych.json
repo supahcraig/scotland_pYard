@@ -56,6 +56,8 @@
     "win_caught": "The suspect has been apprehended!",
     "win_escaped": "The suspect has eluded the SBPD!",
     "win_boxed_in": "The suspect is cornered at stop {stop} with nowhere to run. The SBPD wins!",
+    "direction_line": "{director} → {target}: stop {stop}",
+    "mrx_no_direct": "the suspect does not direct the sbpd",
     "nobody_mrx": "Nobody has claimed the suspect yet",
     "mrx_offline": "The suspect ({name}) is offline",
     "need_detective": "Need at least one detective",

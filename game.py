@@ -173,6 +173,8 @@ class Game:
 
         # Detectives' chat. Mr X only ever sees messages flagged to_mrx.
         self.chat = []
+        self.directions = []         # detectives pointing detectives at stops: {id, from, to, stop}
+        self._direction_seq = 0
         # Shawn's Gift: round starts (0 = the start of the game) on which a
         # vision lands in the detectives' chat, and how many have begun
         self.vision_rounds = []
@@ -679,6 +681,48 @@ class Game:
                'color': player.color, 'text': text, 'to_mrx': bool(to_mrx), 'from_mrx': bool(player.mrx)}
         self.chat.append(msg)
         return msg
+
+    def add_detective_line(self, name, color, text):
+        """A system line for the detectives only ('Dana → Sam: stop 163').
+        Not marked to_mrx, so Mr X's filter never lets it through."""
+        msg = {'n': len(self.chat) + 1, 'system': True, 'name': name, 'color': color,
+               'text': text, 'to_mrx': False}
+        self.chat.append(msg)
+        return msg
+
+    # ------------------------------------------------------------- directions
+    def add_direction(self, director, target_index, stop):
+        """A detective points a detective (themselves included) at a stop.
+        One arrow per director and target: a new one replaces the old.
+        Returns the direction, or None if the suspect is on either end or
+        the stop is not on the board."""
+        if director.mrx or not isinstance(target_index, int) or not 0 <= target_index < len(self.players):
+            return None
+        target = self.players[target_index]
+        if target.mrx or stop not in self.G:
+            return None
+        self.directions = [d for d in self.directions
+                           if not (d['from'] == director.player_index and d['to'] == target_index)]
+        self._direction_seq += 1
+        d = {'id': self._direction_seq, 'from': director.player_index, 'to': target_index, 'stop': stop}
+        self.directions.append(d)
+        return d
+
+    def cancel_direction(self, director, direction_id):
+        """Only the one who pointed may take the arrow down."""
+        before = len(self.directions)
+        self.directions = [d for d in self.directions
+                           if not (d['id'] == direction_id and d['from'] == director.player_index)]
+        return len(self.directions) < before
+
+    def drop_directions_for(self, player):
+        """The directed detective moved: every arrow on them comes down."""
+        before = len(self.directions)
+        self.directions = [d for d in self.directions if d['to'] != player.player_index]
+        return len(self.directions) < before
+
+    def detectives(self):
+        return [p for p in self.players if p.active and not p.mrx]
 
     def add_lobby_chat(self, sid, text):
         entry = self._lobby_entry(sid)
