@@ -121,6 +121,9 @@
     border-bottom: 1px solid var(--mustard);
     transform: translateX(-50%) rotate(45deg);
 }
+/* flipped below a stop in the top row: the arrow points up */
+.picker.below { transform: translate(-50%, 18px); }
+.picker.below::after { bottom: auto; top: -6px; transform: translateX(-50%) rotate(225deg); }
 .picker .btn { margin: 0; padding: 6px 12px; font-size: 0.8rem; }
 
 /* -------------------------------------------------------------- replay */

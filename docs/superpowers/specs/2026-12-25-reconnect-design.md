@@ -10,7 +10,9 @@
 
 **The change.**
 - Server: `SocketIO(app, ping_interval=5, ping_timeout=5)`; a `link_check` event that acks `True`.
-- Client: socket.io 4.8.1 served from `static/js/`, connected with `transports: ['websocket', 'polling']`, `tryAllTransports: true`, `reconnectionDelay: 250`, `reconnectionDelayMax: 1000`. A `checkLink()` runs on `visibilitychange` (visible), `pageshow` and `online`: if the socket is disconnected it calls `connect()`; otherwise it emits `link_check` and, without an ack within one second, disconnects and reconnects.
+- Client: socket.io 4.8.1 served from `static/js/`, connected with `reconnectionDelay: 250`, `reconnectionDelayMax: 1000`. A `checkLink()` runs on `visibilitychange` (visible), `pageshow` and `online`: if the socket is disconnected it calls `connect()`; otherwise it emits `link_check` and, without an ack within one second, disconnects and reconnects.
 - README: one sentence under "Phones, dropped connections and the host".
+
+**Ruled out while building.** Websocket-first: with a direct websocket connection python-engineio's threading driver never calls `start_response`, so Werkzeug logs `write() before start_response` on every disconnect. The default polling handshake with upgrade costs one extra round trip on the LAN and is clean.
 
 **Left to the builder.** Exact placement of `checkLink` in the page; the structural tests that pin the options.

@@ -36,8 +36,10 @@ class ReconnectClientTest(unittest.TestCase):
         m = re.search(r"socket = io\((.*?)\);", src, re.S)
         self.assertIsNotNone(m, 'the page connects with io(url, options)')
         opts = m.group(1)
-        self.assertIn("transports: ['websocket', 'polling']", opts)
-        self.assertIn('tryAllTransports: true', opts)
+        # polling first, then the upgrade: a direct websocket connection makes
+        # the dev server print a traceback on every disconnect (engineio's
+        # threading driver skips start_response on that path)
+        self.assertNotIn('transports', opts)
         self.assertIn('reconnectionDelay: 250', opts)
         self.assertIn('reconnectionDelayMax: 1000', opts)
 

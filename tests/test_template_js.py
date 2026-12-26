@@ -569,3 +569,21 @@ class DirectionsClientTest(unittest.TestCase):
         src = inline_script()
         chat = extract_function(src, 'appendChat')
         self.assertIn('msg.direction', chat)
+
+
+class PickerAtTheEdgeTest(unittest.TestCase):
+    """A picker (or the direct popup) over a stop in the top row would open
+    off the top of the screen: it flips below the stop instead."""
+
+    def test_picker_flips_below_when_clipped(self):
+        src = inline_script()
+        flip = extract_function(src, 'flipIfClipped')
+        self.assertIn("getElementById('mapViewport').getBoundingClientRect()", flip)
+        self.assertIn("classList.add('below')", flip)
+        self.assertIn('flipIfClipped(picker)', extract_function(src, 'showPicker'))
+        self.assertIn('flipIfClipped(pop)', extract_function(src, 'showDirectPopup'))
+        css = (ROOT / 'static' / 'css' / 'map.css').read_text()
+        self.assertIn('.picker.below {', css)
+        self.assertIn('.picker.below::after {', css)
+        phone = (ROOT / 'static' / 'css' / 'phone.css').read_text()
+        self.assertIn('body.phone .picker.below {', phone)

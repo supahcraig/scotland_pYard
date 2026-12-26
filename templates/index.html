@@ -1340,6 +1340,14 @@
             return true;
         }
 
+        // A picker opens above its stop. Over the top row that is off the
+        // screen (a phone clips the map to its viewport), so once it is in
+        // the page, measure it and flip it below the stop if it is cut off.
+        function flipIfClipped(el) {
+            const vp = document.getElementById('mapViewport').getBoundingClientRect();
+            if (el.getBoundingClientRect().top < vp.top) el.classList.add('below');
+        }
+
         function renderMarkers() {
             const layer = document.getElementById('markers');
             layer.innerHTML = '';
@@ -1411,7 +1419,7 @@
                 picker.appendChild(b);
             });
             picker.onclick = (ev) => ev.stopPropagation();
-            if (placeAt(picker, stop)) document.getElementById('dests').appendChild(picker);
+            if (placeAt(picker, stop)) { document.getElementById('dests').appendChild(picker); flipIfClipped(picker); }
         }
 
         function closePicker() {
@@ -1482,7 +1490,7 @@
             });
             pop.appendChild(names);
             pop.onclick = ev => ev.stopPropagation();
-            if (placeAt(pop, stop)) document.getElementById('directions').appendChild(pop);
+            if (placeAt(pop, stop)) { document.getElementById('directions').appendChild(pop); flipIfClipped(pop); }
         }
         function closeDirectPopup() {
             if (directTimer !== null) { clearTimeout(directTimer); directTimer = null; }
@@ -2085,8 +2093,8 @@
             optionInputs().forEach(input => input.addEventListener('change', sendOptions));
 
             socket = io(`http://${window.location.hostname}:${window.location.port}`, {
-                transports: ['websocket', 'polling'],    // skip the polling handshake on the LAN
-                tryAllTransports: true,                  // but fall back if a browser refuses websockets
+                // polling first, then the websocket upgrade (the default): a direct
+                // websocket makes the dev server log a traceback on every disconnect
                 reconnectionDelay: 250,
                 reconnectionDelayMax: 1000,
             });

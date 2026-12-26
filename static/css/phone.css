@@ -229,6 +229,10 @@ body.phone .picker {
     transform: translate(-50%, calc(-100% - 18px)) scale(var(--inv, 1));
     transform-origin: 50% calc(100% + 18px);
 }
+body.phone .picker.below {
+    transform: translate(-50%, 18px) scale(var(--inv, 1));
+    transform-origin: 50% -18px;
+}
 body.phone .picker .btn { padding: 10px 14px; font-size: 0.9rem; }
 body.phone[data-tab="map"] #dests { display: none; }   /* the map tab is for looking, the move tab for moving */
 
