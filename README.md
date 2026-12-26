@@ -45,6 +45,44 @@ Optional environment variables:
   that too.  Useful inside Docker, where the detected IP is the container's rather than the host's:
   `docker run -d -p 5000:5000 -e GAME_HOST=scotlandyard scotland-pyard`
 
+### Running it on AWS
+
+For a game night away from the home network, `deploy/` holds Terraform that runs the game on one
+small EC2 instance in `us-east-2` with a fixed public address. The box clones this public repository
+itself on first boot, so no code or credentials leave your laptop; Terraform only builds the
+infrastructure.
+
+```
+aws sso login --profile sandbox      # or whatever your profile is called
+cd deploy
+cp terraform.tfvars.example terraform.tfvars   # set alert_email, and narrow allowed_cidrs if you like
+AWS_PROFILE=sandbox terraform init
+AWS_PROFILE=sandbox terraform apply
+```
+
+`apply` prints the `url`; the game is answering about two minutes after it finishes. Point a TV at
+`<url>/table` and the phones at the QR code as usual. What you get, and why it is safe to leave open:
+
+- A `t3.micro` by default (`instance_type`; `t3.nano` is enough too, the server idles at 50 MB) on
+  Amazon Linux 2023 with standard CPU credits, an encrypted disk and IMDSv2 only.
+- A security group that opens only the game port (`game_port`, default 80) to `allowed_cidrs`
+  (everyone by default). No SSH. If you ever need a shell: `aws ssm start-session --target <instance_id>`.
+- An instance role that can talk to Systems Manager and nothing else, so even a compromised box cannot
+  create AWS resources. The app runs as an unprivileged user with the debugger off, and security
+  updates apply themselves.
+- With `alert_email` set: a monthly budget (`monthly_budget_usd`, default 15) that emails you at 80%
+  actual and 100% forecast, and an alarm if more than 5 GB an hour leaves the box. Confirm the SNS
+  subscription email once.
+
+Day to day:
+
+- **New code**: push to GitHub, then `./redeploy.sh` (or `./redeploy.sh <branch-or-commit>`) pulls
+  it onto the running box and restarts the game over Systems Manager. Or rebuild the box from the
+  branch tip with `terraform apply -replace=aws_instance.game`; the address stays.
+- **Between game nights**: `./power.sh stop`. A stopped instance costs only its address, about $3.60
+  a month; running, the whole thing is roughly $10. `./power.sh start` brings it back at the same URL.
+- **Done with it**: `terraform destroy` removes everything, address included.
+
 ### Themes
 
 Before anyone joins, the join screen offers a choice of skin: **Psychland Yard** (the default) or **Scotland Yard**. The first join locks it for the game; every connected page re-skins at once. New game and Reset both keep the theme, and because Reset empties the lobby the buttons come back then.

@@ -66,3 +66,13 @@ class TerraformTest(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
         r = subprocess.run(['terraform', 'validate'], cwd=DEPLOY, capture_output=True, text=True, env=env)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+
+class ReadmeTest(unittest.TestCase):
+    def test_readme_covers_the_aws_run(self):
+        text = (ROOT / 'README.md').read_text()
+        start = text.find('### Running it on AWS')
+        self.assertGreater(start, 0)
+        section = text[start:text.find('\n### ', start + 1)]
+        for phrase in ('aws sso login', 'terraform apply', 'redeploy.sh', 'power.sh', 'terraform destroy', 'alert_email'):
+            self.assertIn(phrase, section)
