@@ -65,7 +65,7 @@ Add it to the home screen for a full-screen game: on an iPhone, Share → *Add t
 
 The game never acts on a player's behalf. A phone that locks, sleeps or dies drops its connection, and nothing happens to the seat: not in the lobby, not mid-game, not at the start. When the player to move is offline the banner on every screen says `Waiting for … to reconnect` and the game waits. Only a real absence is announced in chat, after a minute.
 
-- **Same phone back:** the page reconnects and the seat is restored automatically, with position, tickets and chat.
+- **Same phone back:** the page reconnects and the seat is restored automatically, with position, tickets and chat. A phone that wakes from its lock screen checks its link at once and is back within a couple of seconds; a seat that has really gone quiet shows as offline after about ten.
 - **Different phone:** pick your own name from the join list (offline seats are marked) and the seat moves to the new device; the old one is told. Nobody has to approve it.
 - **The host is a person, not a connection.** The first to join holds the controls and keeps them through any lock screen. If the host has been gone a full minute, anyone can press *Take the controls* on the host's row; the host can also hand them over at any time with *Make host*. The controls never move on their own.
 - **Skip and kick are the host's only tools.** *Skip turn* in the banner passes over the player to move. *Remove* takes a player out of the game: before the start the seat simply goes; mid-game a detective's piece stays where it stood, greyed, and still blocks that stop. Removing the suspect ends the game for the detectives; removing the last detective ends it for the suspect.

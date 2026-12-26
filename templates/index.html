@@ -197,7 +197,7 @@
         </nav>
     </main>
 
-    <script src="https://cdn.socket.io/4.1.3/socket.io.min.js"></script>
+    <script src="{{ url_for('static', filename='js/socket.io.min.js') }}"></script>
     <!-- qrcode-generator by Kazuhiko Arase, MIT licence; served locally so the LAN game needs nothing else -->
     <script src="{{ url_for('static', filename='js/qrcode.min.js') }}"></script>
     <script>
@@ -445,6 +445,18 @@
                 el.addEventListener('pointerdown', ev => ev.preventDefault());
                 el.addEventListener('mousedown', ev => ev.preventDefault());   // the focus change rides on mousedown
             });
+        }
+
+        // A phone that wakes from its lock screen may hold a dead socket it still
+        // believes in; left alone it finds out at the next missed ping. Ask the
+        // server now, and reconnect at once if no answer comes.
+        let linkCheckTimer = null;
+        function checkLink() {
+            if (!socket) return;
+            if (!socket.connected) { socket.connect(); return; }
+            if (linkCheckTimer) return;
+            linkCheckTimer = setTimeout(() => { linkCheckTimer = null; socket.disconnect(); socket.connect(); }, 1000);
+            socket.emit('link_check', {}, () => { clearTimeout(linkCheckTimer); linkCheckTimer = null; });
         }
 
         function activeTab() { return document.body.dataset.tab || 'move'; }
@@ -2072,7 +2084,15 @@
             document.addEventListener('click', closePicker);
             optionInputs().forEach(input => input.addEventListener('change', sendOptions));
 
-            socket = io.connect(`http://${window.location.hostname}:${window.location.port}`);
+            socket = io(`http://${window.location.hostname}:${window.location.port}`, {
+                transports: ['websocket', 'polling'],    // skip the polling handshake on the LAN
+                tryAllTransports: true,                  // but fall back if a browser refuses websockets
+                reconnectionDelay: 250,
+                reconnectionDelayMax: 1000,
+            });
+            document.addEventListener('visibilitychange', () => { if (!document.hidden) checkLink(); });
+            window.addEventListener('pageshow', checkLink);
+            window.addEventListener('online', checkLink);
 
             socket.on('disconnect', () => {
                 // the phone slept or the network blinked; the seat is safe, say so quietly

@@ -8,7 +8,10 @@ from flask_socketio import SocketIO, emit
 from game import Game
 
 app = Flask(__name__)
-socketio = SocketIO(app)
+# A phone that locks drops its link without a word. Ping every 5 s and give
+# up after 5 more, so a dead seat shows as offline in about ten seconds
+# instead of the library's forty-five.
+socketio = SocketIO(app, ping_interval=5, ping_timeout=5)
 
 game = Game()
 
@@ -312,6 +315,13 @@ def handle_join_lobby(data):
     system_line(entry, 'joined the lobby')
     if entry['color'] != data['color'].lower():
         emit('color_adjusted', {'color': entry['color']}, room=request.sid)
+
+
+@socketio.on('link_check')
+def handle_link_check(_=None):
+    """A page that just woke asks whether its link is still good. The ack
+    is the answer; no ack within a second and the page reconnects."""
+    return True
 
 
 @socketio.on('rejoin')
