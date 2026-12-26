@@ -475,3 +475,31 @@ console.log(JSON.stringify(out));""")
         self.assertIn('visualViewport', extract_function(src, 'layoutPhone'))
         css = (ROOT / 'static' / 'css' / 'phone.css').read_text()
         self.assertIn('var(--page-h', css)
+
+
+@unittest.skipUnless(NODE, 'node not installed')
+class PhoneKeyboardTest(unittest.TestCase):
+    """Typing in the chat on a phone: the form stays in view above the
+    keyboard, and one tap sends."""
+
+    def test_return_key_sends(self):
+        page = (ROOT / 'templates' / 'index.html').read_text()
+        self.assertEqual(page.count('enterkeyhint="send"'), 2)      # the game chat and the lobby chat
+
+    def test_send_button_does_not_drop_the_keyboard(self):
+        src = inline_script()
+        keep = extract_function(src, 'keepKeyboardUp')
+        self.assertIn("'pointerdown'", keep)
+        self.assertIn('preventDefault()', keep)
+        self.assertIn("keepKeyboardUp(document.getElementById('chatForm'))", src)
+        self.assertIn("keepKeyboardUp(document.getElementById('lobbyChatForm'))", src)
+
+    def test_page_follows_the_visual_viewport_offset(self):
+        src = inline_script()
+        layout = extract_function(src, 'layoutPhone')
+        self.assertIn("'--page-top'", layout)
+        self.assertIn('offsetTop', layout)
+        self.assertIn("window.visualViewport.addEventListener('scroll', layoutPhone)", src)
+        css = (ROOT / 'static' / 'css' / 'phone.css').read_text()
+        self.assertEqual(css.count('top: var(--page-top, 0px);'), 2)   # the page and the banner
+        self.assertIn('openChat()', re.search(r"chatText\.addEventListener\('focus'.*", src).group(0))

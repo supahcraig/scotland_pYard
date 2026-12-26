@@ -54,7 +54,7 @@ body.phone.in-game .masthead { display: none; }
 body.phone.in-game .install-nudge { display: none !important; }
 body.phone.in-game .page {
     position: fixed;           /* nothing above or below can push the board under the bars */
-    top: 0;
+    top: var(--page-top, 0px);
     left: 0;
     right: 0;
     padding: 0;
@@ -70,7 +70,7 @@ body.phone.in-game .game-view {
 /* the banner: round · who · host · you, with the hint beneath */
 body.phone .turn-banner {
     position: fixed;
-    top: 0;
+    top: var(--page-top, 0px);
     left: 0;
     right: 0;
     z-index: 5;

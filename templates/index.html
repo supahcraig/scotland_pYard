@@ -110,7 +110,7 @@
                 <div id="lobbyChatLog" class="chat-log open"></div>
                 <div id="lobbyTyping" class="typing"></div>
                 <form id="lobbyChatForm" class="chat-form" onsubmit="sendLobbyChat(event)">
-                    <input type="text" id="lobbyChatText" class="sy-input" maxlength="280" placeholder="Say something to everyone" autocomplete="off">
+                    <input type="text" id="lobbyChatText" class="sy-input" maxlength="280" placeholder="Say something to everyone" autocomplete="off" enterkeyhint="send">
                     <button class="sy-btn small" type="submit">Send</button>
                 </form>
             </div>
@@ -176,7 +176,7 @@
                     <div id="chatLog" class="chat-log"></div>
                     <div id="chatTyping" class="typing"></div>
                     <form id="chatForm" class="chat-form" onsubmit="sendChat(event)">
-                        <input type="text" id="chatText" class="sy-input" maxlength="280" placeholder="{{ theme.strings.chat_placeholder }}" autocomplete="off">
+                        <input type="text" id="chatText" class="sy-input" maxlength="280" placeholder="{{ theme.strings.chat_placeholder }}" autocomplete="off" enterkeyhint="send">
                         <label class="chat-mrx" id="alsoTellLabel" title="{{ theme.strings.also_tell_title }}"><input type="checkbox" id="chatToMrx"> <span id="alsoTellText">{{ theme.strings.also_tell }}</span></label>
                         <button class="sy-btn small" type="submit">Send</button>
                     </form>
@@ -425,12 +425,25 @@
             if (!phoneMode() || !b || !t) return;
             const vv = window.visualViewport;
             document.body.style.setProperty('--page-h', Math.round(vv ? vv.height : window.innerHeight) + 'px');
+            document.body.style.setProperty('--page-top', Math.round(vv ? vv.offsetTop : 0) + 'px');   // iOS scrolls the page for the keyboard
             document.body.style.setProperty('--banner-h', b.offsetHeight + 'px');
             document.body.style.setProperty('--tabbar-h', t.offsetHeight + 'px');
             refitCurrentTab();
         }
         window.addEventListener('resize', layoutPhone);
-        if (window.visualViewport) window.visualViewport.addEventListener('resize', layoutPhone);
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', layoutPhone);
+            window.visualViewport.addEventListener('scroll', layoutPhone);
+        }
+
+        // Tapping Send (or the tick box) must not take focus off the text box:
+        // on a phone that drops the keyboard, shifts the layout and the tap is
+        // lost. The click still fires; the keyboard stays up for the next line.
+        function keepKeyboardUp(form) {
+            form.querySelectorAll('button, label').forEach(el => {
+                el.addEventListener('pointerdown', ev => ev.preventDefault());
+            });
+        }
 
         function activeTab() { return document.body.dataset.tab || 'move'; }
         function setTab(name) {
@@ -1966,8 +1979,10 @@
 
             socket.on('lobby_updated', renderLobby);
             const chatText = document.getElementById('chatText');
-            chatText.addEventListener('focus', () => { document.body.classList.add('typing-chat'); layoutPhone(); });
+            chatText.addEventListener('focus', () => { document.body.classList.add('typing-chat'); layoutPhone(); openChat(); setTimeout(() => { layoutPhone(); openChat(); }, 350); });
             chatText.addEventListener('blur', () => { document.body.classList.remove('typing-chat'); layoutPhone(); });
+            keepKeyboardUp(document.getElementById('chatForm'));
+            keepKeyboardUp(document.getElementById('lobbyChatForm'));
             setupViewportGestures();
             applyPhoneMode();
 
