@@ -893,6 +893,16 @@ def handle_typing(data):
 
 
 
+def server_options(env=None):
+    """How to run the server. GAME_DEBUG=1 turns on Werkzeug's reloader and
+    its remote debugger, for development on a laptop. Off (the default) the
+    debugger is unreachable and Flask-SocketIO is told it may run Werkzeug
+    without a terminal attached, which is how systemd starts it."""
+    env = os.environ if env is None else env
+    debug = env.get('GAME_DEBUG', '') == '1'
+    return {'debug': debug, 'allow_unsafe_werkzeug': not debug}
+
+
 if __name__ == '__main__':
     log_to_file(LOG_FILE)
-    socketio.run(app, host='0.0.0.0', port=PORT, debug=True)
+    socketio.run(app, host='0.0.0.0', port=PORT, **server_options())
