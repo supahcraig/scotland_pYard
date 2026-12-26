@@ -7,3 +7,8 @@ venv/
 .DS_Store
 server.log
 .worktrees/
+deploy/.terraform/
+deploy/*.tfstate
+deploy/*.tfstate.*
+deploy/.terraform.tfstate.lock.info
+deploy/terraform.tfvars

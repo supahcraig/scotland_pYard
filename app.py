@@ -143,7 +143,7 @@ def share_urls(port=None, ip=None, hostname=None, game_host=None, mdns=None):
     game_host = os.environ.get('GAME_HOST', '') if game_host is None else game_host
     game_host = game_host.strip()
     if game_host:
-        if ':' not in game_host:
+        if ':' not in game_host and port != 80:     # http's own port needs no mention
             game_host = f'{game_host}:{port}'
         return [f'http://{game_host}']
 

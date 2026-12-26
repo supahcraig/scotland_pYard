@@ -20,3 +20,49 @@ class DebugSwitchTest(unittest.TestCase):
     def test_game_debug_turns_it_on(self):
         self.assertEqual(appmod.server_options({'GAME_DEBUG': '1'}), {'debug': True, 'allow_unsafe_werkzeug': False})
         self.assertEqual(appmod.server_options({'GAME_DEBUG': '0'})['debug'], False)
+
+
+class ShareUrlOnPort80Test(unittest.TestCase):
+    def test_the_default_http_port_is_left_off(self):
+        self.assertEqual(appmod.share_urls(port=80, game_host='3.1.4.1'), ['http://3.1.4.1'])
+        self.assertEqual(appmod.share_urls(port=5000, game_host='3.1.4.1'), ['http://3.1.4.1:5000'])
+        self.assertEqual(appmod.share_urls(port=80, game_host='3.1.4.1:8080'), ['http://3.1.4.1:8080'])
+
+
+class TerraformTest(unittest.TestCase):
+    """The deploy folder: one locked-down instance, no SSH, a first-boot
+    script that leaves the debugger off."""
+
+    def test_user_data_is_valid_bash_and_sets_the_guardrails(self):
+        script = DEPLOY / 'user_data.sh'
+        self.assertTrue(script.exists(), 'deploy/user_data.sh')
+        r = subprocess.run(['bash', '-n', str(script)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        text = script.read_text()
+        self.assertIn('X-aws-ec2-metadata-token', text)                  # IMDSv2: wait for the elastic IP to land
+        self.assertIn('GAME_HOST=${game_host}', text)                    # the share URLs name the elastic IP
+        self.assertIn('AmbientCapabilities=CAP_NET_BIND_SERVICE', text)  # port 80 without root
+        self.assertIn('Restart=always', text)
+        self.assertIn('git checkout "${git_ref}"', text)
+        self.assertIn('dnf-automatic', text)
+        self.assertNotIn('GAME_DEBUG=1', text)
+
+    def test_no_ssh_ingress_and_locked_down_instance(self):
+        tf = '\n'.join(p.read_text() for p in DEPLOY.glob('*.tf'))
+        self.assertNotIn('from_port   = 22', tf)
+        self.assertNotIn('from_port = 22', tf)
+        self.assertIn('http_tokens                 = "required"', tf)
+        self.assertIn('cpu_credits = "standard"', tf)
+        self.assertIn('AmazonSSMManagedInstanceCore', tf)
+        self.assertNotIn('key_name', tf)
+
+    @unittest.skipUnless(shutil.which('terraform'), 'terraform not installed')
+    def test_terraform_formats_and_validates(self):
+        env = dict(os.environ, TF_IN_AUTOMATION='1')
+        r = subprocess.run(['terraform', 'fmt', '-check', '-recursive'], cwd=DEPLOY, capture_output=True, text=True, env=env)
+        self.assertEqual(r.returncode, 0, 'terraform fmt would change: ' + r.stdout + r.stderr)
+        if not (DEPLOY / '.terraform').exists():
+            r = subprocess.run(['terraform', 'init', '-backend=false', '-input=false'], cwd=DEPLOY, capture_output=True, text=True, env=env)
+            self.assertEqual(r.returncode, 0, r.stderr)
+        r = subprocess.run(['terraform', 'validate'], cwd=DEPLOY, capture_output=True, text=True, env=env)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
