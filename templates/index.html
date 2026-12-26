@@ -443,6 +443,7 @@
         function keepKeyboardUp(form) {
             form.querySelectorAll('button, label').forEach(el => {
                 el.addEventListener('pointerdown', ev => ev.preventDefault());
+                el.addEventListener('mousedown', ev => ev.preventDefault());   // the focus change rides on mousedown
             });
         }
 
@@ -1425,14 +1426,19 @@
             return best;
         }
 
+        let directTimer = null;
         function onStageClick(ev) {
             if (ev.target.closest('.dest, .picker, .direction, .direct-popup')) return;
+            const second = directTimer !== null;
             closeDirectPopup();
-            if (role === 'mrx' || gameFinished || legalMoves.length) return;    // on your turn, taps are moves
+            if (second) return;                                                    // a double tap zooms, it does not direct
+            if (role !== 'detective' || gameFinished || legalMoves.length) return;  // the suspect and the TV never direct; on your turn, taps are moves
             if (!document.body.classList.contains('in-game') || !lastPositions) return;
             const r = document.getElementById('mapStage').getBoundingClientRect();
             const stop = nearestStop((ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height, STOPS);
-            if (stop) showDirectPopup(stop);
+            if (!stop) return;
+            // On a phone each tap of a double tap is a click: wait for a second one before opening.
+            directTimer = setTimeout(() => { directTimer = null; showDirectPopup(stop); }, phoneMode() ? 320 : 0);
         }
 
         function showDirectPopup(stop) {
@@ -1443,6 +1449,11 @@
             const title = document.createElement('div');
             title.className = 'title';
             title.textContent = THEME.strings.direct_title.replace('{stop}', stop);
+            const x = document.createElement('button');
+            x.className = 'x';
+            x.textContent = '×';
+            x.onclick = ev => { ev.stopPropagation(); closeDirectPopup(); };
+            title.appendChild(x);
             pop.appendChild(title);
             const names = document.createElement('div');
             names.className = 'names';
@@ -1462,6 +1473,7 @@
             if (placeAt(pop, stop)) document.getElementById('directions').appendChild(pop);
         }
         function closeDirectPopup() {
+            if (directTimer !== null) { clearTimeout(directTimer); directTimer = null; }
             const old = document.getElementById('directPopup');
             if (old) old.remove();
         }
@@ -1469,7 +1481,7 @@
         function renderDirections() {
             const layer = document.getElementById('directions');
             layer.querySelectorAll('.direction').forEach(e => e.remove());
-            if (role === 'mrx') return;
+            if (role !== 'detective') return;
             const perStop = {};
             directions.forEach(d => {
                 if (hiddenDirections.has(d.id)) return;
@@ -1727,7 +1739,11 @@
 
         function appendChat(msg) {
             const log = document.getElementById('chatLog');
-            if (msg.system) { appendSystemLine(log, msg); return; }   // the room talking: everyone sees it
+            if (msg.system) {                                         // the room talking: everyone sees it
+                if (msg.direction && !replayingChat && phoneMode()) noteIncoming(activeTab());
+                appendSystemLine(log, msg);
+                return;
+            }
             if (!replayingChat && phoneMode()) noteIncoming(activeTab());
             const row = document.createElement('div');
             row.className = 'msg ' + (msg.from_mrx ? 'mrx' : msg.to_mrx ? 'shared' : 'internal');
@@ -2212,6 +2228,7 @@
                           role === 'mrx' ? (phoneMode() ? suspectHint() : 'Hover the map to see your position and moves.')
                                          : (phoneMode() ? 'Tap a ringed stop.' : 'Click a highlighted stop, or pick a move below.'));
                 markTurnColumn();
+                closeDirectPopup();                     // never over the rings
                 renderMarkers();
                 renderDestinations();
                 addMovesButtons(legalMoves);

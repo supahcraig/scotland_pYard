@@ -685,8 +685,8 @@ class Game:
     def add_detective_line(self, name, color, text):
         """A system line for the detectives only ('Dana → Sam: stop 163').
         Not marked to_mrx, so Mr X's filter never lets it through."""
-        msg = {'n': len(self.chat) + 1, 'system': True, 'name': name, 'color': color,
-               'text': text, 'to_mrx': False}
+        msg = {'n': len(self.chat) + 1, 'system': True, 'direction': True, 'name': name,
+               'color': color, 'text': text, 'to_mrx': False}
         self.chat.append(msg)
         return msg
 

@@ -259,7 +259,7 @@ body.phone .direction {
     font-size: 0.9rem;
     padding: 6px 7px 6px 11px;
 }
-body.phone .direction .x { font-size: 1.3rem; padding: 0 6px; }
+body.phone .direction .x, body.phone .direct-popup .title .x { font-size: 1.3rem; padding: 0 6px; }
 body.phone .direct-popup .btn.name { padding: 10px 12px; font-size: 0.95rem; }
 
 /* the suspect's phone is in his hand: nothing to hide on hover */

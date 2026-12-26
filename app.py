@@ -848,8 +848,7 @@ def handle_direct(data):
         reject('That is not a detective, or not a stop')
         return
     target = game.players[d['to']]
-    msg = game.add_detective_line(p.name, p.color, theme_string('direction_line', director=p.name,
-                                                                 target=target.name, stop=d['stop']))
+    msg = game.add_detective_line(p.name, p.color, theme_string('direction_line', target=target.name, stop=d['stop']))
     for r in game.chat_recipients(msg):
         emit('chat', msg, room=r.sid)
     send_directions()

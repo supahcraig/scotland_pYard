@@ -56,8 +56,9 @@ class DirectionModelTest(unittest.TestCase):
         self.assertFalse(self.game.drop_directions_for(self.sam))
 
     def test_detective_line_never_reaches_the_suspect(self):
-        msg = self.game.add_detective_line('Dana', '#2244cc', 'Dana → Sam: stop 163')
+        msg = self.game.add_detective_line('Dana', '#2244cc', '→ Sam: stop 163')
         self.assertTrue(msg['system'])
+        self.assertTrue(msg['direction'])          # the phone badge lights for it, unlike a plain system line
         self.assertFalse(msg['to_mrx'])
         self.assertEqual(self.game.chat_for(self.mrx), [])
         self.assertEqual(self.game.chat_for(self.sam), [msg])
@@ -83,7 +84,9 @@ class DirectionSocketTest(base.LobbySocketTest):
             self.assertEqual(events(rec, 'directions')[0]['list'], [{'id': 1, 'from': 1, 'to': 2, 'stop': 163}])
             line = events(rec, 'chat')[0]
             self.assertTrue(line['system'])
-            self.assertEqual(line['text'], 'Dana → Sam: stop 163')
+            self.assertTrue(line['direction'])
+            self.assertEqual(line['name'], 'Dana')                 # the director, in their colour
+            self.assertEqual(line['text'], '→ Sam: stop 163')      # the text no longer repeats the name
         for c in (mrx, tv):
             rec = c.get_received()
             self.assertEqual(events(rec, 'directions'), [])

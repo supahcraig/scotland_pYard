@@ -42,7 +42,7 @@
     "win_caught": "Mr. X has been apprehended!",
     "win_escaped": "Mr. X has eluded the authorities!",
     "win_boxed_in": "Mr. X is boxed in at stop {stop} with no way out. The detectives win!",
-    "direction_line": "{director} → {target}: stop {stop}",
+    "direction_line": "→ {target}: stop {stop}",
     "direct_title": "Direct a detective to {stop}",
     "direction_hide": "Hide this on my map",
     "direction_cancel": "Cancel this direction",

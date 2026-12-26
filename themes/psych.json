@@ -56,7 +56,7 @@
     "win_caught": "The suspect has been apprehended!",
     "win_escaped": "The suspect has eluded the SBPD!",
     "win_boxed_in": "The suspect is cornered at stop {stop} with nowhere to run. The SBPD wins!",
-    "direction_line": "{director} → {target}: stop {stop}",
+    "direction_line": "→ {target}: stop {stop}",
     "direct_title": "send a detective to {stop}",
     "direction_hide": "hide this on my map",
     "direction_cancel": "cancel this direction",

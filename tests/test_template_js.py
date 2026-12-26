@@ -490,6 +490,7 @@ class PhoneKeyboardTest(unittest.TestCase):
         src = inline_script()
         keep = extract_function(src, 'keepKeyboardUp')
         self.assertIn("'pointerdown'", keep)
+        self.assertIn("'mousedown'", keep)          # Chrome and Safari both move focus on mousedown
         self.assertIn('preventDefault()', keep)
         self.assertIn("keepKeyboardUp(document.getElementById('chatForm'))", src)
         self.assertIn("keepKeyboardUp(document.getElementById('lobbyChatForm'))", src)
@@ -532,10 +533,12 @@ class DirectionsClientTest(unittest.TestCase):
         src = inline_script()
         self.assertIn("socket.on('directions'", src)
         click = extract_function(src, 'onStageClick')
-        self.assertIn("role === 'mrx'", click)
+        self.assertIn("role !== 'detective'", click)        # not the suspect, and not the TV (role '')
+        self.assertNotIn("role === 'mrx'", click)
         self.assertIn('legalMoves.length', click)
         self.assertIn("closest('.dest, .picker, .direction, .direct-popup')", click)
         render = extract_function(src, 'renderDirections')
+        self.assertIn("role !== 'detective'", render)
         self.assertIn('hiddenDirections', render)
         self.assertIn("'cancel_direction'", render)
         popup = extract_function(src, 'showDirectPopup')
@@ -547,3 +550,22 @@ class DirectionsClientTest(unittest.TestCase):
         self.assertIn('.map-stage.replaying #directions', css)
         phone = (ROOT / 'static' / 'css' / 'phone.css').read_text()
         self.assertIn('body.phone .direction', phone)
+
+    def test_double_tap_zooms_instead_of_directing(self):
+        # Each tap of a double tap is a click: the popup waits for a second
+        # tap on a phone, and a second tap cancels it. The popup closes on
+        # your turn so it never covers the rings, and has its own ×.
+        src = inline_script()
+        click = extract_function(src, 'onStageClick')
+        self.assertIn('directTimer = setTimeout', click)
+        self.assertIn('phoneMode()', click)
+        self.assertIn('clearTimeout(directTimer)', extract_function(src, 'closeDirectPopup'))
+        popup = extract_function(src, 'showDirectPopup')
+        self.assertIn("className = 'x'", popup)
+        turn = re.search(r"socket\.on\('your_turn'.*?\n            \}\);", src, re.S).group(0)
+        self.assertIn('closeDirectPopup()', turn)
+
+    def test_direction_line_lights_the_badge(self):
+        src = inline_script()
+        chat = extract_function(src, 'appendChat')
+        self.assertIn('msg.direction', chat)

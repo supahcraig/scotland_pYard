@@ -195,12 +195,27 @@
 /* the popup that places one: a title and a button per detective */
 .direct-popup { flex-direction: column; align-items: stretch; gap: 6px; }
 .direct-popup .title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
     font-family: var(--display);
     color: var(--mustard);
     font-size: 0.75rem;
     letter-spacing: 0.08em;
     text-transform: var(--caps);
 }
+.direct-popup .title .x {
+    background: none;
+    border: 0;
+    color: var(--cream);
+    font-size: 1.1rem;
+    line-height: 1;
+    padding: 0 3px;
+    cursor: pointer;
+    opacity: 0.75;
+}
+.direct-popup .title .x:hover { opacity: 1; }
 .direct-popup .names { display: flex; flex-wrap: wrap; gap: 6px; max-width: 260px; }
 .direct-popup .btn.name {
     display: inline-flex;
