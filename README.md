@@ -40,6 +40,8 @@ Optional environment variables:
 - `GAME_LOG` changes where that log goes (default `server.log`); set it empty to write no file.
 - `GAME_DEBUG=1` turns on Werkzeug's auto-reloader and debugger while you work on the code. Off by
   default: the reloader restarts the server, and so wipes a running game, whenever a `.py` file changes.
+- `GAME_SOCKET_LOG=1` adds socket.io's own connection log (why each connection closed) when a phone
+  keeps dropping.
 - `GAME_HOST` replaces the detected addresses with one of your own, such as a vanity name from your
   home router's DNS table.  Give it a bare name to use the server's port, or `name:port` to override
   that too.  Useful inside Docker, where the detected IP is the container's rather than the host's:

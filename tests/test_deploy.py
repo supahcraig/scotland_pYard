@@ -87,3 +87,12 @@ class ReadmeTest(unittest.TestCase):
         section = text[start:text.find('\n### ', start + 1)]
         for phrase in ('aws sso login', 'terraform apply', 'redeploy.sh', 'power.sh', 'terraform destroy', 'alert_email'):
             self.assertIn(phrase, section)
+
+
+class SocketLogTest(unittest.TestCase):
+    """GAME_SOCKET_LOG=1 makes the server say why each connection closes."""
+
+    def test_socket_options(self):
+        self.assertEqual(appmod.socketio_options({}), {'ping_interval': 5, 'ping_timeout': 5, 'logger': False, 'engineio_logger': False})
+        self.assertEqual(appmod.socketio_options({'GAME_SOCKET_LOG': '1'}),
+                         {'ping_interval': 5, 'ping_timeout': 5, 'logger': True, 'engineio_logger': True})

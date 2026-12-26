@@ -11,7 +11,16 @@ app = Flask(__name__)
 # A phone that locks drops its link without a word. Ping every 5 s and give
 # up after 5 more, so a dead seat shows as offline in about ten seconds
 # instead of the library's forty-five.
-socketio = SocketIO(app, ping_interval=5, ping_timeout=5)
+def socketio_options(env=None):
+    """GAME_SOCKET_LOG=1 turns on socket.io's and engine.io's own logs,
+    which say why every connection closed (ping timeout, client closed,
+    failed upgrade). For chasing a flaky phone; off by default."""
+    env = os.environ if env is None else env
+    verbose = env.get('GAME_SOCKET_LOG', '') == '1'
+    return {'ping_interval': 5, 'ping_timeout': 5, 'logger': verbose, 'engineio_logger': verbose}
+
+
+socketio = SocketIO(app, **socketio_options())
 
 game = Game()
 
