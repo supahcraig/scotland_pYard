@@ -448,6 +448,7 @@ start_node, end_node, transport_mode
 99, 110, taxi
 100, 80, taxi
 100, 81, taxi
+100, 101, taxi
 100, 112, taxi
 100, 113, taxi
 100, 63, bus
@@ -455,6 +456,7 @@ start_node, end_node, transport_mode
 100, 111, bus
 101, 82, taxi
 101, 83, taxi
+101, 100, taxi
 101, 114, taxi
 102, 83, taxi
 102, 103, taxi
