@@ -119,3 +119,16 @@ body.table.in-game .ledger th .name { font-size: 1.1rem; }
 body.table.in-game .ledger td { font-size: 1.5rem; }
 body.table.in-game .ledger col.label { width: 150px; }
 body.table.in-game .ledger td.rowlbl { font-size: 1.05rem; }
+
+/* ------------------------------------------------- for now: no ticket ledger on the TV.
+   The map keeps its 4:3 shape at full height; the travel log has the side strip
+   to itself and is drawn at TV size. Drop this block to bring the ledger back. */
+body.table.in-game #ledgerPanel { display: none !important; }
+body.table.in-game .side { align-self: stretch; }
+body.table.in-game #logPanel { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; }
+body.table.in-game #logPanel h2 { font-size: 1.5rem; margin-bottom: 12px; }
+body.table.in-game #logPanel .tray { flex: 1; gap: 8px; grid-template-rows: repeat(8, 1fr); }
+body.table.in-game .trow { grid-template-columns: 40px 1fr 64px; gap: 8px; padding: 8px 12px; min-height: 44px; }
+body.table.in-game .trow .rn { font-size: 1.05rem; }
+body.table.in-game .trow .tk { height: 26px; font-size: 0.95rem; }
+body.table.in-game .trow .loc { font-size: 1.5rem; }
