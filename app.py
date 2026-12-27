@@ -182,6 +182,7 @@ def lobby_payload():
     return {'lobby': game.lobby_state(),
             'host_sid': game.host_sid,
             'host_offline_since': game.host_offline_since(),
+            'all_offline_since': game.all_offline_since(),
             'started': game.started,
             'finished': game.finished,
             'can_start': ok,
@@ -522,6 +523,24 @@ def reset_game(_=None):
     global game
     fresh = Game()
     fresh.theme_id = game.theme_id     # the skin survives a reset; the lobby does not
+    game = fresh
+    emit('game_reset', broadcast=True)
+    broadcast_lobby()
+
+
+@socketio.on('start_over')
+def start_over(_=None):
+    """Anyone may clear a finished game whose every seat has been gone past
+    the grace, so the next night's players are not locked out of the lobby.
+    The new lobby's chat says what happened for a phone that comes back."""
+    global game
+    if not game.abandoned(HOST_GRACE):
+        reject(theme_string('start_over_refused'))
+        return
+
+    fresh = Game()
+    fresh.theme_id = game.theme_id
+    fresh.add_system_chat('', '', theme_string('start_over_notice'))
     game = fresh
     emit('game_reset', broadcast=True)
     broadcast_lobby()

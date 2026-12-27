@@ -144,6 +144,8 @@ when the host starts is left out, and the game cannot start while Mr X is offlin
 
 Only the host sees `Reset game`, and the page asks for confirmation before sending it.  Everyone returns to a fresh lobby.
 
+A finished game that everyone has walked away from is a different case: nobody holds the controls, and a started game takes no new seats, so the next night's players would be locked out. Once every seat has been offline for a full minute, anyone opening the page sees **Start over**, which resets to a fresh lobby in the same theme and leaves a line in the new lobby's chat saying the last game was cleared, so a phone that comes back later knows why its seat is gone.
+
 
 ## Objective
 

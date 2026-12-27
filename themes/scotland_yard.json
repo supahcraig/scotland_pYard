@@ -87,6 +87,9 @@
     "win_kicked_mrx": "{name} left the game. The detectives win by default.",
     "win_no_detectives": "Nobody is left to chase. Mr X escapes.",
     "cannot_kick_self": "You can't remove yourself",
-    "reconnecting": "reconnecting…"
+    "reconnecting": "reconnecting…",
+    "start_over": "Start over",
+    "start_over_notice": "The last game was cleared and a new lobby opened",
+    "start_over_refused": "Someone is still here"
   }
 }

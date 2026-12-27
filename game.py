@@ -360,6 +360,19 @@ class Game:
             return None
         return (time.time() if now is None else now) - e['offline_since']
 
+    def all_offline_since(self, now=None):
+        """Seconds since the last seat went offline, or None while anyone is
+        here (or nobody ever sat down)."""
+        if not self.lobby or any(e['online'] or 'offline_since' not in e for e in self.lobby):
+            return None
+        return (time.time() if now is None else now) - max(e['offline_since'] for e in self.lobby)
+
+    def abandoned(self, grace, now=None):
+        """A finished game everyone has walked away from for at least grace
+        seconds: anyone may clear it for the next game."""
+        away = self.all_offline_since(now)
+        return self.finished and away is not None and away >= grace
+
     def take_host(self, sid, grace, now=None):
         """A player takes the controls from a host who has been gone past the
         grace. Permanent: the old host comes back as an ordinary player."""

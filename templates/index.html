@@ -48,6 +48,7 @@
                 <div id="themeRow" class="theme-row" style="display: none;"></div>
 
                 <div id="reclaimTitle" class="share-label" style="display: none;">{{ theme.strings.reclaim_title }}</div>
+                <button id="startOverBtn" class="sy-btn" style="display: none;" onclick="socket.emit('start_over', {})">{{ theme.strings.start_over }}</button>
                 <div id="joinForm">
                     <input type="text" id="usernameInput" class="sy-input" placeholder="{{ theme.strings.join_placeholder }}" maxlength="24"
                            onkeydown="if (event.key === 'Enter') joinGame()" />
@@ -918,6 +919,10 @@
             // join form disappears once we are in, or once the game is under way
             const canReclaim = data.started && !mySid && offlineSeats(data.lobby).length > 0;
             document.getElementById('joinForm').style.display = (!mySid && (!data.started || canReclaim)) ? 'flex' : 'none';
+            // a finished game everyone has left: whoever turns up next may clear it
+            const allAge = data.all_offline_since;
+            const everyoneGone = allAge !== null && allAge !== undefined && allAge + hostAgeDrift(data) >= HOST_GRACE_SECONDS;
+            document.getElementById('startOverBtn').style.display = (!TABLE && !mySid && data.finished && everyoneGone) ? '' : 'none';
 
             // the host sees how others can reach this game on the home network
             const shareInfo = document.getElementById('shareInfo');

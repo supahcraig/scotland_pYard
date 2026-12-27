@@ -101,7 +101,10 @@
     "win_kicked_mrx": "{name} left the game. The SBPD win by default.",
     "win_no_detectives": "Nobody is left to chase. The suspect walks.",
     "cannot_kick_self": "You can't remove yourself",
-    "reconnecting": "reconnecting…"
+    "reconnecting": "reconnecting…",
+    "start_over": "start over",
+    "start_over_notice": "the last case was cleared and a new lobby opened",
+    "start_over_refused": "Someone is still here"
   },
   "visions": [
     "I'm getting something... a DeLorean... no, a Trans Am. Gus, write this down: the flux capacitor is fluxing.",
