@@ -401,7 +401,7 @@ class Game:
     def add_to_lobby(self, name, sid, color, ip=None):
         # The token is the player's identity across refreshes; the sid is
         # only where they can be reached right now.
-        if self.theme['names'] is not None and name not in self.free_names('detective'):
+        if self.theme['names'] is not None and self.character_of(name) not in self.free_names('detective'):
             return None
         color = distinct_color(color, [e['color'] for e in self.lobby])
         entry = {'name': name, 'sid': sid, 'color': color, 'role': 'detective',
@@ -481,13 +481,25 @@ class Game:
             # the host's seat itself is gone: the first remaining seat holds the controls
             self.host_token = self.lobby[0]['token'] if self.lobby else None
 
+    def character_of(self, name):
+        """The character behind a name: an alias resolves to its character
+        (Ghee Buttersnaps is Gus); any other name is its own character."""
+        for character, aliases in (self.theme.get('aliases') or {}).items():
+            if name in aliases:
+                return character
+        return name
+
+    def _names_for(self, character):
+        """Every name a character may go by: the character and its aliases."""
+        return [character] + list((self.theme.get('aliases') or {}).get(character, []))
+
     def free_names(self, role):
-        """Characters on the theme's list for this role that nobody holds.
-        Empty in a free-entry theme."""
+        """Characters on the theme's list for this role that nobody holds,
+        under whatever name. Empty in a free-entry theme."""
         names = self.theme['names']
         if names is None:
             return []
-        taken = {e['name'] for e in self.lobby}
+        taken = {self.character_of(e['name']) for e in self.lobby}
         return [n for n in names['detectives' if role == 'detective' else 'mrx'] if n not in taken]
 
     def set_mrx(self, sid):
@@ -517,7 +529,7 @@ class Game:
             e['name'] = None
             free = self.free_names('detective')
             want = e.pop('was', None)
-            new = want if want in free else (free[0] if free else old)
+            new = want if self.character_of(want) in free else (free[0] if free else old)
             e['name'] = new
             if new != old:
                 renames.append((old, new))
@@ -534,7 +546,9 @@ class Game:
         entry = self._lobby_entry(sid)
         if entry is None or self.theme['names'] is None:
             return False, 'Names cannot be changed in this theme'
-        if name not in self.free_names(entry['role']):
+        own = self.character_of(entry['name'])
+        allowed = name in self._names_for(own) or self.character_of(name) in self.free_names(entry['role'])
+        if not allowed:
             return False, f'{name} is taken or not on the list'
         entry['name'] = name
         return True, ''

@@ -7,6 +7,7 @@
   "modes": {"taxi": "Taxi", "bus": "Bus", "underground": "Tube", "ferry": "Ferry", "incognito": "Incognito", "2xMove": "2x"},
   "modes_short": {"taxi": "Taxi", "bus": "Bus", "underground": "Tube", "ferry": "Ferry", "incognito": "Incognito", "2xMove": "2x"},
   "names": null,
+  "aliases": {},
   "strings": {
     "join_placeholder": "Your name",
     "roster_empty": "Nobody here yet. Enter a name to join.",

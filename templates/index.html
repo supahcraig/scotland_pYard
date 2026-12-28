@@ -291,10 +291,34 @@
         }
 
         // Character names: free ones for a role, as the lobby stands.
+        // The character behind a name: an alias (Ghee Buttersnaps) is Gus.
+        function characterOf(name) {
+            const aliases = THEME.aliases || {};
+            return Object.keys(aliases).find(c => aliases[c].includes(name)) || name;
+        }
         function freeNames(role, lobby) {
             if (!THEME.names) return [];
-            const taken = new Set(lobby.map(e => e.name));
+            const taken = new Set(lobby.map(e => characterOf(e.name)));
             return THEME.names[role === 'mrx' ? 'mrx' : 'detectives'].filter(n => !taken.has(n));
+        }
+        // Fill a <select> with characters; one with aliases becomes a group
+        // of all its names. extra: [value, label] pairs appended as they are.
+        function nameOptions(select, characters, extra) {
+            select.innerHTML = '';
+            const aliases = THEME.aliases || {};
+            const opt = (parent, value, label) => {
+                const o = document.createElement('option'); o.value = value; o.textContent = label || value; parent.appendChild(o);
+            };
+            characters.forEach(c => {
+                if (aliases[c] && aliases[c].length) {
+                    const g = document.createElement('optgroup'); g.label = c;
+                    [c].concat(aliases[c]).forEach(n => opt(g, n));
+                    select.appendChild(g);
+                } else {
+                    opt(select, c);
+                }
+            });
+            (extra || []).forEach(([v, l]) => opt(select, v, l));
         }
 
         // Seats whose phone is dark; a new device may take one over by name.
@@ -316,15 +340,12 @@
             }
             input.style.display = 'none'; select.style.display = '';
             const free = data.started ? [] : freeNames('detective', data.lobby);
-            const choices = free.map(n => [n, n]).concat(offline.map(n => [n, n + ' (offline)']));
-            joinBtn.disabled = choices.length === 0;
+            const reclaim = offline.map(n => [n, n + ' (offline)']);
+            joinBtn.disabled = free.length + reclaim.length === 0;
             if (document.activeElement === select) return;   // mid-pick: leave the list alone
             const keep = select.value;
-            select.innerHTML = '';
-            choices.forEach(([v, label]) => {
-                const o = document.createElement('option'); o.value = v; o.textContent = label; select.appendChild(o);
-            });
-            if (choices.some(([v]) => v === keep)) select.value = keep;
+            nameOptions(select, free, reclaim);
+            if (Array.from(select.options).some(o => o.value === keep)) select.value = keep;
         }
         const LEDGER_MODES = ['taxi', 'bus', 'underground', 'incognito'];
 
@@ -827,9 +848,7 @@
                     const sel = document.createElement('select');
                     sel.className = 'sy-input rename';
                     sel.id = 'renameSelect';
-                    [entry.name].concat(freeNames(entry.role, data.lobby)).forEach(n => {
-                        const o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o);
-                    });
+                    nameOptions(sel, [characterOf(entry.name)].concat(freeNames(entry.role, data.lobby)));
                     sel.value = entry.name;
                     sel.title = 'Change your character';
                     sel.addEventListener('change', () => socket.emit('rename', { name: sel.value }));
@@ -1054,7 +1073,7 @@
             const el = document.createElement('span');
             el.className = 'avatar avatar-' + (size || 'md');
             el.style.setProperty('--c', p.color);
-            const src = THEME && THEME.headshots ? THEME.headshots[p.name] : null;
+            const src = THEME && THEME.headshots ? THEME.headshots[characterOf(p.name)] : null;
             if (src) {
                 el.classList.add('photo');
                 const img = document.createElement('img');

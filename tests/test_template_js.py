@@ -74,8 +74,9 @@ class TemplateJsTest(unittest.TestCase):
         self.assertIn("classList.remove('in-game'", extract_function(src, 'leaveGameView'))
 
     def test_avatar_helper_renders_disc_or_photo(self):
-        js = (extract_function(inline_script(), 'avatar') + """
-const THEME = { headshots: { Dad: '/static/x.jpg' } };
+        src = inline_script()
+        js = (extract_function(src, 'characterOf') + extract_function(src, 'avatar') + """
+const THEME = { headshots: { Dad: '/static/x.jpg' }, aliases: { Dad: ['Pops'] } };
 function el(tag) {
     const classes = new Set();
     return { tag, children: [], vars: {}, attrs: {},
@@ -88,7 +89,9 @@ function el(tag) {
 const document = { createElement: el };
 const dad = avatar({ name: 'Dad', color: '#123456' }, 'md');
 const mum = avatar({ name: 'Mum', color: '#abcdef' }, 'sm');
+const pops = avatar({ name: 'Pops', color: '#123456' }, 'md');
 console.log(JSON.stringify({
+    popsPhoto: pops.classList.contains('photo'),
     dadPhoto: dad.classList.contains('photo'), dadImg: dad.children.map(c => c.src),
     dadSize: dad.classList.contains('avatar-md'), dadColor: dad.style['--c'],
     mumPhoto: mum.classList.contains('photo'), mumKids: mum.children.length, mumColor: mum.style['--c'],
@@ -97,7 +100,7 @@ console.log(JSON.stringify({
         r = subprocess.run([NODE, '-e', js], text=True, capture_output=True)
         self.assertEqual(r.returncode, 0, r.stderr)
         out = json.loads(r.stdout)
-        self.assertEqual(out, {'dadPhoto': True, 'dadImg': ['/static/x.jpg'], 'dadSize': True, 'dadColor': '#123456',
+        self.assertEqual(out, {'popsPhoto': True, 'dadPhoto': True, 'dadImg': ['/static/x.jpg'], 'dadSize': True, 'dadColor': '#123456',
                                'mumPhoto': False, 'mumKids': 0, 'mumColor': '#abcdef', 'both': True})
 
     def test_every_surface_uses_avatar(self):
