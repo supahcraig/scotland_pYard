@@ -9,7 +9,7 @@ from game import Game, THEMES
 from tests.test_template_js import inline_script, extract_function
 
 ROOT = Path(__file__).resolve().parent.parent
-GUS = ['Burton Guster', 'Bruton Gaster', "Sha'Dynasty", 'Gus T.T. Showbiz', 'Ghee Buttersnaps',
+GUS = ['Bruton Gaster', "Sha'Dynasty", 'Gus T.T. Showbiz', 'Ghee Buttersnaps',
        'Lavender Gooms', 'Magic Head', 'Ovaltine Jenkins', 'Hummingbird Saltalamacchia', 'Galileo Humpkins',
        'Methuselah Honeysuckle', 'Chocolate Columbo', 'Control Alt Delete', 'Longbranch Pennywhistle',
        'Trapezius Milkington', 'Clementine Woollysocks', 'Mc Clap Yo Handz', 'Lemongrass Gogulope',

@@ -1,11 +1,43 @@
 import unittest
 
-from game import Game, THEMES, DEFAULT_THEME, load_themes
+import json
+import os
+import tempfile
+from pathlib import Path
+
+from game import Game, THEMES, DEFAULT_THEME, load_themes, read_theme_parts
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 class ThemeFilesTest(unittest.TestCase):
     def test_both_themes_load(self):
         self.assertEqual(set(load_themes()), {'scotland_yard', 'psych'})
+
+    def test_a_theme_may_be_a_folder_of_parts(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder = os.path.join(d, 'tiny'); os.mkdir(folder)
+            with open(os.path.join(folder, 'theme.json'), 'w') as f:
+                json.dump({'id': 'tiny', 'title': 'Tiny'}, f)
+            with open(os.path.join(folder, 'cast.json'), 'w') as f:
+                json.dump({'names': {'detectives': ['A'], 'mrx': ['B']}}, f)
+            with open(os.path.join(folder, 'notes.txt'), 'w') as f:
+                f.write('ignored')
+            t = read_theme_parts(folder)
+            self.assertEqual(t, {'id': 'tiny', 'title': 'Tiny', 'names': {'detectives': ['A'], 'mrx': ['B']}})
+            with open(os.path.join(folder, 'dup.json'), 'w') as f:
+                json.dump({'title': 'Again'}, f)
+            with self.assertRaises(ValueError):
+                read_theme_parts(folder)
+
+    def test_psych_is_split_by_what_each_file_is_for(self):
+        folder = ROOT / 'themes' / 'psych'
+        self.assertFalse((ROOT / 'themes' / 'psych.json').exists())
+        parts = {p.name: set(json.loads(p.read_text())) for p in folder.glob('*.json')}
+        self.assertEqual(set(parts), {'theme.json', 'cast.json', 'visions.json'})
+        self.assertEqual(parts['cast.json'], {'names', 'aliases', 'headshots', 'visionary'})
+        self.assertEqual(parts['visions.json'], {'visions'})
+        self.assertTrue({'id', 'title', 'strings', 'modes'} <= parts['theme.json'])
 
     def test_presence_strings_in_both_themes(self):
         keys = ['waiting_for', 'seat_taken', 'seat_moved', 'back_new_phone', 'reclaim_title', 'only_host',

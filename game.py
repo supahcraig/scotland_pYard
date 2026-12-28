@@ -59,13 +59,36 @@ def _resolve_headshots(theme_id, mapping):
             if os.path.isfile(os.path.join(folder, fn))}
 
 
+def read_theme_parts(folder):
+    """A theme kept as a folder: every *.json inside is one part (the skin
+    and strings, the cast, the visions...) and they are merged into one
+    theme. A key given twice is a mistake, not an override."""
+    theme = {}
+    for fn in sorted(os.listdir(folder)):
+        if not fn.endswith('.json'):
+            continue
+        with open(os.path.join(folder, fn)) as f:
+            part = json.load(f)
+        twice = set(part) & set(theme)
+        if twice:
+            raise ValueError(f'{folder}/{fn} repeats {sorted(twice)}')
+        theme.update(part)
+    return theme
+
+
 def load_themes(extra=None):
     raw = {}
     for fn in sorted(os.listdir(THEME_DIR)):
+        path = os.path.join(THEME_DIR, fn)
         if fn.endswith('.json'):
-            with open(os.path.join(THEME_DIR, fn)) as f:
+            with open(path) as f:
                 t = json.load(f)
-            raw[t['id']] = t
+        elif os.path.isdir(path) and not fn.startswith('.'):
+            t = read_theme_parts(path)
+            t.setdefault('id', fn)
+        else:
+            continue
+        raw[t['id']] = t
     raw.update(extra or {})
     base = raw[BASE_THEME]
     themes = {tid: (_merge(base, t) if tid != BASE_THEME else dict(t)) for tid, t in raw.items()}
