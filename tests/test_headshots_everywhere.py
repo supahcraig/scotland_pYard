@@ -22,7 +22,12 @@ class HeadshotFilesTest(unittest.TestCase):
             self.assertTrue(path.exists(), fn)
             self.assertLess(path.stat().st_size, 400_000, f'{fn} is sized for phones')
         self.assertIn('Despereaux', THEMES['psych']['headshots'])
-        self.assertNotIn('Staley', cast, 'Staley.png was a copy of Despereaux; not wired')
+
+    def test_staley_wears_despereaux_face_on_purpose(self):
+        # Staley is Despereaux's real name: the same man on both sides of the board.
+        shots = THEMES['psych']['headshots']
+        self.assertEqual(shots['Staley'], shots['Despereaux'])
+        self.assertTrue(shots['Staley'].endswith('/despereaux.png'))
 
 
 class HeadshotClientTest(unittest.TestCase):
