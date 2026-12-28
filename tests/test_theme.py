@@ -119,8 +119,22 @@ class ThemeLeakTest(unittest.TestCase):
         css = ''.join(p.read_text() for p in css_dir.glob('*.css'))
         self.assertNotRegex(css, r'text-transform:\s*uppercase', 'uppercase hard-coded outside --caps')
         psych = re.search(r'html\[data-theme="psych"\]\s*\{([^}]*)\}', css).group(1)
-        self.assertIn("--display: 'Dateline'", psych)
+        self.assertIn("--display: 'Courier Prime'", psych)
         self.assertIn('--caps: lowercase', psych)
+
+    def test_the_title_face_is_openly_licensed_and_shipped_with_its_license(self):
+        # Dateline (SWFTE, all rights reserved) and the dafont demos are not ours to redistribute;
+        # Courier Prime is SIL OFL, so the files and OFL.txt travel together in static/fonts.
+        import pathlib
+        root = pathlib.Path(__file__).resolve().parents[1]
+        fonts = root / 'static' / 'fonts'
+        self.assertEqual(sorted(p.name for p in fonts.iterdir()), ['CourierPrime-Bold.ttf', 'CourierPrime-Regular.ttf', 'OFL.txt'])
+        self.assertIn('SIL Open Font License', (fonts / 'OFL.txt').read_text())
+        css = (root / 'static' / 'css' / 'theme.css').read_text()
+        self.assertIn("url('../fonts/CourierPrime-Bold.ttf')", css)
+        self.assertIn("url('../fonts/CourierPrime-Regular.ttf')", css)
+        for f in list((root / 'static' / 'css').glob('*.css')) + [root / 'README.md', root / 'docs' / 'themes.md', root / 'templates' / 'index.html']:
+            self.assertNotIn('Dateline', f.read_text(), f.name)
 
     def test_visions_carry_no_information(self):
         import re

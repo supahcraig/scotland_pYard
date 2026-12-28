@@ -59,5 +59,5 @@ folder name. Other files in the folder (notes, a readme) are ignored.
 The suite checks the shipped themes: every string key present in the base, every Psych character pictured, no
 duplicate keys across parts (`tests/test_theme.py`, `tests/test_headshots_everywhere.py`).
 
-The Psych title is set in Dateline Bold (`static/fonts/`, served to players) in Psych green; `static/css/theme.css`
+The Psych display face is Courier Prime (SIL Open Font License; the two weights and `OFL.txt` sit in `static/fonts/` and are served to players) in Psych green; `static/css/theme.css`
 holds the per-theme colours, keyed on `html[data-theme]`.

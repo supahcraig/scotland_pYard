@@ -2,11 +2,19 @@
 
 @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&display=swap');
 
-/* Psychland Yard title face; the file is served from static/fonts */
+/* Psychland Yard display face: Courier Prime (SIL Open Font License, see
+   static/fonts/OFL.txt), served from static/fonts in two weights. */
 @font-face {
-    font-family: 'Dateline';
-    src: url('../fonts/Dateline Bold.ttf') format('truetype');
-    font-weight: normal;
+    font-family: 'Courier Prime';
+    src: url('../fonts/CourierPrime-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Courier Prime';
+    src: url('../fonts/CourierPrime-Bold.ttf') format('truetype');
+    font-weight: 700;
     font-style: normal;
     font-display: swap;
 }
@@ -208,25 +216,25 @@ input[type="color"].swatch {
 
 /* ------------------------------------------------------------ themes */
 /* Psychland Yard: Psych green instead of mustard; every display-face label is
-   lowercase Dateline. Dateline has one weight, so bold is turned off. */
+   lowercase Courier Prime, a typed case file. Headings take the bold weight. */
 html[data-theme="psych"] {
     --mustard: #7ac142;
     --mustard-dark: #5a9a2e;
-    --display: 'Dateline', 'Oswald', 'Arial Narrow', sans-serif;
+    --display: 'Courier Prime', 'Courier New', Courier, monospace;
     --caps: lowercase;
 }
 html[data-theme="psych"] h1, html[data-theme="psych"] h2, html[data-theme="psych"] h3,
-html[data-theme="psych"] .display, html[data-theme="psych"] .masthead .tagline,
-html[data-theme="psych"] .ledger th, html[data-theme="psych"] .turn-banner .you.mrx,
-html[data-theme="psych"] .panel h2 {
-    font-weight: normal;
+html[data-theme="psych"] .display, html[data-theme="psych"] .ledger th,
+html[data-theme="psych"] .turn-banner .you.mrx, html[data-theme="psych"] .panel h2 {
+    font-weight: 700;
 }
+html[data-theme="psych"] .masthead .tagline { font-weight: 400; }
 html[data-theme="psych"] .masthead h1 {
     letter-spacing: 0.02em;
     font-size: 3rem;
 }
 html[data-theme="psych"] .masthead .tagline { letter-spacing: 0.08em; }
-/* Dateline runs wide: keep "play the suspect" on one line and trim the small controls so a roster row still fits */
+/* A monospace display face runs wide: keep "play the suspect" on one line and trim the small controls so a roster row still fits */
 html[data-theme="psych"] .sy-btn { white-space: nowrap; }
 html[data-theme="psych"] .sy-btn.small { padding: 6px 10px; font-size: 0.78rem; letter-spacing: 0.01em; }
 html[data-theme="psych"] .badge { font-size: 0.68rem; letter-spacing: 0.02em; padding: 3px 7px; }
