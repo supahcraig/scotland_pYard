@@ -1,4 +1,4 @@
-/* The table: the page on a TV (/table). A spectator with no seat, so every
+/* The table: the page on a TV (/tv). A spectator with no seat, so every
    control is hidden and everything else is sized to be read from a sofa.
    Rules hook on stable ids and panels, not on the section grid, so the phone
    layout can restructure sections without touching this file. */

@@ -1136,11 +1136,17 @@ class HostToolsSocketTest(LobbySocketTest):
 
 
 class TableRouteTest(unittest.TestCase):
-    def test_table_route_marks_the_page(self):
+    def test_tv_route_marks_the_page(self):
         appmod.game = Game('scotland_yard')
-        html = app.test_client().get('/table').get_data(as_text=True)
+        html = app.test_client().get('/tv').get_data(as_text=True)
         self.assertIn('<html lang="en" class="table"', html)
         self.assertIn('const TABLE = true;', html)
+
+    def test_the_old_table_address_still_reaches_the_tv(self):
+        appmod.game = Game('scotland_yard')
+        r = app.test_client().get('/table')
+        self.assertEqual(r.status_code, 301)
+        self.assertTrue(r.headers['Location'].endswith('/tv'), r.headers['Location'])
 
     def test_index_is_not_a_table(self):
         appmod.game = Game('scotland_yard')

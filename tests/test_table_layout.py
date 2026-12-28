@@ -1,4 +1,4 @@
-"""The TV (/table) in-game layout: for now the ticket ledger is hidden and
+"""The TV (/tv) in-game layout: for now the ticket ledger is hidden and
 the travel log has the side strip to itself, drawn at TV size."""
 import re
 import unittest

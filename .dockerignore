@@ -1,0 +1,13 @@
+.git
+venv
+__pycache__
+*.pyc
+server.log
+deploy
+docs
+tests
+tools
+.superpowers
+.worktrees
+.idea
+.DS_Store

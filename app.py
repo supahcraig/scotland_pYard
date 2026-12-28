@@ -3,7 +3,7 @@ import socket as net
 import sys
 from datetime import datetime
 
-from flask import Flask, render_template, request
+from flask import Flask, render_template, request, redirect, url_for
 from flask_socketio import SocketIO, emit
 from game import Game
 
@@ -30,10 +30,16 @@ def socket():
     return render_page(table=False)
 
 
-@app.route('/table')
-def table():
+@app.route('/tv')
+def tv():
     """The TV: the same page as a spectator, with no seat and no controls."""
     return render_page(table=True)
+
+
+@app.route('/table')
+def table():
+    """The TV's old address; a TV bookmarked before the rename still lands."""
+    return redirect(url_for('tv'), code=301)
 
 
 def render_page(table):
