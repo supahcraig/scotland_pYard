@@ -77,6 +77,11 @@ class AliasClientTest(unittest.TestCase):
         self.assertIn('characterOf(e.name)', extract_function(self.src, 'freeNames'))
         self.assertIn('THEME.headshots[characterOf(p.name)]', extract_function(self.src, 'avatar'))
 
+    def test_long_aliases_never_widen_a_phone_page(self):
+        css = (ROOT / 'static' / 'css' / 'playerLobby.css').read_text()
+        self.assertRegex(css, r'#joinForm \.sy-input \{[^}]*width: 0; min-width: 0')
+        self.assertRegex(css, r'select\.rename \{[^}]*min-width: 0')
+
     def test_dropdowns_group_aliases_under_the_character(self):
         fn = extract_function(self.src, 'nameOptions')
         self.assertIn("createElement('optgroup')", fn)

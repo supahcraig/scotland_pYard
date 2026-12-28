@@ -6,7 +6,8 @@
     align-items: center;
     margin-bottom: 16px;
 }
-#joinForm .sy-input { flex: 1; }
+/* width 0 with grow: a long alias in the list must never widen the page */
+#joinForm .sy-input { flex: 1 1 0px; width: 0; min-width: 0; }
 
 .roster {
     display: flex;
@@ -232,7 +233,11 @@
 #startGameButton.all-ready:not(:disabled):hover { background: #39a86b; }
 
 /* character picker in my own roster row */
+.roster-row .name { flex: 1 1 0px; min-width: 0; }
 .roster .name select.rename {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
     padding: 4px 28px 4px 8px;
     font-size: 0.95rem;
     margin-right: 4px;

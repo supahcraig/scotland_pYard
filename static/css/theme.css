@@ -137,6 +137,15 @@ input[type="color"].swatch {
     cursor: pointer;
 }
 
+/* A picture that doubles as the colour picker's label: the native input
+   is hidden but still focusable, so a tap or click opens it. */
+.avatar-pick { display: inline-flex; align-items: center; cursor: pointer; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.avatar-pick .visually-hidden { position: absolute; }
+#joinAvatar { flex: 0 0 auto; }
+#joinAvatar .avatar { width: 40px; height: 40px; border: 2px solid var(--cream); box-shadow: 0 0 0 2px var(--ink); }
+#joinAvatar .avatar.photo { border-color: var(--c); }
+
 /* ------------------------------------------------------------------ avatar */
 /* A player, pictured: a disc in their colour (--c), or their headshot
    ringed in it. Sizes for the ledger/popup, the roster/badge, the board. */

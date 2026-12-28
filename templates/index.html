@@ -53,7 +53,8 @@
                     <input type="text" id="usernameInput" class="sy-input" placeholder="{{ theme.strings.join_placeholder }}" maxlength="24"
                            onkeydown="if (event.key === 'Enter') joinGame()" />
                     <select id="usernameSelect" class="sy-input" style="display: none;"></select>
-                    <input type="color" id="playerColor" class="swatch" value="#e3b23c" title="Your colour">
+                    <label for="playerColor" id="joinAvatar" class="avatar-pick" title="Your colour"></label>
+                    <input type="color" id="playerColor" class="swatch visually-hidden" value="#e3b23c" title="Your colour">
                     <button class="sy-btn" onclick="joinGame()">Join</button>
                 </div>
 
@@ -326,6 +327,20 @@
             return (lobby || []).filter(e => e.online === false).map(e => e.name);
         }
 
+        // The join form's picture: the character picked from the list (or a
+        // plain disc in a free-entry theme), ringed in the chosen colour.
+        // It is the colour picker's label, so tapping it opens the picker.
+        function renderJoinAvatar() {
+            const holder = document.getElementById('joinAvatar');
+            const select = document.getElementById('usernameSelect');
+            const name = THEME.names ? select.value : '';
+            const color = document.getElementById('playerColor').value;
+            holder.innerHTML = '';
+            holder.appendChild(avatar({ name, color }, 'md'));
+        }
+        document.getElementById('usernameSelect').addEventListener('change', renderJoinAvatar);
+        document.getElementById('playerColor').addEventListener('input', renderJoinAvatar);
+
         function renderJoinForm(data) {
             const input = document.getElementById('usernameInput');
             const select = document.getElementById('usernameSelect');
@@ -336,6 +351,7 @@
             const listOnly = data.started || !!THEME.names;
             if (!listOnly) {
                 input.style.display = ''; select.style.display = 'none'; joinBtn.disabled = false;
+                renderJoinAvatar();
                 return;
             }
             input.style.display = 'none'; select.style.display = '';
@@ -346,6 +362,7 @@
             const keep = select.value;
             nameOptions(select, free, reclaim);
             if (Array.from(select.options).some(o => o.value === keep)) select.value = keep;
+            renderJoinAvatar();
         }
         const LEDGER_MODES = ['taxi', 'bus', 'underground', 'incognito'];
 
@@ -825,18 +842,22 @@
                 row.className = 'roster-row' + (isMe ? ' me' : '') + (entry.role === 'mrx' ? ' is-mrx' : '')
                     + (entry.online === false ? ' offline' : '');
 
-                // colour: a picker for ourselves, a chip for everyone else
+                // everyone is pictured; our own picture also opens the colour picker
                 if (isMe) {
+                    const pick = document.createElement('label');
+                    pick.className = 'avatar-pick';
+                    pick.title = 'Change your colour';
                     const picker = document.createElement('input');
                     picker.type = 'color';
-                    picker.className = 'swatch';
+                    picker.className = 'swatch visually-hidden';
                     picker.value = entry.color;
-                    picker.title = 'Change your colour';
                     picker.addEventListener('change', () => {
                         player_color = picker.value;
                         socket.emit('color_change', { color: picker.value });
                     });
-                    row.appendChild(picker);
+                    pick.appendChild(avatar(entry, 'md'));
+                    pick.appendChild(picker);
+                    row.appendChild(pick);
                 } else {
                     row.appendChild(avatar(entry, 'md'));
                 }
