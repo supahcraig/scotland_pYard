@@ -80,13 +80,37 @@ class TerraformTest(unittest.TestCase):
 
 
 class ReadmeTest(unittest.TestCase):
-    def test_readme_covers_the_aws_run(self):
-        text = (ROOT / 'README.md').read_text()
-        start = text.find('### Running it on AWS')
-        self.assertGreater(start, 0)
-        section = text[start:text.find('\n### ', start + 1)]
+    def test_the_aws_guide_covers_the_whole_run(self):
+        text = (ROOT / 'docs' / 'deploy-aws.md').read_text()
         for phrase in ('aws sso login', 'terraform apply', 'redeploy.sh', 'power.sh', 'terraform destroy', 'alert_email'):
-            self.assertIn(phrase, section)
+            self.assertIn(phrase, text)
+
+    def test_the_readme_points_at_the_deeper_docs(self):
+        text = (ROOT / 'README.md').read_text()
+        for doc in ('docs/deploy-aws.md', 'docs/how-it-works.md', 'docs/themes.md'):
+            self.assertIn(doc, text)
+            self.assertTrue((ROOT / doc).exists(), doc)
+        self.assertIn('/tv', text)
+        self.assertNotIn('/table', text)
+
+
+class DockerfileTest(unittest.TestCase):
+    """The image must build on Linux, where file names are case-sensitive,
+    and run the socket server the same way `python app.py` does."""
+
+    def test_dockerfile_is_tracked_under_its_conventional_name(self):
+        tracked = subprocess.run(['git', 'ls-files', 'Dockerfile', 'DOCKERFILE'], cwd=ROOT, capture_output=True, text=True).stdout.split()
+        self.assertEqual(tracked, ['Dockerfile'])
+
+    def test_dockerfile_runs_the_app_on_a_supported_image(self):
+        text = (ROOT / 'Dockerfile').read_text()
+        self.assertNotIn('buster', text)
+        self.assertIn('"app.py"', text)
+        self.assertNotIn('flask', text.split('CMD')[-1])
+        self.assertIn('EXPOSE 5000', text)
+        ignore = (ROOT / '.dockerignore').read_text()
+        for line in ('venv', 'server.log', 'deploy', 'docs', 'tests', '.git'):
+            self.assertIn(line, ignore)
 
 
 class SocketLogTest(unittest.TestCase):
