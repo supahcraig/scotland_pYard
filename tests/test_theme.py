@@ -65,7 +65,8 @@ class ThemeFilesTest(unittest.TestCase):
         self.assertEqual(p['modes']['ferry'], "Henry's Fishing Boat")
         self.assertEqual(p['modes_short']['underground'], 'Cruiser')
         self.assertEqual(len(p['names']['detectives']), 12)
-        self.assertEqual(len(p['names']['mrx']), 7)
+        self.assertEqual(len(p['names']['mrx']), 6)
+        self.assertNotIn('Ewan', p['names']['mrx'])
         self.assertGreaterEqual(len(p['visions']), 12)
         self.assertEqual(p['visionary'], 'Shawn')
 
@@ -156,4 +157,5 @@ class HeadshotTest(unittest.TestCase):
 
     def test_shipped_themes_carry_an_empty_map(self):
         self.assertEqual(THEMES['scotland_yard']['headshots'], {})
-        self.assertEqual(set(THEMES["psych"]["headshots"]), {"Lassie", "Jules", "Chief Vick", "Henry", "Woody", "Despereaux", "Uncle Jack", "Staley", "Allison", "Gus", "Mary Lightly", "The Mantis", "Yang", "Yin"})
+        psych = THEMES["psych"]
+        self.assertEqual(set(psych["headshots"]), set(psych["names"]["detectives"]) | set(psych["names"]["mrx"]), "every Psych character has a headshot")

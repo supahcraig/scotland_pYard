@@ -18,13 +18,15 @@ class HeadshotFilesTest(unittest.TestCase):
         cast = json.loads((ROOT / 'themes' / 'psych' / 'cast.json').read_text())['headshots']
         for name, fn in (('Lassie', 'lassie.png'), ('Jules', 'juliet.png'), ('Henry', 'henry.png'), ('Despereaux', 'despereaux.png'),
                          ('Allison', 'allison.png'), ('Gus', 'gus.png'), ('Mary Lightly', 'mary_lightly.png'), ('The Mantis', 'the_mantis.png'),
-                         ('Uncle Jack', 'uncle_jack.png'), ('Yang', 'yang.png'), ('Yin', 'yin.png')):
+                         ('Uncle Jack', 'uncle_jack.png'), ('Yang', 'yang.png'), ('Yin', 'yin.png'),
+                         ('Shawn', 'shawn.png'), ('Buzz', 'buzz.png'), ('Declan', 'declan.png'), ('Mackintosh', 'mackintosh.png'), ('Woody', 'woody.png')):
             self.assertEqual(cast[name], fn)
             path = ROOT / 'static' / 'images' / 'characters' / 'psych' / fn
             self.assertTrue(path.exists(), fn)
             self.assertLess(path.stat().st_size, 400_000, f'{fn} is sized for phones')
         self.assertIn('Despereaux', THEMES['psych']['headshots'])
         self.assertFalse((ROOT / 'static' / 'images' / 'characters' / 'psych' / 'uncle_jack.jpeg').exists(), 'the old still gave way to the cutout')
+        self.assertFalse((ROOT / 'static' / 'images' / 'characters' / 'psych' / 'woody.jpg').exists(), 'the old still gave way to the cutout')
 
     def test_staley_wears_despereaux_face_on_purpose(self):
         # Staley is Despereaux's real name: the same man on both sides of the board.

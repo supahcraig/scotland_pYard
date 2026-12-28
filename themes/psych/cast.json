@@ -20,7 +20,6 @@
       "Yin",
       "Allison",
       "The Mantis",
-      "Ewan",
       "Uncle Jack"
     ]
   },
@@ -52,7 +51,7 @@
     "Jules": "juliet.png",
     "Chief Vick": "vick.jpeg",
     "Henry": "henry.png",
-    "Woody": "woody.jpg",
+    "Woody": "woody.png",
     "Despereaux": "despereaux.png",
     "Uncle Jack": "uncle_jack.png",
     "Staley": "despereaux.png",
@@ -61,7 +60,11 @@
     "Mary Lightly": "mary_lightly.png",
     "The Mantis": "the_mantis.png",
     "Yang": "yang.png",
-    "Yin": "yin.png"
+    "Yin": "yin.png",
+    "Shawn": "shawn.png",
+    "Buzz": "buzz.png",
+    "Declan": "declan.png",
+    "Mackintosh": "mackintosh.png"
   },
   "visionary": "Shawn"
 }
