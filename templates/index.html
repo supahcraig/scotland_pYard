@@ -79,9 +79,7 @@
                         <div class="tg-mode"><span data-mode="incognito">{{ theme.modes.incognito }}</span></div>
                         <div class="tg-none" aria-hidden="true">&mdash;</div>
                         <input type="number" min="0" max="99" data-opt="mrx_tickets.incognito" aria-label="{{ theme.strings.mrx_tickets }}: {{ theme.modes.incognito }}">
-                        <div class="tg-mode"></div>
-                        <label class="tg-check"><input type="checkbox" data-opt="unlimited_detective_tickets"> Unlimited</label>
-                        <div></div>
+                        <label class="tg-check"><input type="checkbox" data-opt="unlimited_detective_tickets"> Unlimited <span id="unlimitedFor">{{ theme.strings.detective_tickets }}</span></label>
                     </div>
                     <div class="opt-list">
                         <label>Rounds <input type="number" min="1" max="99" data-opt="rounds"></label>
@@ -259,6 +257,7 @@
             document.getElementById('hostSheetTitle').textContent = S.host_menu;
             document.getElementById('hostBtn').title = S.host_menu;
             document.getElementById('optTitleDet').textContent = S.detective_tickets;
+            document.getElementById('unlimitedFor').textContent = S.detective_tickets;
             document.getElementById('optTitleMrx').textContent = S.mrx_tickets;
             document.querySelectorAll('[data-mode]').forEach(el => { el.textContent = MODE_LABEL[el.dataset.mode] || el.dataset.mode; });
             document.querySelectorAll('[data-mode-short]').forEach(el => { el.textContent = MODE_SHORT[el.dataset.modeShort] || el.dataset.modeShort; });

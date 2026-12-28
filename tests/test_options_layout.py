@@ -27,6 +27,16 @@ class OptionsLayoutTest(unittest.TestCase):
         self.assertIsNotNone(re.search(r'data-mode="incognito".*?class="tg-none".*?data-opt="mrx_tickets\.incognito"', g, re.S))
         self.assertIn('data-opt="unlimited_detective_tickets"', g)
 
+    def test_unlimited_is_a_left_aligned_full_width_row(self):
+        row = re.search(r'<label class="tg-check">(.*?)</label>', self.block, re.S)
+        self.assertIsNotNone(row)
+        self.assertIn('id="unlimitedFor"', row.group(1), 'the label names what is unlimited')
+        css = re.search(r'\.tg-check \{([^}]*)\}', self.css).group(1)
+        self.assertIn('grid-column: 1 / -1', css)
+        self.assertIn('justify-content: flex-start', css)
+        js = (ROOT / 'templates' / 'index.html').read_text()
+        self.assertIn("getElementById('unlimitedFor').textContent = S.detective_tickets", js)
+
     def test_game_options_sit_below_the_tickets(self):
         lst = re.search(r'<div class="opt-list">(.*?)</div>\s*</div>\s*$', self.block.strip(), re.S)
         self.assertIsNotNone(lst, 'an opt-list closing the block')

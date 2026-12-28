@@ -179,16 +179,18 @@
 .tg-mode { font-size: 0.9rem; }
 .tg-none { text-align: center; color: var(--cream-dim); }
 .tg-check {
+    grid-column: 1 / -1;
     display: flex;
-    justify-content: center;
+    justify-content: flex-start;
     align-items: center;
-    gap: 6px;
-    font-size: 0.85rem;
+    gap: 8px;
+    margin-top: 4px;
+    font-size: 0.9rem;
     cursor: pointer;
-    white-space: nowrap;
 }
-.tg-check input { width: 16px; height: 16px; accent-color: var(--mustard); padding: 0; margin: 0; }
-.tg-check input:disabled { background: transparent; }
+.tg-check #unlimitedFor { text-transform: lowercase; }
+.ticket-grid .tg-check input { width: 16px; height: 16px; flex: 0 0 16px; accent-color: var(--mustard); padding: 0; margin: 0; }
+.ticket-grid .tg-check input:disabled { background: transparent; }
 
 /* The rest of the game options, listed under the tickets */
 .opt-list {
