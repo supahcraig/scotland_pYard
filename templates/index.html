@@ -63,26 +63,29 @@
 
                 <div id="optionsBlock" class="options">
                     <div class="options-head">Game options <span id="optionsNote" class="options-note"></span></div>
-                    <div class="options-grid">
-                        <div class="opt-group">
-                            <div class="opt-title" id="optTitleDet">{{ theme.strings.detective_tickets }}</div>
-                            <label><span data-mode="taxi">{{ theme.modes.taxi }}</span> <input type="number" min="0" max="99" data-opt="detective_tickets.taxi"></label>
-                            <label><span data-mode="bus">{{ theme.modes.bus }}</span> <input type="number" min="0" max="99" data-opt="detective_tickets.bus"></label>
-                            <label><span data-mode="underground">{{ theme.modes.underground }}</span> <input type="number" min="0" max="99" data-opt="detective_tickets.underground"></label>
-                            <label class="check"><input type="checkbox" data-opt="unlimited_detective_tickets"> Unlimited</label>
-                        </div>
-                        <div class="opt-group">
-                            <div class="opt-title" id="optTitleMrx">{{ theme.strings.mrx_tickets }}</div>
-                            <label><span data-mode="taxi">{{ theme.modes.taxi }}</span> <input type="number" min="0" max="99" data-opt="mrx_tickets.taxi"></label>
-                            <label><span data-mode="bus">{{ theme.modes.bus }}</span> <input type="number" min="0" max="99" data-opt="mrx_tickets.bus"></label>
-                            <label><span data-mode="underground">{{ theme.modes.underground }}</span> <input type="number" min="0" max="99" data-opt="mrx_tickets.underground"></label>
-                            <label><span data-mode="incognito">{{ theme.modes.incognito }}</span> <input type="number" min="0" max="99" data-opt="mrx_tickets.incognito"></label>
-                        </div>
-                        <div class="opt-group">
-                            <div class="opt-title">Game</div>
-                            <label>Rounds <input type="number" min="1" max="99" data-opt="rounds"></label>
-                            <label class="wide"><span id="revealedOnLabel">{{ theme.strings.revealed_on }}</span> <input type="text" data-opt="reveal_moves" placeholder="3, 8, 13, 18, 24"></label>
-                        </div>
+                    <div class="ticket-grid">
+                        <div class="tg-head"></div>
+                        <div class="tg-head" id="optTitleDet">{{ theme.strings.detective_tickets }}</div>
+                        <div class="tg-head" id="optTitleMrx">{{ theme.strings.mrx_tickets }}</div>
+                        <div class="tg-mode"><span data-mode="taxi">{{ theme.modes.taxi }}</span></div>
+                        <input type="number" min="0" max="99" data-opt="detective_tickets.taxi" aria-label="{{ theme.strings.detective_tickets }}: {{ theme.modes.taxi }}">
+                        <input type="number" min="0" max="99" data-opt="mrx_tickets.taxi" aria-label="{{ theme.strings.mrx_tickets }}: {{ theme.modes.taxi }}">
+                        <div class="tg-mode"><span data-mode="bus">{{ theme.modes.bus }}</span></div>
+                        <input type="number" min="0" max="99" data-opt="detective_tickets.bus" aria-label="{{ theme.strings.detective_tickets }}: {{ theme.modes.bus }}">
+                        <input type="number" min="0" max="99" data-opt="mrx_tickets.bus" aria-label="{{ theme.strings.mrx_tickets }}: {{ theme.modes.bus }}">
+                        <div class="tg-mode"><span data-mode="underground">{{ theme.modes.underground }}</span></div>
+                        <input type="number" min="0" max="99" data-opt="detective_tickets.underground" aria-label="{{ theme.strings.detective_tickets }}: {{ theme.modes.underground }}">
+                        <input type="number" min="0" max="99" data-opt="mrx_tickets.underground" aria-label="{{ theme.strings.mrx_tickets }}: {{ theme.modes.underground }}">
+                        <div class="tg-mode"><span data-mode="incognito">{{ theme.modes.incognito }}</span></div>
+                        <div class="tg-none" aria-hidden="true">&mdash;</div>
+                        <input type="number" min="0" max="99" data-opt="mrx_tickets.incognito" aria-label="{{ theme.strings.mrx_tickets }}: {{ theme.modes.incognito }}">
+                        <div class="tg-mode"></div>
+                        <label class="tg-check"><input type="checkbox" data-opt="unlimited_detective_tickets"> Unlimited</label>
+                        <div></div>
+                    </div>
+                    <div class="opt-list">
+                        <label>Rounds <input type="number" min="1" max="99" data-opt="rounds"></label>
+                        <label class="wide"><span id="revealedOnLabel">{{ theme.strings.revealed_on }}</span> <input type="text" data-opt="reveal_moves" placeholder="3, 8, 13, 18, 24"></label>
                     </div>
                 </div>
 

@@ -226,7 +226,7 @@ html[data-theme="psych"] .sy-btn, html[data-theme="psych"] .btn, html[data-theme
 html[data-theme="psych"] .turn-banner .round, html[data-theme="psych"] .turn-banner .you,
 html[data-theme="psych"] .ledger td.rowlbl, html[data-theme="psych"] .trow .tk,
 html[data-theme="psych"] .share-label, html[data-theme="psych"] .ready-check,
-html[data-theme="psych"] .options-head, html[data-theme="psych"] .opt-title {
+html[data-theme="psych"] .options-head, html[data-theme="psych"] .tg-head {
     letter-spacing: 0.03em;
 }
 html[data-theme="psych"] .sy-btn:hover { background: #8fd454; }

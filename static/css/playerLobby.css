@@ -159,43 +159,70 @@
     font-size: 0.78rem;
     color: var(--cream-dim);
 }
-.options-grid {
+/* Tickets: a mode per row, the SBPD and suspect boxes in two aligned columns */
+.ticket-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px 18px;
+    grid-template-columns: minmax(0, 1fr) 72px 72px;
+    gap: 6px 12px;
+    align-items: center;
 }
-.opt-title {
+.tg-head {
     font-size: 0.72rem;
     text-transform: var(--caps);
     letter-spacing: 0.08em;
     color: var(--cream-dim);
-    margin-bottom: 6px;
+    text-align: center;
+    line-height: 1.15;
+    align-self: end;
+    margin-bottom: 2px;
 }
-.opt-group label {
+.tg-mode { font-size: 0.9rem; }
+.tg-none { text-align: center; color: var(--cream-dim); }
+.tg-check {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.tg-check input { width: 16px; height: 16px; accent-color: var(--mustard); padding: 0; margin: 0; }
+.tg-check input:disabled { background: transparent; }
+
+/* The rest of the game options, listed under the tickets */
+.opt-list {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--panel-edge);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.opt-list label {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 8px;
     font-size: 0.9rem;
-    padding: 3px 0;
 }
-.opt-group label.wide { flex-direction: column; align-items: stretch; gap: 4px; }
-.opt-group label.check { justify-content: flex-start; cursor: pointer; }
-.opt-group label.check input { width: 16px; height: 16px; accent-color: var(--mustard); padding: 0; }
-.opt-group label.check input:disabled { background: transparent; }
-.opt-group input {
-    width: 58px;
-    padding: 4px 6px;
+.opt-list label.wide { flex-direction: column; align-items: stretch; gap: 4px; }
+
+.ticket-grid input, .opt-list input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 5px 6px;
     background: var(--ink);
     color: var(--cream);
     border: 1px solid var(--panel-edge);
     border-radius: 3px;
     font: inherit;
-    text-align: right;
+    text-align: center;
 }
-.opt-group label.wide input { width: 100%; text-align: left; }
-.opt-group input:disabled { color: var(--cream-dim); border-color: transparent; background: transparent; padding-left: 0; }
-.opt-group input:focus { outline: 2px solid var(--mustard-dark); outline-offset: 1px; }
+.opt-list label:not(.wide) input { width: 72px; }
+.opt-list label.wide input { text-align: left; }
+.ticket-grid input:disabled, .opt-list input:disabled { color: var(--cream-dim); border-color: transparent; background: transparent; }
+.ticket-grid input:focus, .opt-list input:focus { outline: 2px solid var(--mustard-dark); outline-offset: 1px; }
 
 /* Start: red while someone online is not ready, green once everyone is */
 #startGameButton:not(:disabled) { background: var(--underground); color: var(--cream); }
