@@ -15,10 +15,10 @@
 - Theme ids: `scotland_yard` (default) and `psych`. Unknown id → rejected.
 - Detective names: Shawn, Gus, Lassie, Jules, Chief Vick, Henry, Woody, Buzz, Declan, Mary Lightly, Mackintosh, Staley. Suspect names: Yang, Despereaux, Yin, Allison, The Mantis, Ewan, Uncle Jack.
 - Modes (long / short): taxi On Foot / Foot; bus The Blueberry / Blueberry; underground Lassie's Cruiser / Cruiser; ferry Henry's Fishing Boat / Boat; incognito Pineapple / Pineapple; 2xMove Double Shot / 2x.
-- Psych green `#7ac142`, dark `#5a9a2e`. Font family `Dateline`, file `static/fonts/Dateline Bold.ttf`, copied from `/Users/cnelson/Library/Fonts/Dateline Bold.ttf`.
+- Psych green `#7ac142`, dark `#5a9a2e`. Font family `Dateline`, file `static/fonts/Dateline Bold.ttf` (since replaced by Courier Prime, SIL OFL).
 - `shawns_gift` default True; 3 vision round-starts from `range(1, rounds)`; a vision is a `chat` entry with `vision: True`, `to_mrx: False`.
 - Scotland Yard must render exactly today's words.
-- Tests: `/Users/cnelson/sandbox/scotland_pYard/venv/bin/python -m unittest discover -s tests -t .` from the worktree.
+- Tests: `venv/bin/python -m unittest discover -s tests -t .` from the worktree.
 
 ## Review Focus
 

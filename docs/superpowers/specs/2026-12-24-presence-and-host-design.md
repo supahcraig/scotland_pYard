@@ -57,7 +57,7 @@ right back up.** Expanded in conversation:
   model (`entry['token']`, `Game.rebind`). No database, no accounts.
 - Themes: every player-facing string goes through `theme['strings']`
   (`themes/scotland_yard.json` is the base; `themes/psych.json` overrides).
-- All work in `/Users/cnelson/sandbox/scotland_pYard-dev` on branch
+- All work in the dev worktree on branch
   `presence`. Merge only when the user says so.
 - Existing behaviour to keep: a player whose own piece has no legal move is
   skipped automatically (`initiate_turn`'s no-moves branch). That is the

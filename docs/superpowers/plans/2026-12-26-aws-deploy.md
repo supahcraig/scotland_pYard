@@ -9,7 +9,7 @@
 
 ## Global Constraints
 - Region `us-east-2`; no SSH ingress; instance role = `AmazonSSMManagedInstanceCore` only; IMDSv2 required; `cpu_credits = "standard"`; debug off on the box.
-- Tests: `/Users/cnelson/sandbox/scotland_pYard/venv/bin/python -m unittest discover -s tests -t .`; Terraform checks run only if `terraform` is on PATH and skip otherwise.
+- Tests: `venv/bin/python -m unittest discover -s tests -t .`; Terraform checks run only if `terraform` is on PATH and skip otherwise.
 
 ## Review Focus
 - `terraform apply` with every variable at its default must plan cleanly (cannot be run here: SSO expired; `validate` is the proxy).

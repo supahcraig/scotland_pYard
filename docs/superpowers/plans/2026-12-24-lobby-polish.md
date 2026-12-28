@@ -19,7 +19,7 @@
 - Chat text ≤ `CHAT_MAX = 280`, plain on the wire.
 - Typing events: client sends at most one per 2 s; indicator expires 3 s after the last one.
 - Mr X never receives `typing` for the game chat.
-- Tests run from the worktree: `./venv/bin/python -m unittest discover -s tests -t .` (venv is at `../scotland_pYard/venv`; use `/Users/cnelson/sandbox/scotland_pYard/venv/bin/python`).
+- Tests run from the worktree: `./venv/bin/python -m unittest discover -s tests -t .` (the venv lives in the main checkout; use its `venv/bin/python`).
 
 ## Review Focus
 

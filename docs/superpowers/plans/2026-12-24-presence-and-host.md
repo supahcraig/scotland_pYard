@@ -12,8 +12,8 @@
 
 ## Global Constraints
 
-- Work in `/Users/cnelson/sandbox/scotland_pYard-dev` on branch `presence`; never touch the live checkout. Merge only when the user says so.
-- Test command for every task, from the worktree root: `/Users/cnelson/sandbox/scotland_pYard/venv/bin/python -m unittest discover -s tests -t .` (currently 423 green).
+- Work in the dev worktree on branch `presence`; never touch the live checkout. Merge only when the user says so.
+- Test command for every task, from the worktree root: `venv/bin/python -m unittest discover -s tests -t .` (currently 423 green).
 - The game never removes, skips or demotes a player without a host's event. The only automatic skip is the existing "no legal move" branch in `initiate_turn`.
 - Every player-facing string is a key in **both** `themes/scotland_yard.json` and `themes/psych.json` under `strings`; Psych wording says "the suspect" / "the SBPD" where the base says "Mr X" / "the detectives".
 - `OFFLINE_GRACE = 60.0` and `HOST_GRACE = 60.0`, both module constants in `app.py`; tests set them to 0 as the existing `SystemChatSocketTest` does.

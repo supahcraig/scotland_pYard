@@ -120,3 +120,25 @@ class SocketLogTest(unittest.TestCase):
         self.assertEqual(appmod.socketio_options({}), {'ping_interval': 5, 'ping_timeout': 5, 'logger': False, 'engineio_logger': False})
         self.assertEqual(appmod.socketio_options({'GAME_SOCKET_LOG': '1'}),
                          {'ping_interval': 5, 'ping_timeout': 5, 'logger': True, 'engineio_logger': True})
+
+
+class NothingLocalTest(unittest.TestCase):
+    """What gets published is the game, not the machine it was written on."""
+
+    def test_no_tracked_text_file_names_a_home_directory(self):
+        files = subprocess.run(['git', 'ls-files'], cwd=ROOT, capture_output=True, text=True).stdout.split('\n')
+        hits = []
+        for f in files:
+            p = ROOT / f
+            if not f or p.suffix in ('.png', '.jpg', '.jpeg', '.ttf', '.pdf', '.csv', '.min.js') or not p.is_file():
+                continue
+            try:
+                text = p.read_text()
+            except UnicodeDecodeError:
+                continue
+            if ('/' + 'Users/') in text or ('/' + 'home/') in text:
+                hits.append(f)
+        self.assertEqual(hits, [])
+
+    def test_the_board_scan_is_not_shipped(self):
+        self.assertFalse((ROOT / 'static' / 'images' / 'gameboard.png').exists())
