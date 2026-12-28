@@ -10,7 +10,8 @@ from player import Detective, MrX
 
 
 DEFAULT_OPTIONS = {
-    'detective_tickets': {'taxi': 10, 'bus': 8, 'underground': 4},
+    # detectives' black (incognito/ferry) tickets are an option too, off by default
+    'detective_tickets': {'taxi': 10, 'bus': 8, 'underground': 4, 'incognito': 0},
     'mrx_tickets': {'taxi': 25, 'bus': 25, 'underground': 25, 'incognito': 2},
     # Mr X's move numbers (1-based, as the travel log shows them) on which he is revealed
     'reveal_moves': [3, 8, 13, 18, 24],
@@ -194,6 +195,8 @@ class Game:
         clean = {}
         for key in ('detective_tickets', 'mrx_tickets'):
             given = opts.get(key)
+            if isinstance(given, dict) and key == 'detective_tickets':
+                given = {'incognito': 0, **given}      # a page that predates the option sends none
             if not isinstance(given, dict) or set(given) != set(DEFAULT_OPTIONS[key]):
                 return False, f'{key} must list exactly {sorted(DEFAULT_OPTIONS[key])}'
             for mode, n in given.items():

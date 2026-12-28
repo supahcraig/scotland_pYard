@@ -177,7 +177,6 @@
     margin-bottom: 2px;
 }
 .tg-mode { font-size: 0.9rem; }
-.tg-none { text-align: center; color: var(--cream-dim); }
 .tg-check {
     grid-column: 1 / -1;
     display: flex;

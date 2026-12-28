@@ -24,7 +24,8 @@ class OptionsLayoutTest(unittest.TestCase):
         for mode in ('taxi', 'bus', 'underground'):
             # each mode row: label, SBPD box, suspect box, in that order
             self.assertIsNotNone(re.search(rf'data-mode="{mode}".*?data-opt="detective_tickets\.{mode}".*?data-opt="mrx_tickets\.{mode}"', g, re.S), mode)
-        self.assertIsNotNone(re.search(r'data-mode="incognito".*?class="tg-none".*?data-opt="mrx_tickets\.incognito"', g, re.S))
+        self.assertIsNotNone(re.search(r'data-mode="incognito".*?data-opt="detective_tickets\.incognito".*?data-opt="mrx_tickets\.incognito"', g, re.S))
+        self.assertNotIn('tg-none', g)
         self.assertIn('data-opt="unlimited_detective_tickets"', g)
 
     def test_unlimited_is_a_left_aligned_full_width_row(self):
@@ -49,9 +50,18 @@ class OptionsLayoutTest(unittest.TestCase):
     def test_every_option_input_is_still_present_once(self):
         opts = re.findall(r'data-opt="([^"]+)"', self.block)
         self.assertEqual(sorted(opts), sorted([
-            'detective_tickets.taxi', 'detective_tickets.bus', 'detective_tickets.underground',
+            'detective_tickets.taxi', 'detective_tickets.bus', 'detective_tickets.underground', 'detective_tickets.incognito',
             'mrx_tickets.taxi', 'mrx_tickets.bus', 'mrx_tickets.underground', 'mrx_tickets.incognito',
             'unlimited_detective_tickets', 'rounds', 'reveal_moves']))
+
+    def test_ledger_shows_a_detectives_black_tickets_only_when_the_option_is_on(self):
+        from tests.test_template_js import inline_script, extract_function
+        fn = extract_function(inline_script(), 'updateLedger')
+        self.assertIn('gameOptions.detective_tickets.incognito > 0', fn)
+        # unlimited never covers the black ticket
+        self.assertRegex(fn, r"unlimited_detective_tickets && mode !== 'incognito'")
+        src = inline_script()
+        self.assertIn('detective_tickets: { taxi: 10, bus: 8, underground: 4, incognito: 0 }', src)
 
     def test_ticket_grid_css_aligns_three_columns(self):
         m = re.search(r'\.ticket-grid \{([^}]*)\}', self.css)

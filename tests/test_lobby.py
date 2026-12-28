@@ -316,7 +316,7 @@ class OptionsTest(unittest.TestCase):
         self.game = Game('scotland_yard')
 
     def test_defaults_match_the_classic_game(self):
-        self.assertEqual(self.game.options['detective_tickets'], {'taxi': 10, 'bus': 8, 'underground': 4})
+        self.assertEqual(self.game.options['detective_tickets'], {'taxi': 10, 'bus': 8, 'underground': 4, 'incognito': 0})
         self.assertEqual(self.game.options['mrx_tickets'], {'taxi': 25, 'bus': 25, 'underground': 25, 'incognito': 2})
         self.assertEqual(self.game.options['reveal_moves'], [3, 8, 13, 18, 24])
         self.assertEqual(self.game.options['rounds'], 24)
@@ -329,6 +329,29 @@ class OptionsTest(unittest.TestCase):
         self.assertEqual(self.game.options['rounds'], 20)
         self.assertEqual(self.game.options['reveal_moves'], [2, 9, 15])
         self.assertEqual(self.game.options['detective_tickets']['taxi'], 12)
+
+    def test_detective_incognito_defaults_to_zero_and_can_be_set(self):
+        # an options payload without the key (older page) keeps the default
+        ok, reason = self.game.set_options(dict(self.game.options, detective_tickets={'taxi': 12, 'bus': 9, 'underground': 5}))
+        self.assertTrue(ok, reason)
+        self.assertEqual(self.game.options['detective_tickets']['incognito'], 0)
+        ok, reason = self.game.set_options(dict(self.game.options, detective_tickets={'taxi': 12, 'bus': 9, 'underground': 5, 'incognito': 1}))
+        self.assertTrue(ok, reason)
+        self.assertEqual(self.game.options['detective_tickets']['incognito'], 1)
+
+    def test_a_detective_with_a_black_ticket_may_ride_incognito_edges(self):
+        def seated(incognito):
+            g = Game('scotland_yard')
+            g.set_options(dict(g.options, detective_tickets={'taxi': 5, 'bus': 4, 'underground': 3, 'incognito': incognito}))
+            g.add_to_lobby('Craig', 's1', '#111111'); g.add_to_lobby('Dana', 's2', '#2244cc')
+            g.set_mrx('s1'); g.create_players_from_lobby()
+            return g, g.players[1]
+        g, dana = seated(0)
+        self.assertEqual(dana.tickets['incognito'], 0)
+        self.assertFalse([m for m in dana.potential_destinations(g.G) if m['mode'] == 'incognito'])
+        g, dana = seated(1)
+        self.assertEqual(dana.tickets['incognito'], 1)
+        self.assertTrue([m for m in dana.potential_destinations(g.G) if m['mode'] == 'incognito'])
 
     def test_reveal_move_past_the_last_round_is_rejected(self):
         ok, reason = self.game.set_options(dict(self.game.options, rounds=10, reveal_moves=[3, 12]))

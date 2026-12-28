@@ -77,7 +77,7 @@
                         <input type="number" min="0" max="99" data-opt="detective_tickets.underground" aria-label="{{ theme.strings.detective_tickets }}: {{ theme.modes.underground }}">
                         <input type="number" min="0" max="99" data-opt="mrx_tickets.underground" aria-label="{{ theme.strings.mrx_tickets }}: {{ theme.modes.underground }}">
                         <div class="tg-mode"><span data-mode="incognito">{{ theme.modes.incognito }}</span></div>
-                        <div class="tg-none" aria-hidden="true">&mdash;</div>
+                        <input type="number" min="0" max="99" data-opt="detective_tickets.incognito" aria-label="{{ theme.strings.detective_tickets }}: {{ theme.modes.incognito }}">
                         <input type="number" min="0" max="99" data-opt="mrx_tickets.incognito" aria-label="{{ theme.strings.mrx_tickets }}: {{ theme.modes.incognito }}">
                         <label class="tg-check"><input type="checkbox" data-opt="unlimited_detective_tickets"> Unlimited <span id="unlimitedFor">{{ theme.strings.detective_tickets }}</span></label>
                     </div>
@@ -227,7 +227,7 @@
 
         const MRX_ICON = '<svg viewBox="0 0 24 24"><path d="M6 10h12l-1.5-5h-9L6 10zm-3 2h18v2H3v-2zm4 3h10l1 7H6l1-7z"/></svg>';
         // game options, as the lobby last reported them (the server holds the truth)
-        let gameOptions = { detective_tickets: { taxi: 10, bus: 8, underground: 4 },
+        let gameOptions = { detective_tickets: { taxi: 10, bus: 8, underground: 4, incognito: 0 },
                             mrx_tickets: { taxi: 25, bus: 25, underground: 25, incognito: 2 },
                             reveal_moves: [3, 8, 13, 18, 24], rounds: 24, unlimited_detective_tickets: false };
         let lastLobby = null;
@@ -1259,15 +1259,17 @@
                 LEDGER_MODES.forEach(mode => {
                     const td = document.getElementById(`tk_${p.player_index}_${mode}`);
                     if (!td) return;
-                    // Mr X shows only his incognito tickets; detectives have none
-                    const shown = isMrX ? mode === 'incognito' : mode !== 'incognito';
+                    // Mr X shows only his black tickets; a detective's black
+                    // tickets show only when the host handed some out
+                    const detBlack = gameOptions.detective_tickets && gameOptions.detective_tickets.incognito > 0;
+                    const shown = isMrX ? mode === 'incognito' : (mode !== 'incognito' || detBlack);
                     td.classList.remove('dash', 'low');
                     if (!shown) {
                         td.textContent = '—';
                         td.classList.add('dash');
                         return;
                     }
-                    if (!isMrX && gameOptions.unlimited_detective_tickets) {
+                    if (!isMrX && gameOptions.unlimited_detective_tickets && mode !== 'incognito') {
                         td.textContent = '∞';
                         return;
                     }
