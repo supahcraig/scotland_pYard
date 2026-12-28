@@ -50,7 +50,7 @@
     "how_to": [
       "The SBPD try to catch the suspect by working the map of Santa Barbara on foot, in the Blueberry, or in Lassie's cruiser. The suspect is slippery, and only turns up a handful of times during the game. Detectives have a limited number of tickets for each way of getting around, so plan your moves wisely. Henry's fishing boat crosses the water, but only a Pineapple ticket gets you aboard. Work together and close the case!",
       "Anyone in the lobby can click <em>Play the suspect</em> to take the role; the host can also hand it out. The host, the first to join, sets the game options and starts the game once there is one suspect and at least one detective. Tick <em>Ready</em> so the host knows you are set.",
-      "The SBPD have a chat of their own during the game. The suspect cannot read it unless a message is marked for them; messages they have not seen are shaded. If Shawn is on the case and <em>Shawn's Gift</em> is on, he will have a few visions. They are not helpful.",
+      "The SBPD have a chat of their own during the game. The suspect cannot read it unless a message is marked for them; messages they have not seen are shaded. If Shawn is on the case, he will have a few visions. They are not helpful.",
       "On your turn, click a highlighted stop on the map to move there, or use the buttons under the banner."
     ],
     "win_caught": "The suspect has been apprehended!",
@@ -124,5 +124,5 @@
     "I'm sensing a Speak & Spell. It's spelling T-R-O-U-B-L-E. It's also spelling it wrong.",
     "Somewhere a boom box is being held over someone's head. Peter Gabriel is involved. The suspect, less so."
   ],
-  "options": {"shawns_gift": {"label": "Shawn's Gift", "player": "Shawn"}}
+  "visionary": "Shawn"
 }

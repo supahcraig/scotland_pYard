@@ -16,8 +16,6 @@ DEFAULT_OPTIONS = {
     'reveal_moves': [3, 8, 13, 18, 24],
     'rounds': 24,
     'unlimited_detective_tickets': False,
-    # Psych theme only: Shawn's visions in the detectives' chat
-    'shawns_gift': True,
 }
 MAX_TICKETS = 99
 LOBBY_CHAT_KEEP = 100
@@ -175,8 +173,8 @@ class Game:
         self.chat = []
         self.directions = []         # detectives pointing detectives at stops: {id, from, to, stop}
         self._direction_seq = 0
-        # Shawn's Gift: round starts (0 = the start of the game) on which a
-        # vision lands in the detectives' chat, and how many have begun
+        # Shawn's visions: round starts (0 = the start of the game) on which
+        # one lands in the detectives' chat, and how many rounds have begun
         self.vision_rounds = []
         self.round_starts = 0
         self._vision_lines = []
@@ -219,11 +217,6 @@ class Game:
         if not isinstance(unlimited, bool):
             return False, 'unlimited detective tickets must be on or off'
         clean['unlimited_detective_tickets'] = unlimited
-
-        gift = opts.get('shawns_gift', True)
-        if not isinstance(gift, bool):
-            return False, "Shawn's Gift must be on or off"
-        clean['shawns_gift'] = gift
 
         self.options = clean
         return True, ''
@@ -761,10 +754,12 @@ class Game:
 
     # ---------------------------------------------------------- visions
     def _gifted_player(self):
-        gift = self.theme.get('options', {}).get('shawns_gift')
-        if not gift or not self.theme.get('visions') or not self.options.get('shawns_gift'):
+        """The detective the theme's visions come from, if they are playing.
+        Not an option: Shawn on the case is the switch."""
+        name = self.theme.get('visionary')
+        if not name or not self.theme.get('visions'):
             return None
-        return next((p for p in self.players if not p.mrx and p.name == gift['player']), None)
+        return next((p for p in self.players if not p.mrx and p.name == name), None)
 
     def plan_visions(self):
         """Pick the round starts on which Shawn has a vision: three distinct

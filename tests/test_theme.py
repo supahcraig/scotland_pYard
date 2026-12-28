@@ -35,7 +35,7 @@ class ThemeFilesTest(unittest.TestCase):
         self.assertEqual(len(p['names']['detectives']), 12)
         self.assertEqual(len(p['names']['mrx']), 7)
         self.assertGreaterEqual(len(p['visions']), 12)
-        self.assertEqual(p['options']['shawns_gift']['player'], 'Shawn')
+        self.assertEqual(p['visionary'], 'Shawn')
 
     def test_missing_keys_fall_back_to_scotland_yard(self):
         merged = load_themes(extra={'tiny': {'id': 'tiny', 'title': 'Tiny'}})['tiny']
